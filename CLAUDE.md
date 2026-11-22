@@ -93,12 +93,12 @@ Don't re-port from nano_sylabus without merging these changes back in.
 ### 6. Teacher pages (2026-11-04): uncommitted
 | Route | File | What |
 |---|---|---|
-| `/app/teacher/guide` (`/teach` and `/app/teach/guide` redirect here, section links included) | `src/pages/TeachGuide.tsx` | public guide (in-house studio since 2026-11-06): what you need, the 8 steps (clone → `npm run studio` → Setup key → documents → graph → parse/questions/topic content → video production + House rules agent → `npm run check`/`push`), studio pages, agents, review states, troubleshooting, FAQ |
-| `/app/teach` | `src/pages/Teach.tsx` | students see how to get access; teachers see "Start the studio" (clone + `npm run studio`), teacher keys (shown once), courses and submissions |
+| ~~`/app/teacher/guide`~~ | removed 2026-11-19 (user: "we don't need a guide") | `/teach`, `/app/teach/guide`, `/app/teacher/guide` redirect to `/app/teach`; nav/menu/footer links gone |
+| `/app/teach` | `src/pages/Teach.tsx` | redesigned 2026-11-19: hero + counts, 3-step setup that ticks itself off (key → runner → studio), teacher keys, course tiles, pushes timeline with filters |
 | `/app/teach/preview/:id` | `src/pages/TeachPreview.tsx` | a push played in the real player; admins approve or send back |
-| `/app/admin` | `src/pages/Admin.tsx` | review queue, all submissions, Teachers (add or remove by email) |
+| `/app/admin` | `src/pages/Admin.tsx` | redesigned 2026-11-19: count tiles = tabs (`?tab=payments|all|versions|teachers`), payments with thumbnail + screenshot viewer + filters, version timeline, team cards |
 
-The header nav shows Teach (to `/app/teach` for teachers, `/app/teacher/guide` otherwise) and Admin. Shared bits are in `src/components/teach.tsx`. Types: `Role`, `Submission` and the rest in `src/lib/types.ts`; `User.role` comes from `/api/auth/me`.
+The sidebar shows Teach (teachers and admins only) and Admin. Shared bits are in `src/components/teach.tsx`. Types: `Role`, `Submission` and the rest in `src/lib/types.ts`; `User.role` comes from `/api/auth/me`.
 
 ### 7. Two landing builds (2026-11-04): uncommitted
 `MainLandingView` takes `variant`: `waitlist` (nanosyllabus.com, "Join Waitlist" → book a call) or `live` (live.nanosyllabus.com, "Sign in" → `/login`, closing "Start free" → `/signup`). `scripts/prerender-landing.mjs` writes `dist/landing.html` and `dist/landing-live.html` (the live one is `noindex`). Everything else on the two pages is identical.

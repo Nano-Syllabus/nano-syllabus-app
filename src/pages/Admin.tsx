@@ -1,7 +1,26 @@
-// /app/admin: the review queue, every submission, and who the teachers are.
+// /app/admin: what needs an admin today. Count tiles double as the tabs
+// (?tab= in the address): the review queue, QR payments, every push, course
+// versions and the team. Same API as before; only the layout changed.
 
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  Check,
+  ChevronRight,
+  ClipboardCheck,
+  Copy,
+  History,
+  ImageIcon,
+  Inbox,
+  Layers,
+  RefreshCw,
+  Rocket,
+  ShieldCheck,
+  UserPlus,
+  Users,
+  Wallet,
+  X,
+} from 'lucide-react';
 import { ErrorBox, NotFound } from '../components/bits';
 import { StatusBadge, when } from '../components/teach';
 import { api, invalidate, prefetch, setCached, useQuery } from '../lib/api';
@@ -10,54 +29,256 @@ import { SITE, useSeo } from '../lib/seo';
 import type { StaffMember, Submission, VersionedCourse } from '../lib/types';
 
 type Tab = 'review' | 'payments' | 'all' | 'versions' | 'teachers';
-const TAB_LABEL: Record<Tab, string> = { review: 'Review queue', payments: 'Payments', all: 'All submissions', versions: 'Course versions', teachers: 'Teachers' };
+const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
+  { id: 'review', label: 'Review queue', icon: <ClipboardCheck size={18} /> },
+  { id: 'payments', label: 'Payments', icon: <Wallet size={18} /> },
+  { id: 'all', label: 'All pushes', icon: <Inbox size={18} /> },
+  { id: 'versions', label: 'Course versions', icon: <Layers size={18} /> },
+  { id: 'teachers', label: 'Team', icon: <Users size={18} /> },
+];
+
+type ManualPayment = {
+  id: number;
+  amountPaisa: number;
+  remark: string;
+  status: 'pending' | 'approved' | 'rejected';
+  note: string;
+  createdAt: string;
+  reviewedAt?: string | null;
+  userName: string;
+  userEmail: string;
+  courseSlug: string;
+  courseTitle: string;
+};
+
+type Msg = { ok: boolean; text: string } | null;
+
+const npr = (paisa: number) => `NPR ${(paisa / 100).toLocaleString('en-IN')}`;
+const initial = (name: string) => (name.trim()[0] || '?').toUpperCase();
+
+function ago(iso: string | null | undefined) {
+  if (!iso) return '';
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  if (s < 172800) return 'yesterday';
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)} days ago`;
+  return new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
+}
 
 export default function Admin() {
   const { user } = useAuth();
-  const [tab, setTab] = useState<Tab>('review');
   useSeo({ title: `Admin · ${SITE}`, noindex: true });
   if (user?.role !== 'admin') return <NotFound />;
+  return <AdminHome />;
+}
+
+function AdminHome() {
+  const [params, setParams] = useSearchParams();
+  const tab = (TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'review') as Tab;
+  const go = (t: Tab) => setParams(t === 'review' ? {} : { tab: t }, { replace: true });
+
+  // The counts on the tiles (the same keys the panels use, so nothing loads twice).
+  const { data: queue } = useQuery<{ submissions: Submission[] }>('admin:subs:review', '/api/admin/submissions?status=review');
+  const { data: pays } = useQuery<{ payments: ManualPayment[] }>('admin:payments', '/api/admin/payments');
+  const { data: staff } = useQuery<{ staff: StaffMember[] }>('admin:staff', '/api/admin/staff');
+  const count: Partial<Record<Tab, { n: number | null; hint: string; hot?: boolean }>> = {
+    review: { n: queue?.submissions.length ?? null, hint: 'waiting', hot: !!queue?.submissions.length },
+    payments: { n: pays ? pays.payments.filter((p) => p.status === 'pending').length : null, hint: 'to check', hot: !!pays?.payments.some((p) => p.status === 'pending') },
+    teachers: { n: staff?.staff.length ?? null, hint: 'people' },
+  };
+  const todo = (count.review?.n ?? 0) + (count.payments?.n ?? 0);
+
   return (
-    <main className="wrap page stack">
-      <h1>Admin</h1>
-      <div className="tabs" role="tablist">
-        {(['review', 'payments', 'all', 'versions', 'teachers'] as Tab[]).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
-            {TAB_LABEL[t]}
-          </button>
-        ))}
+    <main className="mx-auto grid w-full max-w-[1080px] gap-6 px-4 pb-16 pt-6 sm:pt-8">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="grid gap-1">
+          <span className="type-student-eyebrow inline-flex items-center gap-2 text-text-muted">
+            <ShieldCheck size={14} /> Admin
+          </span>
+          <h1 className="m-0 font-clash text-[2rem] font-semibold leading-tight tracking-tight sm:text-[2.4rem]">
+            {queue && pays ? (todo ? `${todo} thing${todo === 1 ? '' : 's'} need you` : 'All caught up') : 'Admin'}
+          </h1>
+        </div>
+      </header>
+
+      <nav role="tablist" className="flex min-w-0 gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-5 sm:overflow-visible">
+        {TABS.map((t) => {
+          const c = count[t.id];
+          const on = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={on}
+              onClick={() => go(t.id)}
+              className={
+                'relative grid min-w-[132px] flex-none gap-2 rounded-2xl border p-3 text-left transition sm:min-w-0 ' +
+                (on
+                  ? 'border-blue-600 bg-blue-600/[0.06] text-text-primary ring-2 ring-blue-600/15 dark:border-blue-400'
+                  : 'border-border bg-card text-text-secondary hover:-translate-y-0.5 hover:border-border-strong')
+              }
+            >
+              <span className="flex items-center justify-between">
+                <span className={on ? 'text-blue-600 dark:text-blue-400' : 'text-text-muted'}>{t.icon}</span>
+                {c?.hot && <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />}
+              </span>
+              <span className="grid">
+                <b className="text-sm font-semibold text-text-primary">{t.label}</b>
+                <span className="type-student-meta text-text-muted">
+                  {c ? (c.n === null ? '…' : `${c.n} ${c.hint}`) : t.id === 'all' ? 'history' : 'live & older'}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <div key={tab} className="animate-fade-in">
+        {tab === 'teachers' ? <Teachers /> : tab === 'versions' ? <CourseVersions /> : tab === 'payments' ? <Payments /> : <Submissions status={tab === 'review' ? 'review' : ''} />}
       </div>
-      {tab === 'teachers' ? <Teachers /> : tab === 'versions' ? <CourseVersions /> : tab === 'payments' ? <Payments /> : <Submissions status={tab === 'review' ? 'review' : ''} />}
     </main>
   );
 }
 
+/* ── shared bits ─────────────────────────────────────────────────────── */
+
+function Banner({ msg, onClose }: { msg: Msg; onClose: () => void }) {
+  if (!msg) return null;
+  return (
+    <div
+      role="status"
+      className={
+        'flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm ' +
+        (msg.ok ? 'border-green-600/30 bg-green-600/5 text-green-800 dark:text-green-300' : 'border-red-600/30 bg-red-600/5 text-destructive')
+      }
+    >
+      {msg.ok ? <Check size={16} className="mt-0.5 flex-none" /> : <X size={16} className="mt-0.5 flex-none" />}
+      <span className="flex-1">{msg.text}</span>
+      <button onClick={onClose} aria-label="Dismiss" className="rounded p-0.5 opacity-60 hover:opacity-100">
+        <X size={14} />
+      </button>
+    </div>
+  );
+}
+
+function Empty({ icon, title, text }: { icon: ReactNode; title: string; text?: string }) {
+  return (
+    <div className="grid justify-items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
+      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-bg-secondary text-text-muted">{icon}</span>
+      <b className="type-student-card-title">{title}</b>
+      {text && <p className="m-0 max-w-sm text-sm text-text-muted">{text}</p>}
+    </div>
+  );
+}
+
+function Skeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="grid gap-3">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="h-20 animate-pulse rounded-2xl bg-border" />
+      ))}
+    </div>
+  );
+}
+
+function Avatar({ name, tone = 'blue' }: { name: string; tone?: 'blue' | 'lime' | 'grey' }) {
+  const cls =
+    tone === 'lime'
+      ? 'bg-[#dcfa72] text-[#1c1e1a]'
+      : tone === 'grey'
+        ? 'bg-bg-secondary text-text-secondary'
+        : 'bg-blue-600/10 text-blue-700 dark:text-blue-300';
+  return <span className={'grid h-10 w-10 flex-none place-items-center rounded-full text-sm font-semibold ' + cls}>{initial(name)}</span>;
+}
+
+function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string; n?: number }[]; onChange: (v: T) => void }) {
+  return (
+    <div role="tablist" className="flex min-w-0 max-w-full gap-1 overflow-x-auto rounded-xl bg-bg-secondary p-1">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          role="tab"
+          aria-selected={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={
+            'whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition ' +
+            (value === o.id ? 'bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary')
+          }
+        >
+          {o.label}
+          {o.n !== undefined && <span className="ml-1 text-text-muted">{o.n}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const btn = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold no-underline transition disabled:opacity-60';
+const btnPrimary = btn + ' bg-blue-600 text-white hover:bg-blue-700';
+const btnOutline = btn + ' border border-border bg-bg-primary text-text-primary hover:border-border-strong';
+const btnGhost = btn + ' text-text-secondary hover:bg-bg-secondary hover:text-text-primary';
+
+/* ── pushes ──────────────────────────────────────────────────────────── */
+
+const DOT: Record<string, string> = {
+  building: 'bg-text-muted animate-pulse',
+  review: 'bg-blue-600',
+  approved: 'bg-green-600 dark:bg-green-400',
+  failed: 'bg-red-600 dark:bg-red-400',
+  rejected: 'bg-red-600 dark:bg-red-400',
+  superseded: 'bg-border',
+};
+
 function Submissions({ status }: { status: string }) {
   const { data, error } = useQuery<{ submissions: Submission[] }>(`admin:subs:${status}`, `/api/admin/submissions?status=${status}`);
   if (error) return <ErrorBox message={error.message} retry={() => location.reload()} />;
-  if (!data) return <div className="skeleton" style={{ height: 200 }} />;
-  if (!data.submissions.length) return <p className="muted">{status === 'review' ? 'Nothing waiting for review.' : 'No submissions yet.'}</p>;
+  if (!data) return <Skeleton />;
+  if (!data.submissions.length)
+    return status === 'review' ? (
+      <Empty icon={<Check size={22} />} title="Nothing waiting for review" text="New pushes from the studio land here after the site checks them." />
+    ) : (
+      <Empty icon={<Inbox size={22} />} title="No pushes yet" />
+    );
   return (
-    <div className="rows">
+    <div className="grid gap-2">
+      {status === 'review' && <p className="m-0 text-sm text-text-muted">Open a push to play it in the real player, then approve it or send it back.</p>}
       {data.submissions.map((s) => (
-        <Link key={s.id} to={`/app/teach/preview/${s.id}`} className="card" style={{ textDecoration: 'none' }}>
-          <div className="row" style={{ flexWrap: 'wrap' }}>
-            <b style={{ flex: 1, minWidth: 180 }}>
-              #{s.id} · {s.courseTitle || s.courseSlug}
-            </b>
-            <StatusBadge status={s.status} />
-          </div>
-          <span className="muted small">
-            {s.teacher.title} · {when(s.createdAt)} · {s.lessons} lessons
-            {s.report?.warnings?.length ? ` · ${s.report.warnings.length} warnings` : ''}
-            {s.via === 'mcp' ? ' · via MCP' : ''}
+        <Link
+          key={s.id}
+          to={`/app/teach/preview/${s.id}`}
+          className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-text-primary no-underline transition hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md sm:p-4"
+        >
+          <span className="relative">
+            <Avatar name={s.teacher.title || s.teacher.slug} tone="grey" />
+            <span className={'absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-card ' + (DOT[s.status] ?? 'bg-border')} />
           </span>
-          {s.note && <span className="small">“{s.note}”</span>}
+          <span className="grid min-w-0 flex-1 gap-0.5">
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <b className="type-student-card-title min-w-0 truncate">
+                <span className="font-mono text-sm font-normal text-text-muted">#{s.id}</span> {s.courseTitle || s.courseSlug}
+              </b>
+              <StatusBadge status={s.status} />
+            </span>
+            <span className="truncate text-xs text-text-muted" title={when(s.createdAt)}>
+              {s.teacher.title} · {ago(s.createdAt)} · {s.lessons} lessons
+              {s.report?.warnings?.length ? <span className="text-warning"> · {s.report.warnings.length} warning{s.report.warnings.length === 1 ? '' : 's'}</span> : null}
+              {s.via === 'mcp' ? ' · via MCP' : s.via === 'rebuild' ? ' · rebuild' : ''}
+            </span>
+            {s.note && <span className="truncate text-sm italic text-text-secondary">“{s.note}”</span>}
+          </span>
+          <span className="hidden items-center gap-1 text-sm font-semibold text-blue-600 sm:flex dark:text-blue-400">
+            {s.status === 'review' ? 'Review' : 'Open'}
+          </span>
+          <ChevronRight size={18} className="flex-none text-text-muted transition group-hover:translate-x-0.5" />
         </Link>
       ))}
     </div>
   );
 }
+
+/* ── course versions ─────────────────────────────────────────────────── */
 
 // Every approved push is a numbered version. Restore puts an older one back
 // at once (it was approved already); Rebuild runs the live source through
@@ -66,10 +287,10 @@ function CourseVersions() {
   const key = 'admin:versions';
   const { data, error } = useQuery<{ courses: VersionedCourse[]; toolkit: string }>(key, '/api/admin/course-versions');
   const [busy, setBusy] = useState('');
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
   if (error) return <ErrorBox message={error.message} retry={() => location.reload()} />;
-  if (!data) return <div className="skeleton" style={{ height: 200 }} />;
-  if (!data.courses.length) return <p className="muted">No versions yet. A course gets version 1 when its first push is approved.</p>;
+  if (!data) return <Skeleton rows={2} />;
+  if (!data.courses.length) return <Empty icon={<Layers size={22} />} title="No versions yet" text="A course gets version 1 when its first push is approved." />;
 
   const run = async (id: string, url: string, done: string) => {
     setBusy(id);
@@ -90,53 +311,96 @@ function CourseVersions() {
   };
 
   return (
-    <div className="stack">
-      {msg && <div className={msg.ok ? 'alert alert-success' : 'alert alert-error'}>{msg.text}</div>}
+    <div className="grid gap-3">
+      <Banner msg={msg} onClose={() => setMsg(null)} />
       {data.courses.map((c) => {
         const live = c.versions.find((v) => v.live);
         const behind = !!live && !!data.toolkit && live.toolkit !== data.toolkit;
         return (
-          <section key={c.slug} className="card stack">
-            <div className="row" style={{ flexWrap: 'wrap' }}>
-              <b style={{ flex: 1, minWidth: 180 }}>{c.title}</b>
+          <section key={c.slug} className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-start gap-3">
+              <span className="grid min-w-0 flex-1 gap-1">
+                <b className="type-student-card-title">{c.title}</b>
+                <span className="flex flex-wrap items-center gap-2 text-xs">
+                  {live ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-green-600/10 px-2 py-0.5 font-semibold text-green-700 dark:text-green-400">
+                      <span className="h-1.5 w-1.5 rounded-full bg-current" /> v{live.version} live
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-bg-secondary px-2 py-0.5 font-semibold text-text-muted">Not live</span>
+                  )}
+                  {behind ? (
+                    <span className="rounded-full bg-amber-500/10 px-2 py-0.5 font-semibold text-warning">Newer toolkit available</span>
+                  ) : live ? (
+                    <span className="text-text-muted">Built with the current toolkit</span>
+                  ) : null}
+                </span>
+              </span>
               {c.waiting > 0 ? (
-                <Link className="btn btn-ghost" to={`/app/teach/preview/${c.waiting}`}>Push #{c.waiting} is waiting</Link>
+                <Link className={btnPrimary} to={`/app/teach/preview/${c.waiting}`}>
+                  Push #{c.waiting} is waiting <ChevronRight size={15} />
+                </Link>
               ) : (
-                <button className="btn" disabled={!!busy} onClick={() => void run(`rebuild:${c.slug}`, `/api/admin/course-versions/${encodeURIComponent(c.slug)}/rebuild`, `${c.title}: rebuilding. It appears in the review queue in a minute or two; students see nothing new until you approve it.`)}>
-                  Rebuild with latest toolkit
+                <button
+                  className={behind ? btnPrimary : btnOutline}
+                  disabled={!!busy}
+                  onClick={() =>
+                    void run(
+                      `rebuild:${c.slug}`,
+                      `/api/admin/course-versions/${encodeURIComponent(c.slug)}/rebuild`,
+                      `${c.title}: rebuilding. It appears in the review queue in a minute or two; students see nothing new until you approve it.`,
+                    )
+                  }
+                >
+                  <RefreshCw size={15} className={busy === `rebuild:${c.slug}` ? 'animate-spin' : ''} /> Rebuild with latest toolkit
                 </button>
               )}
             </div>
-            <span className="muted small">
-              {live ? `Version ${live.version} is live.` : 'No live version.'} {behind ? 'A newer toolkit is available.' : live ? 'Built with the current toolkit.' : ''}
-            </span>
-            <div className="rows">
-              {c.versions.map((v) => (
-                <div key={v.version} className="row" style={{ flexWrap: 'wrap' }}>
-                  <span style={{ flex: 1, minWidth: 200 }}>
-                    <b>v{v.version}</b>{v.live ? ' · live' : ''}
-                    <span className="muted small" style={{ display: 'block' }}>
-                      {when(v.publishedAt)}{v.publishedBy ? ` · ${v.publishedBy}` : ''} · {v.lessons} {v.lessons === 1 ? 'lesson' : 'lessons'}{v.via === 'rebuild' ? ' · rebuild' : ''}
-                    </span>
-                    {v.note && <span className="small" style={{ display: 'block' }}>“{v.note}”</span>}
+            <ol className="m-0 grid list-none gap-0 p-0">
+              {c.versions.map((v, i) => (
+                <li key={v.version} className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-3 pb-3 last:pb-0">
+                  {i < c.versions.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[13px] top-7 w-px bg-border" />}
+                  <span
+                    className={
+                      'relative grid h-7 w-7 place-items-center rounded-full font-mono text-[11px] font-semibold ' +
+                      (v.live ? 'bg-green-600 text-white dark:bg-green-500' : 'border border-border bg-bg-primary text-text-muted')
+                    }
+                  >
+                    v{v.version}
                   </span>
-                  <Link className="btn btn-ghost" to={`/app/teach/preview/${v.submissionId}`}>Preview</Link>
-                  {!v.live && (
-                    <button
-                      className="btn"
-                      disabled={!!busy}
-                      onClick={() => {
-                        if (confirm(`Put version ${v.version} of "${c.title}" live for every student now?`)) {
-                          void run(`restore:${c.slug}:${v.version}`, `/api/admin/course-versions/${encodeURIComponent(c.slug)}/${v.version}/restore`, `${c.title}: version ${v.version} is live.`);
-                        }
-                      }}
-                    >
-                      Make live
-                    </button>
-                  )}
-                </div>
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="grid min-w-[180px] flex-1">
+                      <span className="text-sm">
+                        <b>Version {v.version}</b>
+                        {v.live && <span className="text-green-700 dark:text-green-400"> · live</span>}
+                      </span>
+                      <span className="text-xs text-text-muted" title={when(v.publishedAt)}>
+                        {ago(v.publishedAt)}
+                        {v.publishedBy ? ` · ${v.publishedBy}` : ''} · {v.lessons} {v.lessons === 1 ? 'lesson' : 'lessons'}
+                        {v.via === 'rebuild' ? ' · rebuild' : ''}
+                      </span>
+                      {v.note && <span className="text-sm italic text-text-secondary">“{v.note}”</span>}
+                    </span>
+                    <Link className={btnGhost} to={`/app/teach/preview/${v.submissionId}`}>
+                      Preview
+                    </Link>
+                    {!v.live && (
+                      <button
+                        className={btnOutline}
+                        disabled={!!busy}
+                        onClick={() => {
+                          if (confirm(`Put version ${v.version} of "${c.title}" live for every student now?`)) {
+                            void run(`restore:${c.slug}:${v.version}`, `/api/admin/course-versions/${encodeURIComponent(c.slug)}/${v.version}/restore`, `${c.title}: version ${v.version} is live.`);
+                          }
+                        }}
+                      >
+                        <History size={15} /> Make live
+                      </button>
+                    )}
+                  </div>
+                </li>
               ))}
-            </div>
+            </ol>
           </section>
         );
       })}
@@ -144,12 +408,14 @@ function CourseVersions() {
   );
 }
 
+/* ── team ────────────────────────────────────────────────────────────── */
+
 function Teachers() {
   const { user } = useAuth();
   const { data, error } = useQuery<{ staff: StaffMember[] }>('admin:staff', '/api/admin/staff');
   const [email, setEmail] = useState('');
   const [role, setRoleChoice] = useState<'teacher' | 'admin'>('teacher');
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
   const words = { student: 'a student', teacher: 'a teacher', admin: 'an admin' } as const;
   const setRole = async (e: string, r: 'student' | 'teacher' | 'admin') => {
     setMsg(null);
@@ -163,88 +429,148 @@ function Teachers() {
       setMsg({ ok: false, text: (err as Error).message });
     }
   };
+  const staff = useMemo(() => [...(data?.staff ?? [])].sort((a, b) => (a.role === b.role ? a.name.localeCompare(b.name) : a.role === 'admin' ? -1 : 1)), [data]);
+
   return (
-    <div className="stack">
-      <div className="card stack">
-        <b>Add a teacher or admin</b>
-        <p className="muted small" style={{ margin: 0 }}>They sign up on the site first (email or Google), then you add the email they used. Admins can review courses, see every submission and make other admins.</p>
-        <form className="row" style={{ flexWrap: 'wrap' }} onSubmit={(e) => { e.preventDefault(); if (role === 'admin' && !confirm(`Make ${email.trim()} an admin? Admins can publish courses and make other admins.`)) return; void setRole(email.trim(), role); }}>
-          <input className="input" type="email" required placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} style={{ flex: 1, minWidth: 200 }} aria-label="Email" />
-          <select className="input" style={{ width: 'auto' }} value={role} onChange={(e) => setRoleChoice(e.target.value as 'teacher' | 'admin')} aria-label="Role">
-            <option value="teacher">Teacher</option>
-            <option value="admin">Admin</option>
-          </select>
-          <button className="btn btn-primary">Save</button>
-        </form>
-        {msg && <div className={msg.ok ? 'alert alert-success' : 'alert alert-error'}>{msg.text}</div>}
-      </div>
+    <div className="grid gap-4">
+      <form
+        className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (role === 'admin' && !confirm(`Make ${email.trim()} an admin? Admins can publish courses and make other admins.`)) return;
+          void setRole(email.trim(), role);
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-blue-600/10 text-blue-600 dark:text-blue-400">
+            <UserPlus size={18} />
+          </span>
+          <span className="grid">
+            <b className="type-student-card-title">Add someone to the team</b>
+            <span className="text-sm text-text-muted">They sign up on the site first (email or Google), then you add the email they used.</span>
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <input
+            className="h-11 min-w-[200px] flex-1 rounded-lg border border-border bg-bg-primary px-3 text-text-primary outline-none placeholder:text-text-muted focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
+            type="email"
+            required
+            placeholder="name@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-label="Email"
+          />
+          <Segmented
+            value={role}
+            onChange={setRoleChoice}
+            options={[
+              { id: 'teacher', label: 'Teacher' },
+              { id: 'admin', label: 'Admin' },
+            ]}
+          />
+          <button className={btnPrimary + ' h-11 px-4'}>Add</button>
+        </div>
+        <p className="m-0 text-xs text-text-muted">
+          {role === 'admin' ? 'Admins review courses and payments, see every push and can make other admins.' : 'Teachers can push courses for review.'}
+        </p>
+      </form>
+      <Banner msg={msg} onClose={() => setMsg(null)} />
       {error && <ErrorBox message={error.message} retry={() => location.reload()} />}
-      <div className="rows">
-        {data?.staff.map((m) => (
-          <div key={m.id} className="card row" style={{ flexWrap: 'wrap' }}>
-            <span style={{ flex: 1, minWidth: 200 }}>
-              <b>{m.name}</b> <span className="muted small">{m.email}</span>
-              <span className="muted small" style={{ display: 'block' }}>
-                {m.role} · {m.courses} courses · {m.submissions} pushes{m.lastPush ? ` · last ${when(m.lastPush)}` : ''}
-              </span>
-            </span>
-            {m.email.toLowerCase() === user?.email.toLowerCase() ? (
-              <span className="muted small">you</span>
-            ) : (
-              <select
-                className="input"
-                style={{ width: 'auto' }}
-                value={m.role}
-                aria-label={`Role of ${m.name}`}
-                onChange={(e) => {
-                  const r = e.target.value as 'student' | 'teacher' | 'admin';
-                  if (confirm(`Make ${m.name} ${words[r]}?`)) void setRole(m.email, r);
-                }}
-              >
-                <option value="teacher">Teacher</option>
-                <option value="admin">Admin</option>
-                <option value="student">Student (remove)</option>
-              </select>
-            )}
-          </div>
-        ))}
-      </div>
+      {!data ? (
+        <Skeleton rows={2} />
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {staff.map((m) => {
+            const me = m.email.toLowerCase() === user?.email.toLowerCase();
+            return (
+              <div key={m.id} className="grid gap-3 rounded-2xl border border-border bg-card p-4">
+                <div className="flex items-center gap-3">
+                  <Avatar name={m.name || m.email} tone={m.role === 'admin' ? 'lime' : 'blue'} />
+                  <span className="grid min-w-0 flex-1">
+                    <b className="truncate capitalize">
+                      {m.name}
+                      {me && <span className="ml-1.5 text-xs font-medium normal-case text-text-muted">(you)</span>}
+                    </b>
+                    <span className="truncate text-xs text-text-muted">{m.email}</span>
+                  </span>
+                  {me ? (
+                    <span className="rounded-full bg-bg-secondary px-2 py-0.5 text-xs font-semibold capitalize text-text-secondary">{m.role}</span>
+                  ) : (
+                    <select
+                      className="h-9 rounded-lg border border-border bg-bg-primary px-2 text-sm font-medium text-text-primary"
+                      value={m.role}
+                      aria-label={`Role of ${m.name}`}
+                      onChange={(e) => {
+                        const r = e.target.value as 'student' | 'teacher' | 'admin';
+                        if (confirm(`Make ${m.name} ${words[r]}?`)) void setRole(m.email, r);
+                      }}
+                    >
+                      <option value="teacher">Teacher</option>
+                      <option value="admin">Admin</option>
+                      <option value="student">Remove</option>
+                    </select>
+                  )}
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <MiniStat n={m.courses} label="courses" />
+                  <MiniStat n={m.submissions} label="pushes" />
+                  <div className="grid rounded-xl bg-bg-secondary px-2 py-2">
+                    <span className="truncate text-sm font-semibold" title={m.lastPush ? when(m.lastPush) : ''}>
+                      {m.lastPush ? ago(m.lastPush) : '—'}
+                    </span>
+                    <span className="text-[11px] text-text-muted">last push</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
 
-type ManualPayment = {
-  id: number;
-  amountPaisa: number;
-  remark: string;
-  status: 'pending' | 'approved' | 'rejected';
-  note: string;
-  createdAt: string;
-  reviewedAt?: string | null;
-  userName: string;
-  userEmail: string;
-  courseSlug: string;
-  courseTitle: string;
+function MiniStat({ n, label }: { n: number; label: string }) {
+  return (
+    <div className="grid rounded-xl bg-bg-secondary px-2 py-2">
+      <span className="font-clash text-lg font-semibold leading-tight">{n}</span>
+      <span className="text-[11px] text-text-muted">{label}</span>
+    </div>
+  );
+}
+
+/* ── payments ────────────────────────────────────────────────────────── */
+
+type PayFilter = 'pending' | 'approved' | 'rejected' | 'all';
+const PAY_TONE: Record<ManualPayment['status'], string> = {
+  pending: 'bg-amber-500/10 text-warning',
+  approved: 'bg-green-600/10 text-green-700 dark:text-green-400',
+  rejected: 'bg-red-600/10 text-destructive',
 };
+const PAY_WORD: Record<ManualPayment['status'], string> = { pending: 'To check', approved: 'Approved', rejected: 'Sent back' };
 
 // QR payments: each learner's screenshot, checked against the bank app, then
 // approved (enrolls them) or sent back with a reason they will see.
 function Payments() {
   const { data, error } = useQuery<{ payments: ManualPayment[] }>('admin:payments', '/api/admin/payments');
-  const [open, setOpen] = useState<number | null>(null);
+  const [filter, setFilter] = useState<PayFilter | null>(null);
+  const [shot, setShot] = useState<ManualPayment | null>(null);
   const [busy, setBusy] = useState(0);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [copied, setCopied] = useState(0);
+
   const review = async (p: ManualPayment, approve: boolean) => {
     let note = '';
     if (!approve) {
       note = (prompt(`Why is ${p.userName}'s payment being sent back? They will see this.`) || '').trim();
       if (!note) return;
-    } else if (!confirm(`Approve NPR ${(p.amountPaisa / 100).toLocaleString('en-IN')} from ${p.userName} (remark ${p.remark})? This opens ${p.courseTitle} for them.`)) return;
+    } else if (!confirm(`Approve ${npr(p.amountPaisa)} from ${p.userName} (remark ${p.remark})? This opens ${p.courseTitle} for them.`)) return;
     setBusy(p.id);
     setMsg(null);
     try {
       await api(`/api/admin/payments/${p.id}/${approve ? 'approve' : 'reject'}`, { method: 'POST', body: { note } });
       setMsg({ ok: true, text: `${p.userName}: ${approve ? 'approved, the course is open for them' : 'sent back'}.` });
+      setShot(null);
       invalidate('admin:payments');
       await prefetch('admin:payments', '/api/admin/payments');
     } catch (e) {
@@ -253,41 +579,152 @@ function Payments() {
       setBusy(0);
     }
   };
+
   if (error) return <ErrorBox message={error.message} retry={() => location.reload()} />;
-  if (!data) return <div className="skeleton" style={{ height: 200 }} />;
+  if (!data) return <Skeleton />;
+  const all = data.payments;
+  const n = (s: PayFilter) => (s === 'all' ? all.length : all.filter((p) => p.status === s).length);
+  // Open on "To check" when something is waiting, else on everything.
+  const f: PayFilter = filter ?? (n('pending') ? 'pending' : 'all');
+  const shown = f === 'all' ? all : all.filter((p) => p.status === f);
+  const total = all.filter((p) => p.status === 'approved').reduce((a, p) => a + p.amountPaisa, 0);
+
   return (
-    <div className="stack">
-      {msg && <div className={msg.ok ? 'alert alert-success' : 'alert alert-error'}>{msg.text}</div>}
-      {!data.payments.length ? <p className="muted">No payments yet.</p> : null}
-      <div className="rows">
-        {data.payments.map((p) => (
-          <div key={p.id} className="card stack">
-            <div className="row" style={{ flexWrap: 'wrap' }}>
-              <b style={{ flex: 1, minWidth: 200 }}>
-                {p.userName} · NPR {(p.amountPaisa / 100).toLocaleString('en-IN')}
-              </b>
-              <span className={'badge ' + (p.status === 'approved' ? 'badge-success' : p.status === 'rejected' ? 'badge-error' : '')}>{p.status}</span>
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Segmented
+          value={f}
+          onChange={setFilter}
+          options={[
+            { id: 'pending', label: 'To check', n: n('pending') },
+            { id: 'approved', label: 'Approved', n: n('approved') },
+            { id: 'rejected', label: 'Sent back', n: n('rejected') },
+            { id: 'all', label: 'All', n: n('all') },
+          ]}
+        />
+        {total > 0 && (
+          <span className="text-sm text-text-muted">
+            Approved so far <b className="font-clash text-base text-text-primary">{npr(total)}</b>
+          </span>
+        )}
+      </div>
+      <Banner msg={msg} onClose={() => setMsg(null)} />
+      {!shown.length ? (
+        <Empty
+          icon={<Wallet size={22} />}
+          title={f === 'pending' ? 'No payments to check' : 'No payments here'}
+          text={f === 'pending' ? 'When a learner pays by QR and uploads the screenshot, it waits here.' : undefined}
+        />
+      ) : (
+        <div className="grid gap-3">
+          {shown.map((p) => (
+            <div key={p.id} className={'grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center ' + (p.status === 'pending' ? 'border-amber-500/40' : 'border-border')}>
+              <div className="flex min-w-0 items-start gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShot(p)}
+                  className="group relative grid h-16 w-16 flex-none place-items-center overflow-hidden rounded-xl border border-border bg-bg-secondary text-text-muted"
+                  aria-label={`Open the screenshot from ${p.userName}`}
+                  title="Open screenshot"
+                >
+                  <img
+                    src={`/api/admin/payments/${p.id}/screenshot`}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover transition group-hover:scale-105"
+                    onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')}
+                  />
+                  <ImageIcon size={18} className="absolute opacity-0 drop-shadow transition group-hover:opacity-100" />
+                </button>
+                <div className="grid min-w-0 flex-1 gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <b className="font-clash text-xl font-semibold leading-none">{npr(p.amountPaisa)}</b>
+                    <span className={'rounded-full px-2 py-0.5 text-xs font-semibold ' + PAY_TONE[p.status]}>{PAY_WORD[p.status]}</span>
+                  </div>
+                  <span className="truncate text-sm">
+                    <b className="capitalize">{p.userName}</b> <span className="text-text-muted">· {p.courseTitle || p.courseSlug}</span>
+                  </span>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+                    <span className="truncate">{p.userEmail}</span>
+                    <span title={when(p.createdAt)}>· {ago(p.createdAt)}</span>
+                    <button
+                      type="button"
+                      title="Copy the remark to search in the bank app"
+                      onClick={() =>
+                        void navigator.clipboard?.writeText(p.remark).then(() => {
+                          setCopied(p.id);
+                          setTimeout(() => setCopied(0), 1200);
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-bg-primary px-1.5 py-0.5 font-mono text-[11px] text-text-primary hover:border-border-strong"
+                    >
+                      {copied === p.id ? <Check size={11} /> : <Copy size={11} />} {p.remark}
+                    </button>
+                  </span>
+                  {p.note && <span className="text-sm italic text-text-secondary">“{p.note}”</span>}
+                </div>
+              </div>
+              {p.status === 'pending' && (
+                <div className="flex gap-2 sm:flex-col">
+                  <button className={btnPrimary + ' flex-1'} disabled={busy === p.id} onClick={() => void review(p, true)}>
+                    <Check size={15} /> Approve
+                  </button>
+                  <button className={btnOutline + ' flex-1'} disabled={busy === p.id} onClick={() => void review(p, false)}>
+                    Send back
+                  </button>
+                </div>
+              )}
             </div>
-            <span className="muted small">
-              {p.userEmail} · {p.courseTitle || p.courseSlug} · remark <b>{p.remark}</b> · {when(p.createdAt)}
-              {p.note ? ` · “${p.note}”` : ''}
-            </span>
-            <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-              <button className="btn" onClick={() => setOpen(open === p.id ? null : p.id)}>{open === p.id ? 'Hide screenshot' : 'Screenshot'}</button>
-              {p.status === 'pending' ? (
-                <>
-                  <button className="btn btn-primary" disabled={busy === p.id} onClick={() => void review(p, true)}>Approve</button>
-                  <button className="btn" disabled={busy === p.id} onClick={() => void review(p, false)}>Send back</button>
-                </>
-              ) : null}
-            </div>
-            {open === p.id ? (
-              <a href={`/api/admin/payments/${p.id}/screenshot`} target="_blank" rel="noreferrer">
-                <img src={`/api/admin/payments/${p.id}/screenshot`} alt={`Payment screenshot from ${p.userName}`} style={{ maxWidth: '100%', maxHeight: 640, borderRadius: 12, border: '1px solid var(--border, #ddd)' }} />
-              </a>
-            ) : null}
+          ))}
+        </div>
+      )}
+      {shot && <ShotViewer p={shot} busy={busy === shot.id} onClose={() => setShot(null)} onReview={(ok) => void review(shot, ok)} />}
+    </div>
+  );
+}
+
+/** The payment screenshot full size, with the details to compare and the decision beside it. */
+function ShotViewer({ p, busy, onClose, onReview }: { p: ManualPayment; busy: boolean; onClose: () => void; onReview: (approve: boolean) => void }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Payment from ${p.userName}`} className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={onClose}>
+      <div className="grid max-h-full w-full max-w-3xl gap-3 overflow-auto rounded-2xl bg-card p-4 text-text-primary sm:grid-cols-[minmax(0,1fr)_240px]" onClick={(e) => e.stopPropagation()}>
+        <a href={`/api/admin/payments/${p.id}/screenshot`} target="_blank" rel="noreferrer" className="block min-w-0">
+          <img src={`/api/admin/payments/${p.id}/screenshot`} alt={`Payment screenshot from ${p.userName}`} className="max-h-[70vh] w-full rounded-xl border border-border bg-bg-secondary object-contain" />
+        </a>
+        <div className="grid content-start gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <b className="font-clash text-2xl font-semibold">{npr(p.amountPaisa)}</b>
+            <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-text-muted hover:bg-bg-secondary">
+              <X size={18} />
+            </button>
           </div>
-        ))}
+          <dl className="m-0 grid gap-2 text-sm">
+            {[
+              ['From', p.userName],
+              ['Email', p.userEmail],
+              ['Course', p.courseTitle || p.courseSlug],
+              ['Remark', p.remark],
+              ['Sent', when(p.createdAt)],
+            ].map(([k, v]) => (
+              <div key={k} className="grid">
+                <dt className="type-student-eyebrow text-[10px] text-text-muted">{k}</dt>
+                <dd className={'m-0 break-words ' + (k === 'Remark' ? 'font-mono font-semibold' : '')}>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {p.status === 'pending' ? (
+            <div className="grid gap-2">
+              <button className={btnPrimary} disabled={busy} onClick={() => onReview(true)}>
+                <Rocket size={15} /> Approve and open the course
+              </button>
+              <button className={btnOutline} disabled={busy} onClick={() => onReview(false)}>
+                Send back
+              </button>
+            </div>
+          ) : (
+            <span className={'w-fit rounded-full px-2 py-0.5 text-xs font-semibold ' + PAY_TONE[p.status]}>{PAY_WORD[p.status]}</span>
+          )}
+        </div>
       </div>
     </div>
   );
