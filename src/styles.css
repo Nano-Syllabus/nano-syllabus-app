@@ -168,6 +168,10 @@ a.list-item:hover { background: var(--bg-soft); }
 .lesson-frame { width: 100%; }
 /* A lesson that asked for the whole screen (lesson frame `layout`). */
 .lesson-frame-full { position: fixed; inset: 0; z-index: 80; margin: 0; background: #f7f7f5; }
+.lesson-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 64px 16px 24px; }
+.lesson-loading-stage { width: min(1394px, 100%); max-height: 100%; aspect-ratio: 16 / 10; border-radius: 12px; }
+.lesson-loading-close { position: absolute; top: 14px; left: 14px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; color: #3a3a3a; cursor: pointer; }
+.lesson-loading-close:hover { background: rgba(0,0,0,.06); }
 .code { position: relative; margin: 8px 0 0; }
 .code pre { margin: 0; padding: 12px 14px; padding-right: 74px; border-radius: 8px; background: var(--bg-soft); border: 1px solid var(--border);
   font: 0.85rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; overflow-x: auto; }

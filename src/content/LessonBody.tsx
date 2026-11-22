@@ -127,7 +127,11 @@ function SandboxedLesson({ lesson, onSave, onExit }: { lesson: PlayableLesson; o
   const [height, setHeight] = useState(0);
   // `layout {full}`: the lesson is a whole player (the topic player) and asks
   // for the screen, as the Electrical Machines app has it. `exit`: its close.
-  const [full, setFull] = useState(false);
+  // Starts full: a topic player covers the page from the first frame, so the Watch
+  // template never shows behind its loading (user, 2026-11-22). A lesson that never
+  // asks for the screen drops back inline once it is shown.
+  const [full, setFull] = useState(true);
+  const askedLayout = useRef(false);
   const exit = useRef(onExit);
   exit.current = onExit;
   const [shown, setShown] = useState(false);
@@ -139,7 +143,9 @@ function SandboxedLesson({ lesson, onSave, onExit }: { lesson: PlayableLesson; o
   useEffect(() => {
     setShown(false);
     setError(null);
-    setFull(false);
+    setFull(true);
+    askedLayout.current = false;
+    let inline = 0;
     const abs = (u: string) => new URL(u, location.href).href;
     const timeout = window.setTimeout(() => setError((e) => e ?? 'This lesson is taking too long to load. Check your connection.'), 20000);
     const onMessage = (e: MessageEvent) => {
@@ -164,6 +170,8 @@ function SandboxedLesson({ lesson, onSave, onExit }: { lesson: PlayableLesson; o
         case 'shown':
           clearTimeout(timeout);
           setShown(true);
+          // The player asks for the screen from an effect, just after it is shown.
+          inline = window.setTimeout(() => { if (!askedLayout.current) setFull(false); }, 400);
           break;
         case 'height':
           setHeight(Math.max(0, Math.min(6000, Number(m.value) || 0)));
@@ -175,6 +183,7 @@ function SandboxedLesson({ lesson, onSave, onExit }: { lesson: PlayableLesson; o
           save.current(lesson.durationSeconds, true);
           break;
         case 'layout':
+          askedLayout.current = true;
           setFull(m.full === true);
           break;
         case 'exit':
@@ -185,6 +194,7 @@ function SandboxedLesson({ lesson, onSave, onExit }: { lesson: PlayableLesson; o
           break;
         case 'error':
           clearTimeout(timeout);
+          setFull(false);
           setError(String(m.message ?? 'This lesson hit a problem.'));
           break;
       }
@@ -194,6 +204,7 @@ function SandboxedLesson({ lesson, onSave, onExit }: { lesson: PlayableLesson; o
     const offTheme = onTheme((theme) => frame.current?.contentWindow?.postMessage({ ns: 1, type: 'theme', theme }, '*'));
     return () => {
       clearTimeout(timeout);
+      clearTimeout(inline);
       window.removeEventListener('message', onMessage);
       offTheme();
     };
@@ -225,7 +236,14 @@ function SandboxedLesson({ lesson, onSave, onExit }: { lesson: PlayableLesson; o
   return (
     <div className={full ? 'lesson-frame lesson-frame-full' : 'lesson-frame'}>
       {error && <Unavailable message={`This lesson didn't load. ${error}`} retry={() => setAttempt((n) => n + 1)} />}
-      {!shown && !error && <div className="skeleton" style={{ aspectRatio: '16 / 9' }} />}
+      {!shown && !error && (full ? (
+        <div className="lesson-loading" role="status" aria-label="Loading the lesson">
+          {onExit ? <button type="button" className="lesson-loading-close" aria-label="Close lesson" onClick={() => exit.current?.()}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M2 2l12 12M14 2 2 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          </button> : null}
+          <div className="skeleton lesson-loading-stage" />
+        </div>
+      ) : <div className="skeleton" style={{ aspectRatio: '16 / 9' }} />)}
       <iframe
         key={attempt}
         ref={frame}
