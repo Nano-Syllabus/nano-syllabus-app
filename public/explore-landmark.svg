@@ -1,5 +1,10 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="8.10233" height="8.10233" viewBox="0 0 8.10233 8.10233" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="landmark">
-<path id="Vector" d="M3.37574 6.07708V3.71378M4.72609 6.07708V3.71378M6.07643 6.07708V3.71378M1.01264 7.42755H7.08919M2.0254 6.07708V3.71378M3.75387 0.742121C3.84651 0.69712 3.9482 0.673907 4.05118 0.674259C4.15417 0.67461 4.2557 0.698515 4.34803 0.744147L7.00348 2.04295C7.16417 2.12162 7.10813 2.36335 6.92921 2.36335H1.17269C0.993768 2.36335 0.938066 2.12162 1.09842 2.04295L3.75387 0.742121Z" stroke-width="0.953215" stroke-linecap="round" stroke="#8999B9"/>
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="11.3433" height="11.3433" viewBox="0 0 11.3433 11.3433" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="landmark" clip-path="url(#clip0_0_26)">
+<path id="Vector" d="M4.72628 8.50783V5.19921M6.61676 8.50783V5.19921M8.50724 8.50783V5.19921M1.41793 10.3985H9.92511M2.83579 8.50783V5.19921M5.25566 1.03889C5.38534 0.975884 5.52772 0.943386 5.6719 0.943878C5.81607 0.944369 5.95822 0.977837 6.08747 1.04172L9.80511 2.86005C10.0301 2.97018 9.95162 3.3086 9.70113 3.3086H1.642C1.39151 3.3086 1.31353 2.97018 1.53802 2.86005L5.25566 1.03889Z" stroke-width="1.3345" stroke-linecap="round" stroke="#8999B9"/>
 </g>
+<defs>
+<clipPath id="clip0_0_26">
+<rect width="11.3433" height="11.3433" fill="white"/>
+</clipPath>
+</defs>
 </svg>

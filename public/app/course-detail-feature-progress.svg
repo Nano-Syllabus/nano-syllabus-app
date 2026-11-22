@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="30.8726" height="29.4693" viewBox="0 0 30.8726 29.4693" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Feature icon">
+<rect width="30.8726" height="29.4693" rx="8.41981" fill="#E8F8EE"/>
+<mask id="stroke0_0_147" fill="white">
+<path d="M9.8232 17.2112H7.0166V23.1546H9.8232V17.2112Z"/>
+<path d="M16.3719 12.2584H13.5653V23.1546H16.3719V12.2584Z"/>
+<path d="M23.8562 6.31498H21.0496V23.1546H23.8562V6.31498Z"/>
+</mask>
+<path id="Symbol" d="M7.0166 17.2112H9.8232V23.1546H7.0166V17.2112ZM13.5653 12.2584H16.3719V23.1546H13.5653V12.2584ZM21.0496 6.31498H23.8562V23.1546H21.0496V6.31498Z" stroke-width="2.8066" stroke-linecap="round" stroke="#0B1230" mask="url(#stroke0_0_147)"/>
+</g>
+</svg>

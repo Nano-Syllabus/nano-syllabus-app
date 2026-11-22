@@ -7,6 +7,7 @@ import Landing from './pages/Landing';
 // The landing page ships in the main bundle (first paint for most visitors);
 // every other page is its own chunk, fetched on first visit.
 const CourseDetail = lazy(() => import('./pages/CourseDetail'));
+const ProgramDetail = lazy(() => import('./pages/ProgramDetail'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const Checkout = lazy(() => import('./pages/Checkout'));
 const PaymentResult = lazy(() => import('./pages/PaymentResult'));
@@ -57,6 +58,7 @@ export function App() {
           <Route path="signup" element={<AuthPage key="signup" mode="signup" />} />
           <Route path="forgot" element={<AuthPage key="forgot" mode="forgot" />} />
           <Route path="onboarding" element={<Onboarding />} />
+          <Route path="programs/:slug" element={<ProgramDetail />} />
           <Route path="courses/:slug" element={<CourseDetail />} />
           <Route element={<Layout />}>
             <Route index element={<Home />} />

@@ -118,20 +118,19 @@ function Sidebar({ collapsed, onToggle, onClose }: { collapsed: boolean; onToggl
           <button
             type="button"
             onClick={onToggle}
-            className="group relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-text-primary transition hover:bg-bg-secondary"
+            className="group relative flex h-10 w-[62px] cursor-pointer items-center justify-center rounded-lg text-text-primary transition hover:bg-bg-secondary"
             aria-label="Open sidebar"
             title="Open sidebar"
           >
             <span className="flex items-center justify-center transition-opacity duration-150 group-hover:opacity-0">
-              <img src="/nanologo-76.png" alt="Nano Syllabus" width={34} height={34} className="h-[34px] w-[34px] shrink-0 rounded-lg object-contain" />
+              <img src="/brand-logo.svg" alt="Nano Syllabus" width={184} height={47} className="h-auto w-[58px] shrink-0" />
             </span>
             <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover:opacity-100">{sidebarIcon}</span>
           </button>
         ) : (
           <>
-            <Link to="/app" onClick={onClose} className="flex items-center gap-2.5 text-[18px] font-semibold tracking-tight text-text-primary no-underline transition hover:text-text-secondary" aria-label="Nano Syllabus home">
-              <img src="/nanologo-76.png" alt="" width={34} height={34} className="h-[34px] w-[34px] shrink-0 rounded-lg object-contain" />
-              <span>Nano Syllabus</span>
+            <Link to="/app" onClick={onClose} className="flex items-center text-text-primary no-underline transition hover:text-text-secondary" aria-label="Nano Syllabus home">
+              <img src="/brand-logo.svg" alt="" width={184} height={47} className="h-auto w-[154px] shrink-0" />
             </Link>
             <div className="flex items-center gap-1">
               <button type="button" onClick={onClose} className="cursor-pointer rounded-md p-1.5 text-text-muted transition hover:bg-bg-secondary hover:text-text-primary md:hidden" aria-label="Close sidebar">

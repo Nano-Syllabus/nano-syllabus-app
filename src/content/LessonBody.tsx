@@ -29,8 +29,8 @@ export type PlayableLesson = {
 
 export type OnSave = (position: number, done: boolean) => void;
 
-export function LessonBody({ lesson, onSave, onEnded, onExit }: { lesson: PlayableLesson; onSave: OnSave; onEnded?: () => void; onExit?: () => void }) {
-  if (lesson.kind === 'video') return <Player key={lesson.id} lesson={lesson} onSave={onSave} onEnded={onEnded} />;
+export function LessonBody({ lesson, onSave, onEnded, onExit, onVideoReady, onVideoError, onVideoRetry }: { lesson: PlayableLesson; onSave: OnSave; onEnded?: () => void; onExit?: () => void; onVideoReady?: () => void; onVideoError?: () => void; onVideoRetry?: () => void }) {
+  if (lesson.kind === 'video') return <Player key={lesson.id} lesson={lesson} onSave={onSave} onEnded={onEnded} onVideoReady={onVideoReady} onVideoError={onVideoError} onVideoRetry={onVideoRetry} />;
   if (lesson.kind === 'article') return <Article key={lesson.id} lesson={lesson} onSave={onSave} />;
   return <Interactive key={lesson.id} lesson={lesson} onSave={onSave} onExit={onExit} />;
 }
@@ -46,8 +46,10 @@ export function Unavailable({ message = "This lesson isn't available in this ver
   );
 }
 
-function Player({ lesson, onSave, onEnded }: { lesson: PlayableLesson; onSave: OnSave; onEnded?: () => void }) {
+function Player({ lesson, onSave, onEnded, onVideoReady, onVideoError, onVideoRetry }: { lesson: PlayableLesson; onSave: OnSave; onEnded?: () => void; onVideoReady?: () => void; onVideoError?: () => void; onVideoRetry?: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   // Resume where the learner left off (unless they had finished it).
   useEffect(() => {
@@ -58,7 +60,7 @@ function Player({ lesson, onSave, onEnded }: { lesson: PlayableLesson; onSave: O
     };
     if (v.readyState >= 1) seek();
     else v.addEventListener('loadedmetadata', seek, { once: true });
-  }, [lesson.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lesson.id, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Save on leaving the page too.
   useEffect(() => {
@@ -68,9 +70,29 @@ function Player({ lesson, onSave, onEnded }: { lesson: PlayableLesson; onSave: O
     };
   }, [onSave]);
 
+  if (failed) {
+    return (
+      <div className="player flex flex-col items-center justify-center gap-3 bg-[#f7f7f7] p-6 text-center text-[#292929]">
+        <p className="font-semibold">This video couldn't load. Check your connection and try again.</p>
+        <button
+          type="button"
+          className="rounded-full bg-[#456dff] px-5 py-2 text-sm font-semibold text-white"
+          onClick={() => {
+            setFailed(false);
+            setAttempt((n) => n + 1);
+            onVideoRetry?.();
+          }}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="player">
       <video
+        key={attempt}
         ref={ref}
         src={lesson.videoUrl}
         poster={lesson.posterUrl || undefined}
@@ -78,6 +100,11 @@ function Player({ lesson, onSave, onEnded }: { lesson: PlayableLesson; onSave: O
         playsInline
         preload="metadata"
         autoPlay
+        onLoadedData={onVideoReady}
+        onError={() => {
+          setFailed(true);
+          onVideoError?.();
+        }}
         onTimeUpdate={(e) => {
           const v = e.currentTarget;
           if (v.duration && v.currentTime / v.duration > 0.9 && !lesson.completed) onSave(v.currentTime, true);

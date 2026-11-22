@@ -1,7 +1,8 @@
 /**
  * live.nanosyllabus.com's landing page, built from the Figma redesign
- * (file 5D1OeHdCb2HU4uefNHKs73, frame 160:6464 "Landing page"). Pre-rendered
- * to dist/landing-live.html by scripts/prerender-landing.mjs. Styles are in
+ * (file 5D1OeHdCb2HU4uefNHKs73, frames 340:8024 desktop and 340:9841 mobile).
+ * Pre-rendered to dist/landing-live.html by scripts/prerender-landing.mjs.
+ * Styles are in
  * live-landing.css (plain CSS, measurements from the frame, 1520 wide).
  * nanosyllabus.com keeps the waitlist page (MainLandingView).
  */
@@ -59,10 +60,10 @@ const icons = {
 };
 
 const audiences = [
-  { icon: icons.target, title: 'Students aiming for higher marks', text: 'See which topics cost you marks and spend your time there.', font: 'manrope' },
-  { icon: icons.bulb, title: 'Students of difficult science subjects', text: 'Hard concepts explained step by step, then practised straight away.', font: 'inter' },
-  { icon: icons.compass, title: 'Students preparing independently', text: 'No tutor? A clear path through your syllabus replaces guesswork.', font: 'manrope' },
-  { icon: icons.refresh, title: 'Students who struggle with revision', text: 'Short lessons and visible progress make revision manageable', font: 'inter' },
+  { icon: icons.target, title: 'Students aiming for higher marks', text: 'See which topics cost you marks and spend your time there.' },
+  { icon: icons.bulb, title: 'Students of difficult science subjects', text: 'Hard concepts explained step by step, then practised straight away.' },
+  { icon: icons.compass, title: 'Students preparing independently', text: 'No tutor? A clear path through your syllabus replaces guesswork.' },
+  { icon: icons.refresh, title: 'Students who struggle with revision', text: 'Short lessons and visible progress make revision manageable.' },
 ];
 
 const courses = [
@@ -73,10 +74,10 @@ const courses = [
 
 const rows: [string, string, string][] = [
   ['Clear explanation', 'Yes', 'Rarely'],
-  ['You take part while learning', 'No', 'No'],
-  ['Instant feedback on your answers', 'No', 'No'],
-  ['Focused on your exam', 'Sometimes', 'Yes'],
-  ["Shows what you still don't know", 'No', 'No'],
+  ['Interactive learning', 'No', 'No'],
+  ['Instant feedback', 'No', 'No'],
+  ['Exam-focused', 'Sometimes', 'Yes'],
+  ['Identify knowledge gaps', 'No', 'No'],
 ];
 
 const faqs = [
@@ -109,23 +110,21 @@ const BIG_PLAY = (
 );
 
 // The page ships no bundle; this inline script drives the player.
-// - Plays (muted, as browsers require) while at least half of it is on
-//   screen, pauses when scrolled away, and resumes when it comes back.
-// - A pause the viewer chose sticks until they press play again.
-// - prefers-reduced-motion: no autoplay.
-const PLAYER_SCRIPT = `(function(){var r=document.querySelector('[data-player]');if(!r)return;var v=r.querySelector('video'),bar=r.querySelector('.ll-video-bar'),time=r.querySelector('.ll-video-time'),snd=r.querySelector('[data-a=mute]'),hint=r.querySelector('.ll-video-sound');v.muted=true;v.defaultMuted=true;var held=false,seen=false,idle;var calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// - Loads the video when it enters view, but waits for the viewer to play it.
+// - Pauses playback when it scrolls out of view.
+const PLAYER_SCRIPT = `(function(){var r=document.querySelector('[data-player]');if(!r)return;var v=r.querySelector('video'),bar=r.querySelector('.ll-video-bar'),time=r.querySelector('.ll-video-time'),snd=r.querySelector('[data-a=mute]'),hint=r.querySelector('.ll-video-sound');v.muted=true;v.defaultMuted=true;var seen=false,idle;
 function f(t){t=Math.max(0,Math.floor(t||0));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
 function tick(){var d=v.duration||0,p=d?v.currentTime/d:0;bar.value=Math.round(p*1000);bar.style.setProperty('--p',(p*100)+'%');time.textContent=f(v.currentTime)+' / '+f(d)}
 function state(){r.classList.toggle('is-playing',!v.paused);r.classList.toggle('is-muted',v.muted);snd.setAttribute('aria-label',v.muted?'Turn sound on':'Mute');hint.hidden=!(v.muted&&!v.paused)}
 function play(){var p=v.play();if(p)p.catch(function(){})}
-function toggle(){if(v.paused){held=false;play()}else{held=true;v.pause()}}
+function toggle(){if(v.paused){play()}else{v.pause()}}
 function wake(){r.classList.remove('is-idle');clearTimeout(idle);if(!v.paused)idle=setTimeout(function(){r.classList.add('is-idle')},2500)}
 ['play','pause','volumechange','ended'].forEach(function(e){v.addEventListener(e,function(){state();wake()})});
 v.addEventListener('timeupdate',tick);v.addEventListener('loadedmetadata',tick);
 v.addEventListener('click',toggle);r.querySelector('.ll-video-big').addEventListener('click',toggle);
 r.addEventListener('pointermove',wake);r.addEventListener('focusin',wake);
 bar.addEventListener('input',function(){if(v.duration){v.currentTime=bar.value/1000*v.duration;tick()}});
-function unmute(){v.muted=false;held=false;play()}
+function unmute(){v.muted=false;play()}
 hint.addEventListener('click',unmute);
 r.querySelector('.ll-video-ctl').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var a=b.dataset.a;
 if(a==='back')v.currentTime=Math.max(0,v.currentTime-10);
@@ -134,7 +133,7 @@ else if(a==='mute'){if(v.muted)unmute();else v.muted=true}
 else if(a==='share'){var u=location.origin+'/';if(navigator.share)navigator.share({title:document.title,url:u}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){b.setAttribute('aria-label','Link copied');b.classList.add('is-done');setTimeout(function(){b.classList.remove('is-done');b.setAttribute('aria-label','Share')},1600)})}
 else if(a==='full'){var el=r;if(document.fullscreenElement)document.exitFullscreen();else if(el.requestFullscreen)el.requestFullscreen().catch(function(){});else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()}});
 r.addEventListener('keydown',function(e){if(e.target===bar)return;if(e.key===' '||e.key==='k'){e.preventDefault();toggle()}else if(e.key==='ArrowRight')v.currentTime+=5;else if(e.key==='ArrowLeft')v.currentTime-=5;else if(e.key==='m')v.muted=!v.muted});
-if('IntersectionObserver' in window)new IntersectionObserver(function(es){es.forEach(function(e){var on=e.intersectionRatio>=0.5;if(on){if(!seen){seen=true;v.preload='auto'}if(!held&&!calm&&v.paused)play()}else if(!v.paused){v.pause()}})},{threshold:[0,0.5]}).observe(r);
+if('IntersectionObserver' in window)new IntersectionObserver(function(es){es.forEach(function(e){var on=e.intersectionRatio>=0.5;if(on){if(!seen){seen=true;v.preload='auto'}}else if(!v.paused){v.pause()}})},{threshold:[0,0.5]}).observe(r);
 state();tick()})();
 (function(){var b=document.querySelector('.ll-book-scene');if(!b||!('IntersectionObserver' in window))return;b.classList.add('is-off');new IntersectionObserver(function(es){es.forEach(function(e){b.classList.toggle('is-off',!e.isIntersecting)})}).observe(b)})();`;
 
@@ -144,8 +143,7 @@ export function LiveLanding() {
       <header className="ll-nav">
         <div className="ll-nav-in">
           <a href="/" className="ll-brand" aria-label="Nano Syllabus home">
-            <img src="/landing/logo.png" width="37" height="33" alt="" />
-            <span>Nano Syllabus</span>
+            <img src="/brand-logo.svg" width="184" height="47" alt="" />
           </a>
           <Btn href={DEMO_LESSON} tone="dark" className="ll-nav-btn">Demo lesson</Btn>
         </div>
@@ -162,10 +160,7 @@ export function LiveLanding() {
             <img className="ll-card ll-card-4" src="/landing/card-4.webp" width="296" height="321" alt="" />
             <div className="ll-hero-copy">
               <h1>Transform syllabus into short interactive video lessons</h1>
-              <p>
-                Watching a lesson isn't studying if you forget it five minutes later. Nano Syllabus makes you think, answer interactive
-                questions, and spot weak topics instantly, so every video becomes active exam preparation.
-              </p>
+              <p>Watch, learn and revise with ease. Turn notes into simple video lessons.</p>
               <Btn href={START}>Get Started</Btn>
             </div>
           </div>
@@ -175,7 +170,7 @@ export function LiveLanding() {
           <div className="ll-video is-muted" data-player tabIndex={-1}>
             <video
               src="/demo-video/nanosyllabus-demo.mp4"
-              poster="/landing/demo-poster.webp"
+              poster="/landing/interactive-lesson-poster.png"
               muted
               playsInline
               preload="none"
@@ -206,88 +201,19 @@ export function LiveLanding() {
           </div>
         </div>
 
-        <section className="ll-band ll-problem">
-          <div className="ll-wrap">
-            <h2 className="ll-h2">The problem</h2>
-            <div className="ll-split">
-              <div className="ll-split-copy">
-                <h3>Your goals.<br />One study space.</h3>
-                <p>You watch, you nod, you feel ready. Then the exam asks something slightly different, and the feeling disappears. Passive study leaves gaps you only find on exam day. We fix that.</p>
-              </div>
-              <video
-                className="ll-panel ll-panel-blue ll-preview-video"
-                src="/demo-video/nanosyllabus-demo.mp4"
-                poster="/landing/demo-poster.webp"
-                muted
-                loop
-                autoPlay
-                playsInline
-                preload="metadata"
-                aria-label="NanoSyllabus interactive lesson preview"
-              />
-            </div>
-          </div>
-        </section>
-
-        <section className="ll-why">
-          <div className="ll-wrap">
-            <h2 className="ll-h2">Why interactive matters now</h2>
-            <div className="ll-split ll-split-rev">
-              <div className="ll-panel ll-panel-sand ll-book-scene" role="img" aria-label="A textbook page you can work with: a cursor drags the speed slider so the wave grows, answers the quick check correctly, earns ten points, and the next lines unlock.">
-                <span className="ll-bk-progress" aria-hidden="true"><i /></span>
-                <span className="ll-bk-toast" aria-hidden="true">✓ Correct · +10</span>
-                <div className="ll-bk-book" aria-hidden="true">
-                  <div className="ll-bk-page ll-bk-left">
-                    <span className="ll-bk-eyebrow">Chapter 4 · DC Motor</span>
-                    <span className="ll-bk-title">Back EMF</span>
-                    <span className="ll-bk-fig">
-                      <svg viewBox="0 0 200 80" preserveAspectRatio="none">
-                        <path className="ll-bk-axis" d="M0 40H200" />
-                        <g className="ll-bk-wave"><path d="M0 40 C 12.5 10, 37.5 10, 50 40 S 87.5 70, 100 40 S 137.5 10, 150 40 S 187.5 70, 200 40" /></g>
-                      </svg>
-                      <span className="ll-bk-figlabel">E = kΦω</span>
-                    </span>
-                    <span className="ll-bk-slider"><i /><b /></span>
-                    <span className="ll-bk-sliderlabel">Speed ω</span>
-                    <span className="ll-bk-line" style={{ top: '80%', width: '76%' }} />
-                    <span className="ll-bk-line" style={{ top: '86%', width: '58%' }} />
-                  </div>
-                  <div className="ll-bk-page ll-bk-right">
-                    <span className="ll-bk-eyebrow">Quick check</span>
-                    <span className="ll-bk-q">As the motor speeds up, its back EMF…</span>
-                    <span className="ll-bk-opt ll-bk-opt-a"><em /> Rises</span>
-                    <span className="ll-bk-opt ll-bk-opt-b"><em /> Falls</span>
-                    <span className="ll-bk-line ll-bk-locked" style={{ top: '74%', width: '74%' }} />
-                    <span className="ll-bk-line ll-bk-locked" style={{ top: '80%', width: '82%' }} />
-                    <span className="ll-bk-line ll-bk-locked" style={{ top: '86%', width: '52%' }} />
-                  </div>
-                </div>
-                <span className="ll-bk-cursor" aria-hidden="true">
-                  <svg width="22" height="26" viewBox="0 0 22 26"><path d="M2 1.5v19.2l5.2-4.6 3.4 8 3.3-1.4-3.4-7.9 7-.4z" fill="#111" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" /></svg>
-                  <i />
-                </span>
-              </div>
-              <div className="ll-split-copy">
-                <h3>In the age of AI, answers are easy. Understanding is not.</h3>
-                <p>An exam doesn't test whether you can find an answer. It tests whether you can build one, from memory, under time pressure. In every lesson you stop, think, respond and fix your mistakes. What you work out yourself is what you remember.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
         <section className="ll-band ll-who">
           <div className="ll-wrap">
-            <h2 className="ll-h2">Who it's for</h2>
+            <h2 className="ll-h2">Who it&apos;s for</h2>
             <div className="ll-split ll-who-row">
               <div className="ll-split-copy">
                 <h3>Made for students who want results, not just more content.</h3>
-                <p>If you've ever finished a lecture feeling like you understood everything, only to realise you still can't solve the questions on your own, Nano Syllabus is made for you.</p>
+                <p>If you&apos;ve ever finished a lecture feeling like you understood everything, only to realise you still can&apos;t solve the questions on your own, Nano Syllabus is made for you.</p>
               </div>
               <div className="ll-aud">
                 {audiences.map((a) => (
                   <article key={a.title} className="ll-aud-card">
                     <span className="ll-aud-icon">{a.icon}</span>
-                    <h4 className={a.font === 'manrope' ? 'is-manrope' : ''}>{a.title}</h4>
+                    <h4>{a.title}</h4>
                     <p>{a.text}</p>
                   </article>
                 ))}
@@ -296,23 +222,48 @@ export function LiveLanding() {
           </div>
         </section>
 
+        <section className="ll-why">
+          <div className="ll-wrap">
+            <h2 className="ll-h2">Why interactive matters now</h2>
+            <div className="ll-split ll-split-rev">
+              <div className="ll-panel ll-panel-sand" aria-hidden="true" />
+              <div className="ll-split-copy">
+                <h3>In the age of AI, answers are easy. Understanding is not.</h3>
+                <p>An exam doesn't test whether you can find an answer. It tests whether you can build one, from memory, under time pressure. In every lesson you stop, think, respond and fix your mistakes. What you work out yourself is what you remember.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="ll-band ll-solution">
+          <div className="ll-wrap">
+            <h2 className="ll-h2">The Solution</h2>
+            <div className="ll-split ll-solution-row">
+              <div className="ll-split-copy">
+                <h3>Your goals. One study space.</h3>
+                <p>You watch, you nod, you feel ready. Then the exam asks something slightly different, and the feeling disappears. Passive study leaves gaps you only find on exam day. We fix that.</p>
+              </div>
+              <div className="ll-panel ll-panel-blue" aria-hidden="true" />
+            </div>
+          </div>
+        </section>
+
         <section className="ll-courses" id="courses">
           <div className="ll-wrap">
-            <h2 className="ll-h2">Courses on the way</h2>
-            <p className="ll-sub">We're building program by program. These are first.</p>
+            <h2 className="ll-h2">We&apos;re building program by program</h2>
+            <p className="ll-sub">More courses on the way.</p>
             <div className="ll-course-grid">
               {courses.map((c) => (
                 <div key={c.name} className="ll-course" style={{ background: c.bg }}>
                   {icons.book}
-                  <h4>{c.name}</h4>
-                  <p>Course in development</p>
-                  <span className="ll-tag">Coming soon</span>
+                  <div className="ll-course-copy">
+                    <h4>{c.name}</h4>
+                    <p>Course in development</p>
+                    <span className="ll-tag">Coming soon</span>
+                  </div>
                   <span className="ll-course-arrow" aria-hidden="true">↗</span>
                 </div>
               ))}
-            </div>
-            <div className="ll-center">
-              <Btn href={START}>Enroll now</Btn>
             </div>
           </div>
         </section>
@@ -378,8 +329,7 @@ export function LiveLanding() {
 
       <footer className="ll-foot">
         <a href="/" className="ll-foot-brand" aria-label="Nano Syllabus home">
-          <img src="/landing/mascot.png" width="38" height="38" alt="" />
-          <span>Nano Syllabus</span>
+          <img src="/brand-logo.svg" width="184" height="47" alt="" />
         </a>
         <p>Small challenges. Shared ambition.</p>
         <div className="ll-social">

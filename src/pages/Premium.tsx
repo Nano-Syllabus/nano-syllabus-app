@@ -40,7 +40,7 @@ export function PayBackdrop({ mobileWave = false }: { mobileWave?: boolean }) {
 export function BrandCorner({ mobileHidden = false }: { mobileHidden?: boolean }) {
   return (
     <Link to="/app/topics" aria-label="Back to topics" className={'absolute left-[68px] top-[44px] max-md:left-4 max-md:top-4' + (mobileHidden ? ' max-sm:hidden' : '')}>
-      <img src="/app/ns-logo.webp" width={97} height={88} alt="Nano Syllabus" className="h-[88px] w-[97px] object-contain max-md:h-12 max-md:w-14 dark:brightness-0 dark:invert" />
+      <img src="/brand-logo.svg" width={184} height={47} alt="Nano Syllabus" className="h-auto w-[188px] max-md:w-[140px] dark:brightness-0 dark:invert" />
     </Link>
   );
 }

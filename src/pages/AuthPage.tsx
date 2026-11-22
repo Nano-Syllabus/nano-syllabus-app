@@ -1,5 +1,5 @@
-// Sign in, sign up and password reset, drawn from the Figma "Login" frame
-// (file 5D1OeHdCb2HU4uefNHKs73, node 160:5223): the NS logo, two icon inputs,
+// Sign in, sign up and password reset, drawn from the Figma login frame
+// (file ydSXztHD5h1CdcrtWolYgE, node 340:8545): the NS logo, two icon inputs,
 // a navy button, "or", Google, and a one-line switch to the other form.
 // Sign-up asks only for email and password (the frame has no name field);
 // the name defaults to the email's first part and can be changed later.
@@ -52,7 +52,7 @@ const MailIcon = () => (<svg {...ic}><rect x="3" y="5" width="18" height="14" rx
 const LockIcon = () => (<svg {...ic} width={16} height={16}><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>);
 const KeyIcon = () => (<svg {...ic} width={16} height={16}><circle cx="8" cy="15" r="4" /><path d="m10.8 12.2 8.2-8.2M17 6l2 2M15 8l2 2" /></svg>);
 const EyeIcon = ({ off }: { off: boolean }) => (
-  <svg {...ic} width={22} height={22} strokeWidth={1.4}>
+  <svg {...ic} width={24} height={24} strokeWidth={1.4}>
     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
     <circle cx="12" cy="12" r="3" />
     {off && <path d="M4 4l16 16" />}
@@ -63,11 +63,11 @@ function FInput({ icon, invalid, right, ...rest }: InputHTMLAttributes<HTMLInput
   return (
     <label
       className={
-        'flex h-[41px] w-full items-center gap-1.5 rounded-xl border bg-white px-3 text-[#626263] shadow-[0_1px_4px_rgba(0,0,0,0.08)] transition focus-within:border-[#142c7d] focus-within:ring-2 focus-within:ring-[#142c7d]/15 dark:bg-[#18181a] dark:text-[#a6a6af] ' +
-        (invalid ? 'border-[#c53030]' : 'border-[#b4b4b4] dark:border-white/20')
+        'flex h-[41.311px] w-full items-center gap-1 rounded-[12px] border bg-white px-3 text-[#626263] shadow-[0_4px_10px_rgba(0,0,0,0.25)] transition focus-within:border-[#142c7d] focus-within:ring-2 focus-within:ring-[#142c7d]/15 dark:bg-[#18181a] dark:text-[#a6a6af] ' +
+        (invalid ? 'border-[#c53030]' : 'border-[rgba(0,0,0,0.25)] dark:border-white/20')
       }
     >
-      <span className="flex w-5 shrink-0 justify-center">{icon}</span>
+      <span className="flex w-[18px] shrink-0 justify-center">{icon}</span>
       <input
         {...rest}
         aria-invalid={invalid || undefined}
@@ -83,7 +83,7 @@ function PrimaryButton({ children, disabled }: { children: ReactNode; disabled?:
     <button
       type="submit"
       disabled={disabled}
-      className="h-[41px] w-full cursor-pointer rounded-xl bg-[#142c7d] font-sans text-base font-semibold text-white shadow-[0_4px_10px_rgba(234,69,76,0.18)] transition hover:bg-[#1a3797] disabled:cursor-default disabled:opacity-60"
+      className="h-[41.311px] w-full cursor-pointer rounded-[12px] bg-[#142c7d] font-sans text-base font-semibold text-white shadow-[0_4px_10px_rgba(20,44,125,0.25)] drop-shadow-[0_5px_2px_rgba(0,0,0,0.25)] transition hover:bg-[#1a3797] disabled:cursor-default disabled:opacity-60"
     >
       {children}
     </button>
@@ -106,9 +106,9 @@ function Google({ next, label }: { next: string; label: string }) {
     <a
       href={`/api/auth/google/start?next=${encodeURIComponent(next)}`}
       onClick={() => setGoing(true)}
-      className="flex h-[41px] w-full items-center justify-center gap-[6px] rounded-xl border border-[#b4b4b4] bg-white font-sans text-base font-semibold text-[#181818] no-underline shadow-[0_1px_4px_rgba(0,0,0,0.08)] transition hover:bg-[#f6f6f8] dark:border-white/20 dark:bg-[#18181a] dark:text-white"
+      className="flex h-[41.311px] w-full items-center justify-center gap-[6px] rounded-[12px] border border-[rgba(0,0,0,0.25)] bg-white font-sans text-base font-semibold text-[#181818] no-underline shadow-[0_4px_10px_rgba(0,0,0,0.25)] transition hover:bg-[#f6f6f8] dark:border-white/20 dark:bg-[#18181a] dark:text-white"
     >
-      <img src="/app/google.webp" width={29} height={29} alt="" />
+      <img src="/app/google.webp" width={21} height={21} alt="" />
       <span className="ml-1">{going ? 'Redirecting...' : label}</span>
     </a>
   );
@@ -117,9 +117,9 @@ function Google({ next, label }: { next: string; label: string }) {
 function Shell({ children, heading, sub }: { children: ReactNode; heading?: string; sub?: string }) {
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-white px-4 py-10 text-[#16171b] dark:bg-[#121214] dark:text-white">
-      <div className="w-full max-w-[317px]">
-        <Link to="/" aria-label={`${SITE} home`} className="mx-auto block w-[128px]">
-          <img src="/app/ns-logo.webp" width={128} height={116} alt={SITE} className="h-auto w-[128px] dark:brightness-0 dark:invert" />
+      <div className="w-full max-w-[317px] translate-y-[8px]">
+        <Link to="/" aria-label={`${SITE} home`} className="relative mx-auto block h-[30px] w-[260px]">
+          <img src="/brand-logo.svg" width={184} height={47} alt={SITE} className="absolute left-0 top-[-15.7px] h-[66.775px] w-[260px] max-w-none dark:brightness-0 dark:invert" />
         </Link>
         {heading ? (
           <div className="mt-6 text-center">
@@ -129,7 +129,7 @@ function Shell({ children, heading, sub }: { children: ReactNode; heading?: stri
         ) : (
           <h1 className="sr-only">{sub}</h1>
         )}
-        <div className="mt-8">{children}</div>
+        <div className="mx-[1.5px] mt-8">{children}</div>
       </div>
     </div>
   );
@@ -274,7 +274,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
   return (
     <Shell sub={isSignup ? 'Create your account' : 'Sign in'}>
       <form onSubmit={onSubmit}>
-        <div className="space-y-3">
+        <div className="space-y-[11px]">
           <FInput icon={<MailIcon />} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" aria-label="Email" autoComplete="email" invalid={Boolean(error)} required />
           <FInput
             icon={<LockIcon />}

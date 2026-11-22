@@ -1,7 +1,5 @@
-// The signed-in frame from the Figma redesign (file 5D1OeHdCb2HU4uefNHKs73,
-// "Product navigation" in frames 160:4696 / 160:4915): logo, Home · Topics ·
-// You with an underline on the current one, then points, energy and the
-// menu (160:4036: Settings, About, Help, Log out). Light and dark.
+// Shared signed-in navigation: desktop tabs across the top and a compact
+// header plus bottom tabs on mobile.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '../lib/api';
@@ -129,13 +127,12 @@ function Menu() {
 export function TopNav() {
   const { pathname } = useLocation();
   return (
-    <header className="sticky top-0 z-40 h-[60px] border-b border-[#e2ede5] bg-white dark:border-[#1b2c20] dark:bg-[#141414]">
-      <div className="mx-auto flex h-full w-[min(1225px,100%-32px)] items-center">
-        <Link to="/app/topics" aria-label="Nano Syllabus" className="mr-[51px] shrink-0 max-sm:mr-3">
-          <img src="/app/ns-logo.webp" width={51} height={47} alt="" className="h-[47px] w-[51px] object-contain dark:hidden" />
-          <img src="/app/ns-logo-white.webp" width={36} height={36} alt="" className="hidden h-9 w-9 object-contain dark:block" />
+    <header className="sticky top-0 z-40 h-[44px] border-b border-[#e2ede5] bg-white dark:border-[#1b2c20] dark:bg-[#141414] max-sm:h-[calc(60px_+_env(safe-area-inset-top))] max-sm:pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex h-full w-[min(878px,100%-32px)] items-center max-sm:h-[60px] max-sm:w-[calc(100%_-_64px)]">
+        <Link to="/app/topics" aria-label="Nano Syllabus" className="mr-[34px] inline-flex shrink-0 items-center max-sm:mr-0">
+          <img src="/brand-logo.svg" width={184} height={47} alt="" className="h-auto w-[150px] dark:brightness-0 dark:invert max-sm:w-[144px]" />
         </Link>
-        <nav className="flex h-full items-stretch gap-[39px] max-sm:gap-1" aria-label="Main">
+        <nav className="hidden h-full items-stretch gap-[31px] sm:flex" aria-label="Main">
           {items.map((it) => {
             const on = it.match(pathname);
             return (
@@ -144,11 +141,11 @@ export function TopNav() {
                 to={it.to}
                 aria-current={on ? 'page' : undefined}
                 className={
-                  'relative flex items-center gap-[10px] px-[5px] text-[17px] leading-[25px] transition max-sm:gap-1.5 max-sm:px-2 max-sm:text-[15px] ' +
+                  'relative flex items-center gap-[8px] px-[4px] text-[14px] leading-[20px] transition ' +
                   (on ? 'font-semibold text-[#2f2d2d] dark:text-white' : 'font-medium text-[#6d7971] hover:text-[#2f2d2d] dark:text-[#8c948f] dark:hover:text-white')
                 }
               >
-                <span className="max-[380px]:hidden">{it.icon}</span>
+                {it.icon}
                 {it.label}
                 {on ? <span className="absolute inset-x-0 bottom-0 h-1 rounded-sm bg-[#2f2d2d] dark:bg-white" aria-hidden /> : null}
               </Link>
@@ -157,11 +154,40 @@ export function TopNav() {
         </nav>
         <span className="flex-1" />
         <div className="flex items-center gap-[18px] max-sm:gap-2">
-          <span className="max-[480px]:hidden"><NavStats /></span>
+          <span className="max-sm:hidden"><NavStats /></span>
           <Menu />
         </div>
       </div>
     </header>
+  );
+}
+
+function MobileBottomNav() {
+  const { pathname } = useLocation();
+  return (
+    <nav
+      aria-label="Mobile navigation"
+      className="fixed bottom-[calc(12px_+_env(safe-area-inset-bottom))] left-1/2 z-40 hidden h-[52px] w-[calc(100%_-_28px)] max-w-[390px] -translate-x-1/2 items-center rounded-full border border-black/[0.06] bg-white/95 p-1 shadow-[0_8px_24px_rgba(22,35,28,0.14)] backdrop-blur dark:border-white/10 dark:bg-[#1b1b1b]/95 dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] max-sm:flex"
+    >
+      {items.map((it, index) => {
+        const on = it.match(pathname);
+        const label = index === 2 ? 'Profile' : it.label;
+        return (
+          <Link
+            key={it.to}
+            to={it.to}
+            aria-current={on ? 'page' : undefined}
+            className={
+              'flex h-full flex-1 flex-col items-center justify-center gap-[2px] rounded-full text-[10px] leading-3 transition ' +
+              (on ? 'bg-[#eef6f0] font-semibold text-[#25834a] dark:bg-white/10 dark:text-[#71cc91]' : 'font-medium text-[#78817c] dark:text-[#a3aaa6]')
+            }
+          >
+            {it.icon}
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -170,6 +196,7 @@ export function TopNavShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-[100dvh] flex-col bg-white text-[#16171b] dark:bg-[#141414] dark:text-white">
       <TopNav />
       <main className="flex min-w-0 flex-1 flex-col">{children}</main>
+      <MobileBottomNav />
     </div>
   );
 }

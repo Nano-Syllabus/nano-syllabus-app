@@ -5,7 +5,7 @@ import { TopNavShell } from '../ui/TopNav';
 
 // Signed in: the Figma top bar (Home · Topics · You) around every page,
 // except the full-screen ones (lesson player, premium, payment), which draw
-// their own header. Signed out: the public header and footer.
+// their own header. The public course explorer uses a full-screen layout.
 const FULL_SCREEN = /^\/app\/(watch|premium|checkout)\//;
 
 export function Layout() {
@@ -19,17 +19,17 @@ export function Layout() {
       </TopNavShell>
     );
   }
-  return <PublicLayout mobileExplore={pathname === '/courses'} />;
+  return <PublicLayout fullScreenExplore={pathname === '/courses'} />;
 }
 
-function PublicLayout({ mobileExplore = false }: { mobileExplore?: boolean }) {
+function PublicLayout({ fullScreenExplore = false }: { fullScreenExplore?: boolean }) {
   const { user, logout } = useAuth();
   return (
     <>
-      <header className={'sticky top-0 z-30 h-[60px] border-b border-[#e2ede5] bg-white/95 backdrop-blur dark:border-[#1b2c20] dark:bg-[#141414]/95' + (mobileExplore ? ' max-sm:hidden' : '')}>
+      <header className={'sticky top-0 z-30 h-[60px] border-b border-[#e2ede5] bg-white/95 backdrop-blur dark:border-[#1b2c20] dark:bg-[#141414]/95' + (fullScreenExplore ? ' hidden' : '')}>
         <div className="mx-auto flex h-full w-[min(1384px,100%-32px)] items-center gap-6">
           <Link to="/" aria-label={`${SITE} home`} className="shrink-0">
-            <img src="/app/ns-logo.webp" width={52} height={47} alt="" className="h-[47px] w-[52px] object-contain dark:brightness-0 dark:invert" />
+            <img src="/brand-logo.svg" width={184} height={47} alt="" className="h-auto w-[144px] object-contain dark:brightness-0 dark:invert" />
           </Link>
           <nav className="flex items-center gap-5 text-[15px] font-medium text-[#5d6862] dark:text-[#a3ada8]">
             <NavLink to="/courses" className={({ isActive }) => (isActive ? 'text-[#18251e] dark:text-white' : 'hover:text-[#18251e] dark:hover:text-white')}>Courses</NavLink>
@@ -50,7 +50,7 @@ function PublicLayout({ mobileExplore = false }: { mobileExplore?: boolean }) {
         </div>
       </header>
       <Outlet />
-      <footer className={'footer' + (mobileExplore ? ' max-sm:hidden' : '')}>
+      <footer className={'footer' + (fullScreenExplore ? ' hidden' : '')}>
         <div className="wrap row">
           <span>© {new Date().getFullYear()} {SITE}</span>
           <span className="spacer" />

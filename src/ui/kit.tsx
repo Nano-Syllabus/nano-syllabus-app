@@ -74,9 +74,8 @@ export function Input({ className, invalid, ...rest }: InputHTMLAttributes<HTMLI
 
 export function Logo({ to = '/' }: { to?: string }) {
   return (
-    <Link to={to} className="flex items-center gap-2.5 text-[18px] font-semibold tracking-tight text-text-primary no-underline" aria-label="Nano Syllabus home">
-      <img src="/nanologo-76.png" alt="" width={34} height={34} className="h-[34px] w-[34px] shrink-0 rounded-lg object-contain" />
-      <span className="font-figma-library">Nano Syllabus</span>
+    <Link to={to} className="inline-flex items-center no-underline" aria-label="Nano Syllabus home">
+      <img src="/brand-logo.svg" alt="" width={184} height={47} className="h-auto w-[160px] shrink-0" />
     </Link>
   );
 }

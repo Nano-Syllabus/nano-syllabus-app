@@ -107,10 +107,17 @@ export function SubjectCard({ hero, title, pct, summary, total, exercises, topic
 
 /** The floating card for the next lesson, with its Start / Continue button. */
 export function StartCard({ lesson }: { lesson: LessonSummary }) {
-  return <NextCard title={lesson.title} href={`/app/watch/${lesson.id}`} label={lesson.completed || lesson.positionSeconds ? 'Continue' : 'Start'} />;
+  return (
+    <NextCard
+      title={lesson.title}
+      href={`/app/watch/${lesson.id}`}
+      label={lesson.completed || lesson.positionSeconds ? 'Continue' : 'Start'}
+      state={{ lessonTitle: lesson.title, topic: lesson.topic, durationSeconds: lesson.durationSeconds }}
+    />
+  );
 }
 
-export function NextCard({ title, href, label, external }: { title: string; href: string; label: string; external?: boolean }) {
+export function NextCard({ title, href, label, external, state }: { title: string; href: string; label: string; external?: boolean; state?: Record<string, unknown> }) {
   const cls = 'relative mt-[20px] flex h-[47px] items-center justify-center overflow-hidden rounded-[50px] bg-[#456dff] text-base font-semibold text-white shadow-[0_3px_0_#2e4ec3] transition hover:brightness-105';
   const inner = (
     <>
@@ -123,7 +130,7 @@ export function NextCard({ title, href, label, external }: { title: string; href
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-[325px] bg-[radial-gradient(60%_70%_at_50%_100%,rgba(69,109,255,0.22),rgba(69,109,255,0))]" />
       <div className="pointer-events-auto relative mx-auto mb-6 w-[min(457px,100%)] rounded-[33.7px] border-[1.7px] border-[#e5e5e5] bg-white px-[15px] pb-[15px] pt-[22px] text-center shadow-[0_8px_30px_rgba(69,109,255,0.10)] dark:border-white/15 dark:bg-[#1a1a1a]">
         <p className="text-xl font-semibold leading-7 text-black dark:text-white">{title}</p>
-        {external ? <a href={href} className={cls}>{inner}</a> : <Link to={href} className={cls}>{inner}</Link>}
+        {external ? <a href={href} className={cls}>{inner}</a> : <Link to={href} state={state} className={cls}>{inner}</Link>}
       </div>
     </div>
   );

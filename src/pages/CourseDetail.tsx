@@ -86,7 +86,7 @@ export default function CourseDetail() {
       <header className="h-[83px] border-b border-[#dedede] bg-[#f1f1f1]">
         <div className="mx-auto flex h-full w-[min(1274px,100%-32px)] items-center justify-between">
           <Link to={user ? '/app/topics' : '/'} aria-label={`${SITE} home`}>
-            <img src="/app/ns-logo.webp" width={74} height={68} alt="" className="h-[68px] w-[74px] object-contain max-sm:h-12 max-sm:w-14" />
+            <img src="/brand-logo.svg" width={184} height={47} alt="" className="h-auto w-[188px] max-sm:w-[120px]" />
           </Link>
           <Link to={user ? '/app/topics' : '/login'} className="flex h-11 items-center gap-4 rounded-[14px] bg-[#141415] px-[22px] font-manrope text-sm font-medium text-white transition hover:bg-black">
             {user ? 'Continue Learning' : 'Sign in'} <Arrow />

@@ -58,20 +58,18 @@ const LANDING_VARS: Record<string, string> = {
   '--lp-section-space': '80px',
 };
 
-// components/landing-view.tsx Brand (no uploaded logo). next/image served a
-// resized copy; /nanologo-76.png is the same logo at 2x its 38px size.
+// components/landing-view.tsx Brand, using the shared Nano Syllabus wordmark.
 function Brand() {
   return (
     <a href="/" data-landing-section="brand" className="inline-flex items-center text-[#1c1e1a] group" aria-label="Nano Syllabus home">
       <img
-        src="/nanologo-76.png"
+        src="/brand-logo.svg"
         alt=""
-        width={38}
-        height={38}
+        width={184}
+        height={47}
         decoding="async"
-        className="mr-2.5 size-[38px] object-contain transition-transform group-hover:scale-105"
+        className="h-auto w-[188px] object-contain transition-transform group-hover:scale-105"
       />
-      <span className="text-[22px] font-extrabold tracking-[-0.05em] text-[#1c1e1a]">Nano Syllabus</span>
     </a>
   );
 }

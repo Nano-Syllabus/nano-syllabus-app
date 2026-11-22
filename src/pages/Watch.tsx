@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
 import { prefetchLesson } from '../content/host';
 import { LessonBody } from '../content/LessonBody';
@@ -9,9 +9,52 @@ import { SITE, useSeo } from '../lib/seo';
 import type { Lesson, SubjectDetail } from '../lib/types';
 import { Bolt, Sparkles, usePoints } from '../ui/TopNav';
 
+type LessonLoadingHint = { lessonTitle: string; topic?: string; durationSeconds: number };
+
+function isLessonLoadingHint(value: unknown): value is LessonLoadingHint {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'lessonTitle' in value &&
+    typeof value.lessonTitle === 'string' &&
+    'durationSeconds' in value &&
+    typeof value.durationSeconds === 'number' &&
+    (!('topic' in value) || value.topic === undefined || typeof value.topic === 'string')
+  );
+}
+
+function LessonLoadingScreen({ title, topic, durationSeconds }: { title?: string; topic?: string; durationSeconds?: number }) {
+  const unit = topic?.match(/^(\d+)/)?.[1];
+  const minutes = durationSeconds ? Math.max(1, Math.round(durationSeconds / 60)) : null;
+  const details = [unit ? `Unit ${unit}` : null, topic, minutes ? `~${minutes} min` : null].filter(Boolean).join(' · ');
+
+  return (
+    <div role="status" aria-live="polite" className="fixed inset-0 z-[100] flex flex-col bg-[#f7f7f7] px-9 pb-[34px] pt-[62px] max-sm:px-3 max-sm:py-3">
+      <div className="flex flex-1 items-center justify-center rounded-[24px] border border-[#e6e6e6] bg-white shadow-[0_6px_24px_rgba(0,0,0,0.04)]">
+        <div className="flex flex-col items-center px-5 text-center">
+          <div className="flex items-center justify-center gap-9 max-sm:gap-6">
+            {topic ? (
+              <span className="flex h-[56px] w-[56px] items-center justify-center rounded-full border border-[#d9e0ff] bg-[#f5f7ff] text-[18px] font-semibold text-[#456dff] max-sm:h-12 max-sm:w-12 max-sm:text-base">
+                {topic}
+              </span>
+            ) : null}
+            <img src="/landing/mascot.png" width={76} height={76} alt="" className="h-[112px] w-[112px] object-contain max-sm:h-[88px] max-sm:w-[88px]" />
+          </div>
+          {details ? <p className="mt-7 text-sm font-medium text-[#686868]">{details}</p> : null}
+          <h1 className="mt-2 text-[22px] font-semibold leading-7 text-[#171717] max-sm:text-lg">{title || 'Getting your lesson ready'}</h1>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Watch() {
   const { id = '' } = useParams();
+  const routeLocation = useLocation();
   const navigate = useNavigate();
+  const hint = isLessonLoadingHint(routeLocation.state) ? routeLocation.state : null;
+  const [videoReadyId, setVideoReadyId] = useState<number | null>(null);
+  const [videoErrorId, setVideoErrorId] = useState<number | null>(null);
   const key = `lesson:${id}`;
   const { data: l, error } = useQuery<Lesson>(key, `/api/lessons/${encodeURIComponent(id)}`);
   const subjectKey = l ? `subject:${l.course.slug}/${l.subject.slug}` : null;
@@ -51,8 +94,8 @@ export default function Watch() {
   );
 
   if (error?.status === 404) return <NotFound />;
-  if (error) return <main className="wrap page"><ErrorBox message={error.message} retry={() => location.reload()} /></main>;
-  if (!l) return <div className="min-h-[100dvh] bg-white p-4 dark:bg-[#121214]"><div className="mt-16 aspect-video w-full max-w-[1160px] animate-pulse rounded-lg bg-[#f2f3f5] dark:bg-white/5" /></div>;
+  if (error) return <main className="wrap page"><ErrorBox message={error.message} retry={() => window.location.reload()} /></main>;
+  if (!l) return <LessonLoadingScreen title={hint?.lessonTitle} topic={hint?.topic} durationSeconds={hint?.durationSeconds} />;
 
   const lessons = subject?.lessons ?? [];
   const index = lessons.findIndex((x) => x.id === l.id);
@@ -97,7 +140,18 @@ export default function Watch() {
                 <Link className="mt-2 rounded-full bg-[#456dff] px-6 py-3 text-sm font-semibold text-white shadow-[0_3px_0_#2e4ec3]" to={`/app/premium/${l.course.slug}`}>Unlock the course</Link>
               </div>
             ) : (
-              <LessonBody lesson={l} onSave={save} onEnded={() => l.nextId && navigate(`/app/watch/${l.nextId}`)} onExit={() => navigate(back)} />
+              <LessonBody
+                lesson={l}
+                onSave={save}
+                onEnded={() => l.nextId && navigate(`/app/watch/${l.nextId}`)}
+                onExit={() => navigate(back)}
+                onVideoReady={() => setVideoReadyId(l.id)}
+                onVideoError={() => setVideoErrorId(l.id)}
+                onVideoRetry={() => {
+                  setVideoReadyId(null);
+                  setVideoErrorId(null);
+                }}
+              />
             )}
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -145,6 +199,9 @@ export default function Watch() {
           )}
         </aside>
       </div>
+      {!l.locked && l.kind === 'video' && videoReadyId !== l.id && videoErrorId !== l.id ? (
+        <LessonLoadingScreen title={l.title} topic={l.topic} durationSeconds={l.durationSeconds} />
+      ) : null}
     </div>
   );
 }
