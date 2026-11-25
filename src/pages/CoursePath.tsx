@@ -41,11 +41,13 @@ function PlainCoursePath() {
   useSeo({ title: `${c?.title ?? 'Course'} · ${SITE}`, noindex: true });
   const ready = Boolean(c) && !details.some((d) => !d);
   // Units without lessons come first in some courses; bring the next lesson
-  // into view instead of leaving it below the fold.
+  // into view instead of leaving it below the fold. When it is in the first
+  // unit the page stays at the top, with the course card in view (Figma 412:1750).
   useEffect(() => {
     if (!ready) return;
     const el = document.querySelector('[aria-current="step"]');
-    if (el && el.getBoundingClientRect().bottom > window.innerHeight - 220) el.scrollIntoView({ block: 'center' });
+    if (!el || el.closest('[data-unit]')?.getAttribute('data-unit') === '0') return;
+    if (el.getBoundingClientRect().bottom > window.innerHeight - 220) el.scrollIntoView({ block: 'center' });
   }, [ready]);
 
   if (error?.status === 404) return <NotFound />;
@@ -73,10 +75,12 @@ function PlainCoursePath() {
   const hero = icon.includes('ic-physics') ? '/app/subject-hero.webp' : icon;
 
   return (
-    <div className="mx-auto grid w-[min(1030px,100%-32px)] items-start gap-x-[62px] gap-y-10 pb-28 pt-[65px] max-md:pt-8 md:grid-cols-[482px_minmax(0,457px)]">
+    <div className="max-sm:min-h-[calc(100dvh-48px)] max-sm:bg-[linear-gradient(96.05deg,#fff_16.48%,#fbfcff_61.8%,#e8e1ff_139.37%)] max-sm:dark:bg-none">
+    <div className="mx-auto grid w-[min(1030px,100%-32px)] items-start gap-x-[62px] gap-y-10 pb-28 pt-[65px] max-md:pt-8 md:grid-cols-[482px_minmax(0,457px)] max-sm:gap-y-[15px] max-sm:pb-6 max-sm:pt-[20px]">
       <SubjectCard hero={hero} title={c.title} pct={pct} summary={c.tagline || c.description} total={total} exercises={exercises} unlock={has ? null : premium} />
 
-      <section className="relative min-w-0">
+      {/* Phones (Figma 412:1750): the same column at 0.71, 26px from the edge. */}
+      <section className="relative min-w-0 max-sm:ml-[calc(10px/0.71)] max-sm:w-[calc((100vw-50px)/0.71)] max-sm:[zoom:0.71]">
         {c.subjects.map((s, ui) => {
           const lessons = lessonsOf.get(s.slug) ?? [];
           // Every syllabus topic is a stop: its lesson(s), or a greyed "Coming soon"
@@ -94,10 +98,10 @@ function PlainCoursePath() {
           if (!stops.length) descTopics(s.description).forEach((t, k) => stops.push({ soon: t, key: `d-${k}` }));
           const prev = ui ? c.subjects[ui - 1] : null;
           return (
-            <div key={s.slug} className={!prev ? '' : (lessonsOf.get(prev.slug) ?? []).length || prev.topics?.length ? 'mt-[72px]' : 'mt-8'}>
+            <div key={s.slug} data-unit={ui} className={!prev ? '' : (lessonsOf.get(prev.slug) ?? []).length || prev.topics?.length ? 'mt-[72px] max-sm:mt-[100px]' : 'mt-8'}>
               <UnitHeader no={ui + 1} title={unitTitle(s.title)} />
               {stops.length ? (
-                <ol className="mt-[64px] space-y-[64px] pl-[42px] max-md:mt-10 max-md:space-y-10 max-sm:pl-0">
+                <ol className="mt-[64px] space-y-[64px] pl-[42px] max-md:mt-10 max-md:space-y-10 max-sm:mt-[93px] max-sm:space-y-[60px] max-sm:pl-[42px]">
                   {stops.map((x, i) =>
                     'lesson' in x ? (
                       <Stop key={x.lesson.id} l={x.lesson} i={i} current={current?.id === x.lesson.id} open={canOpen(x.lesson)} href={canOpen(x.lesson) ? `/app/watch/${x.lesson.id}` : premium} />
@@ -114,6 +118,7 @@ function PlainCoursePath() {
         })}
         {current ? <StartCard lesson={current} /> : null}
       </section>
+    </div>
     </div>
   );
 }

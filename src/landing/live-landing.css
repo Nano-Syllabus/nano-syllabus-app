@@ -307,7 +307,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
   .ll-social { justify-self: start; }
 }
 
-/* Updated landing frames: Figma 340:8024 (desktop) and 340:9841 (mobile). */
+/* Earlier landing frames: Figma 340:8024 (desktop) and 340:9841 (mobile). */
 @font-face { font-family: "Clash Display"; src: url("../ui/fonts/clash-display-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 
 .ll-h2,
@@ -397,7 +397,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
   .ll-aud-card h4 { margin-top: 3px; font-size: 10px; line-height: 14px; }
   .ll-aud-card p { margin-top: 2px; font-size: 8px; line-height: 12px; }
 
-  .ll-why { margin-top: 20px; padding: 0 0 0; }
+  .ll-why { margin-top: 20px; padding: 0 0 12px; }
   .ll-why .ll-split { margin-top: 0; gap: 15px; }
   .ll-panel { width: calc(100% - 34px); height: 260px; margin-inline: auto; border-width: 1px; border-radius: 17px; aspect-ratio: auto; }
   .ll-split-rev .ll-panel { order: 0; }
@@ -453,7 +453,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
   .ll-cta h2 { max-width: 332px; font-size: 20px; line-height: 25.55px; letter-spacing: 0; }
   .ll-cta-btn { position: relative; z-index: 1; height: 31px; margin-top: 19px; padding: 0 17px; border-radius: 8.5px; font: 600 8px/12px Inter, sans-serif; }
   .ll-cta-btn span { font-size: 9px; }
-  .ll-cta-img { position: absolute; right: -2px; bottom: -8px; width: 190px; max-width: 56%; margin: 0; }
+  /* Figma 340:10117: 267x275 crop of the same photo, 89px down, 10px from the right. */
+  .ll-cta-img { position: absolute; left: auto; right: 10px; top: 89px; bottom: auto; width: 267px; height: 275px; max-width: none; margin: 0; object-fit: cover; object-position: 56.4% 0; }
 
   .ll-foot { width: 100%; height: 41px; grid-template-columns: 1fr auto; margin-top: 6px; padding: 8px 24px; gap: 8px; }
   .ll-foot-brand img { width: 88px; height: auto; }
@@ -461,4 +462,119 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
   .ll-social { gap: 6px; }
   .ll-social a { width: 14px; height: 14px; }
   .ll-social svg { width: 12px; height: 12px; }
+}
+
+/* ── Figma 476:591 (desktop landing, 2026-11 revision) ──
+   Title Case headings, new hero copy, "Enroll now", the counselor
+   section, a 1143-wide CTA and the five-icon footer. */
+.ll-h2 { text-transform: capitalize; }
+.ll-faq h2, .ll-cta h2 { text-transform: none; }
+.ll-social { gap: 15px; }
+.ll-social a, .ll-social span { width: auto; height: auto; display: flex; align-items: center; }
+.ll-video-ctl button:disabled { cursor: default; }
+.ll-video-ctl button:disabled:hover { transform: none; opacity: .9; }
+
+/* counselor */
+.ll-counsel { margin-top: 61px; padding: 96px 0 172px; background: #f8f8f3; }
+.ll-counsel .ll-h2 { padding: 3px 0; font: 500 40px/normal "Clash Display", Inter, sans-serif; letter-spacing: .6px; color: #1a1a17; }
+.ll-counsel-row { width: fit-content; max-width: calc(100% - 32px); margin: 91px auto 0; display: flex; align-items: center; justify-content: center; gap: 75px; }
+.ll-counsel-copy { width: 452px; flex: none; }
+.ll-counsel-copy h3 { font: 500 32px/40px Inter, sans-serif; letter-spacing: -0.15px; color: #1a1a17; }
+.ll-counsel-copy p { margin-top: 22px; font: 400 18px/27.2px Inter, sans-serif; color: #5f5f58; white-space: nowrap; }
+.ll-counsel-copy .ll-counsel-meta { margin-top: 6px; font: 400 14px/normal Inter, sans-serif; color: #8a8a82; }
+.ll-counsel-btn { margin-top: 22px; height: auto; gap: 10px; padding: 16px 26px; border-radius: 14px; background: #1a1a17; font: 500 15px/normal Inter, sans-serif; }
+.ll-counsel-btn img { width: 18px; height: 18px; }
+.ll-counsel-people { display: flex; gap: 25px; margin: 0; padding: 0; list-style: none; }
+/* Person cards, positions from Figma 476:893 (card 291.6 x 312.2). */
+.ll-person { position: relative; flex: none; width: 291.6px; height: 312.2px; }
+.ll-person-card { position: absolute; left: -0.4px; top: -0.4px; width: 292.4px; height: 313px; }
+.ll-person-mask { position: absolute; width: 270px; height: 230px; border-radius: 16px; overflow: hidden; }
+.is-prashant .ll-person-mask { left: 10.92px; top: 16.8px; }
+.is-ramesh .ll-person-mask { left: 10.8px; top: 10.8px; }
+.ll-person-bg { position: absolute; inset: 0; width: 270px; height: 230px; }
+.ll-person-ring { position: absolute; left: 40px; top: 26px; width: 190px; height: 190px; }
+.ll-person-ring2 { position: absolute; left: 65px; top: 50px; width: 140px; height: 140px; opacity: .55; }
+.ll-person-photo { position: absolute; overflow: hidden; }
+.ll-person-photo img { position: absolute; max-width: none; }
+.is-prashant .ll-person-photo { left: 7.38px; top: 15.2px; width: 248px; height: 214px; }
+.is-prashant .ll-person-photo img { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.is-ramesh .ll-person-photo { left: 22.5px; top: 30.2px; width: 247px; height: 200px; border-radius: 16px; }
+.is-ramesh .ll-person-photo img { left: 0; top: -8.7%; width: 101.82%; height: 130.23%; }
+.ll-person h4 { position: absolute; left: 18.8px; top: 256.8px; margin: 0; font: 600 18px/normal Inter, sans-serif; color: #000; white-space: nowrap; }
+.ll-person p { position: absolute; left: 18.8px; top: 280.6px; margin: 0; font: 400 14px/normal Inter, sans-serif; color: #6b6b64; white-space: nowrap; }
+
+@media (min-width: 1100px) {
+  .ll-hero-copy { padding-top: 133px; }
+  .ll-hero-copy h1 { max-width: 860px; }
+  .ll-hero-copy p { max-width: 726px; margin-top: 35px; font: 500 16px/28px Inter, sans-serif; }
+  .ll-hero-copy .ll-btn { margin-top: 59px; }
+
+  .ll-course-grid { grid-template-columns: repeat(3, 364px); gap: 25px; }
+  .ll-course { height: 207px; padding: 33px 34px; }
+  .ll-course-arrow { right: 34px; bottom: 28px; }
+  .ll-courses .ll-center { margin-top: 38px; }
+  .ll-enroll { width: 181px; height: 54px; }
+  .ll-compare { margin-top: 93px; }
+
+  .ll-cta-wrap { padding-top: 78px; }
+  .ll-counsel { margin-top: 56px; }
+  .ll-cta { width: min(1143px, 100% - 32px); height: 334px; border-radius: 26px; }
+  .ll-cta-copy { padding: 85px 0 0 63px; }
+  .ll-cta h2 { font-size: 40px; line-height: 47px; }
+  .ll-cta .ll-cta-btn { margin-top: 35px; height: 57px; }
+  .ll-cta-img { left: 54%; top: 14px; width: 489px; }
+
+  .ll-foot { width: min(1149px, 100% - 32px); margin-top: 224px; padding: 32px 0 21px; }
+  .ll-foot-brand img { width: 138px; height: 22px; }
+
+  /* Who / Why / Solution rows: narrower than the 1275 wrap, copy centred on its panel. */
+  .ll-who-row { width: 1146px; max-width: 100%; margin: 52px 0 0 max(0px, min(46px, 100% - 1146px)); grid-template-columns: minmax(0, 468px) minmax(0, 576px); justify-content: space-between; align-items: center; }
+  .ll-aud { grid-template-columns: minmax(0, 280px) minmax(0, 280px); gap: 26px 16px; justify-content: end; }
+  .ll-aud-card { min-height: 143px !important; }
+  .ll-why { padding-bottom: 83px; }
+  .ll-why .ll-split { width: 1143px; max-width: 100%; margin-left: max(0px, min(67px, 100% - 1143px)); grid-template-columns: minmax(0, 559px) minmax(0, 518px); align-items: center; }
+  .ll-solution { padding-top: 30px; }
+  .ll-solution-row { width: 1146px; max-width: 100%; margin-left: max(0px, min(64px, 100% - 1146px)); grid-template-columns: minmax(0, 587px) minmax(0, 559px); align-items: center; }
+  .ll-panel { height: 426px; }
+  .ll-why .ll-split-copy p { max-width: 518px; }
+  .ll-solution .ll-split-copy p { max-width: 541px; }
+  .ll-faq { margin-top: 100px; }
+  /* Copy sits at the frame's offset on its panel (Figma wraps the paragraph one line longer). */
+  .ll-why .ll-split-copy { align-self: start; padding-top: 74px; }
+  .ll-solution .ll-split-copy { align-self: start; padding-top: 91px; }
+  .ll-faq h2 { align-self: flex-start; }
+  .ll-faq-in { width: min(1140px, 100% - 32px); }
+  .ll-faq-list { width: 597px; }
+}
+
+@media (max-width: 1099px) {
+  .ll-counsel-copy p { white-space: normal; }
+  .ll-br-d { display: none; }
+  .ll-counsel-row { flex-direction: column; align-items: stretch; margin-top: 40px; }
+  .ll-counsel-copy { width: auto; }
+  .ll-counsel-people { justify-content: center; flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+  .ll-counsel { margin-top: 40px; padding: 28px 0 40px; }
+  .ll-counsel .ll-h2 { font-size: 20px; line-height: 32px; }
+  .ll-counsel-row { width: calc(100% - 48px); margin-top: 16px; gap: 20px; }
+  .ll-counsel-copy h3 { font-size: 20px; line-height: 27px; letter-spacing: -.3px; }
+  .ll-counsel-copy p { margin-top: 10px; font-size: 11px; line-height: 18px; }
+  .ll-counsel-copy .ll-counsel-meta { font-size: 9px; line-height: 13px; }
+  .ll-counsel-btn { height: 34px; margin-top: 14px; padding: 0 16px; border-radius: 9px; font-size: 10px; }
+  .ll-counsel-btn img { width: 12px; height: 12px; }
+  .ll-counsel-people { gap: 12px; flex-wrap: nowrap; }
+  .ll-counsel-people { justify-content: space-between; }
+  .ll-person { zoom: .52; }
+  .ll-courses .ll-center { margin-top: 16px; }
+  .ll-enroll { width: auto; height: 32px; padding: 0 14px; border-radius: 6px; font-size: 10px; }
+  .ll-enroll svg { width: 10px; height: 10px; }
+  .ll-social img { width: 12px; height: 12px; }
+}
+
+/* Hero subtitle: long copy from 641px up, the mobile frame's short line below. */
+.ll-hero-copy .ll-hero-short { display: none; }
+@media (max-width: 640px) {
+  .ll-hero-copy .ll-hero-long { display: none; }
+  .ll-hero-copy .ll-hero-short { display: block; }
 }

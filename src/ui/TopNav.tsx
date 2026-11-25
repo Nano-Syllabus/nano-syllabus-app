@@ -1,5 +1,7 @@
-// Shared signed-in navigation: desktop tabs across the top and a compact
-// header plus bottom tabs on mobile.
+// Shared signed-in navigation: the Figma top bar (Home · Topics · You).
+// Desktop shows the Nano Syllabus wordmark, 16.973px labels and the active
+// underline; mobile swaps to the NS mark and keeps the same three links inline
+// (no floating bottom bar).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '../lib/api';
@@ -8,28 +10,45 @@ import type { Home } from '../lib/types';
 import { usePrograms } from '../data/curriculum';
 import { getTheme, onTheme, setTheme, type Theme } from './theme';
 
-const ico = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
-const HouseIcon = () => (<svg {...ico}><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>);
-const LayersIcon = () => (<svg {...ico}><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="m6.08 9.5-3.5 1.6a1 1 0 0 0 0 1.81l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9a1 1 0 0 0 0-1.83l-3.5-1.59" /></svg>);
-const UserIcon = () => (<svg {...ico}><circle cx="12" cy="8" r="5" /><path d="M20 21a8 8 0 0 0-16 0" /></svg>);
+const HouseIcon = ({ className = '' }: { className?: string }) => (
+  <svg viewBox="0 0 12.4526 12.4526" fill="none" stroke="currentColor" strokeWidth="1.17972" strokeLinecap="round" className={className} aria-hidden="true">
+    <path d="M7.78344 10.8956V6.74467C7.78344 6.60706 7.72877 6.47509 7.63146 6.37779C7.53416 6.28048 7.40219 6.22582 7.26458 6.22582H5.18914C5.05153 6.22582 4.91955 6.28048 4.82225 6.37779C4.72494 6.47509 4.67028 6.60706 4.67028 6.74467V10.8956M1.55712 5.18834C1.55708 5.03739 1.58998 4.88825 1.65352 4.75132C1.71705 4.61439 1.8097 4.49297 1.92499 4.39553L5.55701 1.28237C5.74431 1.12407 5.98162 1.03722 6.22686 1.03722C6.47209 1.03722 6.7094 1.12407 6.8967 1.28237L10.5287 4.39553C10.644 4.49297 10.7367 4.61439 10.8002 4.75132C10.8637 4.88825 10.8966 5.03739 10.8966 5.18834V9.85808C10.8966 10.1333 10.7873 10.3972 10.5927 10.5919C10.398 10.7865 10.1341 10.8958 9.85887 10.8958H2.59484C2.31962 10.8958 2.05567 10.7865 1.86106 10.5919C1.66645 10.3972 1.55712 10.1333 1.55712 9.85808V5.18834Z" />
+  </svg>
+);
+const LayersIcon = ({ className = '' }: { className?: string }) => (
+  <svg viewBox="0 0 12.4526 12.4526" fill="none" stroke="currentColor" strokeWidth="1.17972" strokeLinecap="round" className={className} aria-hidden="true">
+    <path d="M10.3776 7.41195L11.1559 7.85039C11.2358 7.89564 11.3022 7.96127 11.3484 8.04057C11.3947 8.11987 11.419 8.21001 11.419 8.3018C11.419 8.39358 11.3947 8.48372 11.3484 8.56302C11.3022 8.64233 11.2358 8.70795 11.1559 8.75321L6.74517 11.2801C6.5874 11.3711 6.40844 11.4191 6.22626 11.4191C6.04408 11.4191 5.86511 11.3711 5.70734 11.2801L1.29657 8.75321C1.21671 8.70795 1.15029 8.64233 1.10407 8.56302C1.05786 8.48372 1.03351 8.39358 1.03351 8.3018C1.03351 8.21001 1.05786 8.11987 1.10407 8.04057C1.15029 7.96127 1.21671 7.89564 1.29657 7.85039L2.07494 7.41195M6.74517 7.12916C6.5874 7.22024 6.40844 7.26819 6.22626 7.26819C6.04408 7.26819 5.86511 7.22024 5.70734 7.12916L1.29657 4.6023C1.21671 4.55705 1.15029 4.49142 1.10407 4.41212C1.05786 4.33282 1.03351 4.24268 1.03351 4.15089C1.03351 4.05911 1.05786 3.96897 1.10407 3.88967C1.15029 3.81036 1.21671 3.74474 1.29657 3.69948L5.70734 1.17263C5.86511 1.08155 6.04408 1.0336 6.22626 1.0336C6.40844 1.0336 6.5874 1.08155 6.74517 1.17263L11.1559 3.69948C11.2358 3.74474 11.3022 3.81036 11.3484 3.88967C11.3947 3.96897 11.419 4.05911 11.419 4.15089C11.419 4.24268 11.3947 4.33282 11.3484 4.41212C11.3022 4.49142 11.2358 4.55705 11.1559 4.6023L6.74517 7.12916Z" />
+  </svg>
+);
+const UserIcon = ({ className = '' }: { className?: string }) => (
+  <svg viewBox="0 0 12.4526 12.4526" fill="none" stroke="currentColor" strokeWidth="1.17972" strokeLinecap="round" className={className} aria-hidden="true">
+    <path d="M6.22671 6.74515C7.65936 6.74515 8.82075 5.58365 8.82075 4.15086C8.82075 2.71806 7.65936 1.55656 6.22671 1.55656C4.79406 1.55656 3.63267 2.71806 3.63267 4.15086C3.63267 5.58365 4.79406 6.74515 6.22671 6.74515ZM6.22671 6.74515C7.32748 6.74515 8.38317 7.18248 9.16153 7.96092C9.93989 8.73936 10.3772 9.79515 10.3772 10.896M6.22671 6.74515C5.12594 6.74515 4.07025 7.18248 3.29189 7.96092C2.51353 8.73936 2.07625 9.79515 2.07625 10.896" />
+  </svg>
+);
 
+/** The small sparkle that sits after the points. */
 export const Sparkles = ({ className = '' }: { className?: string }) => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-    <path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.13 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0z" />
-    <path d="M20 3v4M22 5h-4M4 17v2M5 18H3" />
+  <svg viewBox="0 0 12.7645 12.7645" fill="none" stroke="currentColor" strokeWidth="1.27645" strokeLinecap="round" className={className} aria-hidden="true">
+    <path d="M10.6375 1.06432V3.19166M11.7013 2.12799H9.57369M5.85941 1.49747C5.8822 1.37547 5.94695 1.26528 6.04244 1.18599C6.13793 1.10669 6.25814 1.06329 6.38227 1.06329C6.5064 1.06329 6.62661 1.10669 6.7221 1.18599C6.81759 1.26528 6.88234 1.37547 6.90513 1.49747L7.46415 4.45341C7.50386 4.66357 7.606 4.85687 7.75724 5.0081C7.90849 5.15933 8.10182 5.26146 8.312 5.30116L11.2683 5.86012C11.3903 5.8829 11.5005 5.94764 11.5798 6.04312C11.6591 6.1386 11.7025 6.2588 11.7025 6.38291C11.7025 6.50702 11.6591 6.62722 11.5798 6.7227C11.5005 6.81818 11.3903 6.88291 11.2683 6.9057L8.312 7.46466C8.10182 7.50436 7.90849 7.60649 7.75724 7.75772C7.606 7.90895 7.50386 8.10225 7.46415 8.31241L6.90513 11.2683C6.88234 11.3903 6.81759 11.5005 6.7221 11.5798C6.62661 11.6591 6.5064 11.7025 6.38227 11.7025C6.25814 11.7025 6.13793 11.6591 6.04244 11.5798C5.94695 11.5005 5.8822 11.3903 5.85941 11.2683L5.30039 8.31241C5.26068 8.10225 5.15854 7.90895 5.0073 7.75772C4.85605 7.60649 4.66272 7.50436 4.45254 7.46466L1.49625 6.9057C1.37423 6.88291 1.26403 6.81818 1.18473 6.7227C1.10542 6.62722 1.06201 6.50702 1.06201 6.38291C1.06201 6.2588 1.10542 6.1386 1.18473 6.04312C1.26403 5.94764 1.37423 5.8829 1.49625 5.86012L4.45254 5.30116C4.66272 5.26146 4.85605 5.15933 5.0073 5.0081C5.15854 4.85687 5.26068 4.66357 5.30039 4.45341L5.85941 1.49747ZM3.1909 10.6374C3.1909 11.2248 2.71462 11.701 2.12711 11.701C1.53959 11.701 1.06331 11.2248 1.06331 10.6374C1.06331 10.0499 1.53959 9.57368 2.12711 9.57368C2.71462 9.57368 3.1909 10.0499 3.1909 10.6374Z" />
   </svg>
 );
+/** The energy bolt shown beside the points. */
 export const Bolt = ({ className = '' }: { className?: string }) => (
-  <svg width="13" height="19" viewBox="0 0 13 19" className={className} aria-hidden="true">
-    <path d="M7.6 0 0 11h5.3L4.6 19 13 7.4H7.4z" fill="currentColor" />
+  <svg viewBox="0 0 13.4028 19.1468" className={className} aria-hidden="true">
+    <path d="M1.2656 8.51247L4.93612 3.62179C6.88812 1.03803 7.85946 -0.253843 8.54126 0.0414436C9.22306 0.33673 8.91484 1.92389 8.26106 5.08899L8.2237 5.292C8.01823 6.30705 7.91549 6.8238 8.19569 7.16523C8.47588 7.50665 8.9989 7.49742 10.0636 7.49742H10.652C12.2678 7.49742 13.071 7.49742 13.3325 8.00495C13.5941 8.51247 13.1084 9.14918 12.1557 10.4411L8.41984 15.4517C6.4585 18.0908 5.46848 19.4012 4.78668 19.1059C4.10488 18.8106 4.43177 17.205 5.08555 13.9937L5.15093 13.6615C5.35641 12.6465 5.45914 12.1297 5.17895 11.7883C4.89876 11.4469 4.37573 11.4561 3.311 11.4561H2.75996C1.13485 11.4561 0.33163 11.4561 0.0701172 10.9486C-0.191395 10.4411 0.294271 9.79512 1.2656 8.50324" fill="currentColor" />
+  </svg>
+);
+const MenuIcon = ({ className = '' }: { className?: string }) => (
+  <svg viewBox="0 0 17.8704 12.1263" className={className} aria-hidden="true">
+    <path d="M0 0H17.8704V2.02105H0V0ZM0 5.05263H17.8704V7.07368H0V5.05263ZM0 10.1053H17.8704V12.1263H0V10.1053Z" fill="currentColor" />
   </svg>
 );
 
-type Item = { to: string; label: string; icon: ReactNode; match: (p: string) => boolean };
+type Item = { to: string; label: string; icon: (p: { className?: string }) => ReactNode; match: (p: string) => boolean };
 const items: Item[] = [
-  { to: '/app', label: 'Home', icon: <HouseIcon />, match: (p) => p === '/app' },
-  { to: '/app/topics', label: 'Topics', icon: <LayersIcon />, match: (p) => p.startsWith('/app/topics') || p.startsWith('/app/courses') || p.startsWith('/courses') },
-  { to: '/app/you', label: 'You', icon: <UserIcon />, match: (p) => p.startsWith('/app/you') },
+  { to: '/app', label: 'Home', icon: HouseIcon, match: (p) => p === '/app' },
+  { to: '/app/topics', label: 'Topics', icon: LayersIcon, match: (p) => p.startsWith('/app/topics') || p.startsWith('/app/courses') || p.startsWith('/courses') },
+  { to: '/app/you', label: 'You', icon: UserIcon, match: (p) => p.startsWith('/app/you') },
 ];
 
 /** Points shown in the bar: 10 for every lesson finished. */
@@ -41,13 +60,15 @@ export function usePoints() {
 export function NavStats() {
   const { points, streak } = usePoints();
   return (
-    <div className="flex items-center gap-[18px]">
-      <span className="flex items-center gap-[6px] text-xs text-[#18251e] dark:text-[#dae7e0]" title={`${points} points`}>
+    <div className="flex items-center gap-[17.87px]">
+      <span className="flex items-center gap-[5.106px] text-[12px] leading-[16px] tracking-[0.12px] text-[#18251e] dark:text-[#dae7e0]" title={`${points} points`}>
         {points}
-        <Sparkles className="text-[#1f9d55] dark:text-[#23b261]" />
+        <span className="flex h-[22.338px] w-[20.423px] items-center justify-center">
+          <Sparkles className="h-[12.765px] w-[12.765px] text-[#1f9d55] dark:text-[#23b261]" />
+        </span>
       </span>
-      <span className="text-[#ffc800] dark:text-[#ffcd19]" title={streak ? `${streak}-day streak` : 'Learn today to start a streak'}>
-        <Bolt />
+      <span className="flex items-center text-[#ffc800] dark:text-[#ffcd19]" title={streak ? `${streak}-day streak` : 'Learn today to start a streak'}>
+        <Bolt className="h-[19.147px] w-[13.403px]" />
         <span className="sr-only">{streak ? `${streak}-day streak` : 'No streak yet'}</span>
       </span>
     </div>
@@ -80,13 +101,13 @@ function Menu() {
         aria-label="Menu"
         aria-expanded={open}
         onClick={() => { setOpen((o) => !o); setSettings(false); }}
-        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#6d7971] transition hover:bg-black/5 dark:hover:bg-white/10"
+        className="relative flex h-full w-[17.87px] cursor-pointer items-center justify-center text-[#6d7971] before:absolute before:inset-y-0 before:-inset-x-[9px] before:content-[''] dark:text-[#8c948f]"
       >
-        <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="M1 1h16M1 6h16M1 11h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+        <MenuIcon className="h-[12.126px] w-[17.87px]" />
       </button>
       {open ? (
-        <div className="absolute right-[-6px] top-[46px] z-50 w-[251px]">
-          <span className="absolute -top-[7px] right-[14px] h-0 w-0 border-x-[8px] border-b-[8px] border-x-transparent border-b-white dark:border-b-[#1f1f1f]" aria-hidden />
+        <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-[251px]">
+          <span className="absolute -top-[7px] right-[10px] h-0 w-0 border-x-[8px] border-b-[8px] border-x-transparent border-b-white dark:border-b-[#1f1f1f]" aria-hidden />
           <div role="menu" className="overflow-hidden rounded-xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.14)] ring-1 ring-black/[0.06] dark:bg-[#1f1f1f] dark:shadow-[0_12px_32px_rgba(0,0,0,0.28)] dark:ring-0 [&>*+*]:border-t [&>*+*]:border-black/[0.06] dark:[&>*+*]:border-white/[0.06]">
             {user?.role === 'teacher' || user?.role === 'admin' ? <button role="menuitem" className={row} onClick={() => go('/app/teach')}>Teach</button> : null}
             {user?.role === 'admin' ? <button role="menuitem" className={row} onClick={() => go('/app/admin')}>Admin</button> : null}
@@ -124,70 +145,77 @@ function Menu() {
   );
 }
 
-export function TopNav() {
+/** Mobile link: icon + 10.486px label + the 2.622px underline. */
+function MobileLink({ item }: { item: Item }) {
   const { pathname } = useLocation();
+  const on = item.match(pathname);
+  const Icon = item.icon;
   return (
-    <header className="sticky top-0 z-40 h-[44px] border-b border-[#e2ede5] bg-white dark:border-[#1b2c20] dark:bg-[#141414] max-sm:h-[calc(60px_+_env(safe-area-inset-top))] max-sm:pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-full w-[min(878px,100%-32px)] items-center max-sm:h-[60px] max-sm:w-[calc(100%_-_64px)]">
-        <Link to="/app/topics" aria-label="Nano Syllabus" className="mr-[34px] inline-flex shrink-0 items-center max-sm:mr-0">
-          <img src="/brand-logo.svg" width={184} height={47} alt="" className="h-auto w-[150px] dark:brightness-0 dark:invert max-sm:w-[144px]" />
+    <Link
+      to={item.to}
+      aria-current={on ? 'page' : undefined}
+      className={
+        'relative flex h-[48px] items-center gap-[5.899px] px-[3.277px] text-[10.486px] leading-[15.73px] transition ' +
+        (on ? 'font-semibold text-[#302e2e] dark:text-white' : 'font-medium text-[#5c665f] dark:text-[#8c948f]')
+      }
+    >
+      <Icon className={'h-[12.453px] w-[12.453px] shrink-0 ' + (on ? 'text-[#302e2e] dark:text-white' : 'text-[#6d7971] dark:text-[#8c948f]')} />
+      {item.label}
+      {on ? <span className="absolute inset-x-0 bottom-[5.97px] h-[2.622px] rounded-[1.311px] bg-[#302e2e] dark:bg-white" aria-hidden /> : null}
+    </Link>
+  );
+}
+
+/** Desktop link: 20.155px icon + 16.973px label + the 4.243px underline. */
+function DesktopLink({ item }: { item: Item }) {
+  const { pathname } = useLocation();
+  const on = item.match(pathname);
+  const Icon = item.icon;
+  return (
+    <Link
+      to={item.to}
+      aria-current={on ? 'page' : undefined}
+      className={
+        'relative flex h-full items-center gap-[7px] px-[4px] text-[14px] leading-[20px] transition lg:gap-[9.547px] lg:px-[5.304px] lg:text-[16.973px] lg:leading-[25.459px] ' +
+        (on ? 'font-semibold text-[#302e2e] dark:text-white' : 'font-medium text-[#5c665f] hover:text-[#302e2e] dark:text-[#8c948f] dark:hover:text-white')
+      }
+    >
+      <Icon className={'h-[17px] w-[17px] shrink-0 lg:h-[20.155px] lg:w-[20.155px] ' + (on ? 'text-[#302e2e] dark:text-white' : 'text-[#6d7971] dark:text-[#8c948f]')} />
+      {item.label}
+      {on ? <span className="absolute inset-x-0 bottom-[1px] h-[3px] rounded-[1.5px] bg-[#302e2e] dark:bg-white lg:bottom-[0.82px] lg:h-[4.243px] lg:rounded-[2.122px]" aria-hidden /> : null}
+    </Link>
+  );
+}
+
+export function TopNav() {
+  return (
+    <header className="sticky top-0 z-40 h-[48px] border-b border-[#e2ede5] bg-white sm:h-[60px] dark:border-[#1b2c20] dark:bg-[#141414]">
+      {/* Mobile: NS mark + inline links + menu, all inside 315px. */}
+      <div className="mx-auto flex h-[48px] w-[315px] max-w-[calc(100%-24px)] items-center justify-between sm:hidden">
+        <Link to="/app/topics" aria-label="Nano Syllabus" className="inline-flex shrink-0 items-center">
+          <img src="/app/ns-mark.svg" width={33} height={32} alt="" className="h-[32px] w-[33px] dark:brightness-0 dark:invert" />
         </Link>
-        <nav className="hidden h-full items-stretch gap-[31px] sm:flex" aria-label="Main">
-          {items.map((it) => {
-            const on = it.match(pathname);
-            return (
-              <Link
-                key={it.to}
-                to={it.to}
-                aria-current={on ? 'page' : undefined}
-                className={
-                  'relative flex items-center gap-[8px] px-[4px] text-[14px] leading-[20px] transition ' +
-                  (on ? 'font-semibold text-[#2f2d2d] dark:text-white' : 'font-medium text-[#6d7971] hover:text-[#2f2d2d] dark:text-[#8c948f] dark:hover:text-white')
-                }
-              >
-                {it.icon}
-                {it.label}
-                {on ? <span className="absolute inset-x-0 bottom-0 h-1 rounded-sm bg-[#2f2d2d] dark:bg-white" aria-hidden /> : null}
-              </Link>
-            );
-          })}
+        <nav className="flex items-center gap-[19.59px]" aria-label="Main">
+          {items.map((it) => <MobileLink key={it.to} item={it} />)}
         </nav>
-        <span className="flex-1" />
-        <div className="flex items-center gap-[18px] max-sm:gap-2">
-          <span className="max-sm:hidden"><NavStats /></span>
+        <Menu />
+      </div>
+      {/* Desktop: 1168px content, wordmark and 60px bar. */}
+      <div className="mx-auto hidden h-[60px] w-[min(1168px,100%-48px)] items-center justify-between sm:flex">
+        <div className="flex h-full items-center gap-[24px] lg:gap-[50.918px]">
+          <Link to="/app/topics" aria-label="Nano Syllabus" className="inline-flex shrink-0 items-center">
+            <img src="/app/ns-wordmark.svg" width={128} height={20.4255} alt="" className="h-auto w-[104px] dark:brightness-0 dark:invert lg:w-[128px]" />
+          </Link>
+          <nav className="flex h-full items-center gap-[16px] lg:gap-[38.189px]" aria-label="Main">
+            {items.map((it) => <DesktopLink key={it.to} item={it} />)}
+          </nav>
+        </div>
+        <div className="flex items-center gap-[17.87px]">
+          <span className="hidden lg:block"><NavStats /></span>
           <Menu />
         </div>
       </div>
     </header>
-  );
-}
-
-function MobileBottomNav() {
-  const { pathname } = useLocation();
-  return (
-    <nav
-      aria-label="Mobile navigation"
-      className="fixed bottom-[calc(12px_+_env(safe-area-inset-bottom))] left-1/2 z-40 hidden h-[52px] w-[calc(100%_-_28px)] max-w-[390px] -translate-x-1/2 items-center rounded-full border border-black/[0.06] bg-white/95 p-1 shadow-[0_8px_24px_rgba(22,35,28,0.14)] backdrop-blur dark:border-white/10 dark:bg-[#1b1b1b]/95 dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] max-sm:flex"
-    >
-      {items.map((it, index) => {
-        const on = it.match(pathname);
-        const label = index === 2 ? 'Profile' : it.label;
-        return (
-          <Link
-            key={it.to}
-            to={it.to}
-            aria-current={on ? 'page' : undefined}
-            className={
-              'flex h-full flex-1 flex-col items-center justify-center gap-[2px] rounded-full text-[10px] leading-3 transition ' +
-              (on ? 'bg-[#eef6f0] font-semibold text-[#25834a] dark:bg-white/10 dark:text-[#71cc91]' : 'font-medium text-[#78817c] dark:text-[#a3aaa6]')
-            }
-          >
-            {it.icon}
-            {label}
-          </Link>
-        );
-      })}
-    </nav>
   );
 }
 
@@ -196,7 +224,6 @@ export function TopNavShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-[100dvh] flex-col bg-white text-[#16171b] dark:bg-[#141414] dark:text-white">
       <TopNav />
       <main className="flex min-w-0 flex-1 flex-col">{children}</main>
-      <MobileBottomNav />
     </div>
   );
 }

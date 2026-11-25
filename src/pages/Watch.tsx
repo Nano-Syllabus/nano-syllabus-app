@@ -154,16 +154,17 @@ export default function Watch() {
               />
             )}
           </div>
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <h1 className="min-w-0 flex-1 text-xl font-semibold">{l.title}</h1>
-            {l.completed ? <span className="rounded-full bg-[#e7f6ec] px-3 py-1 text-xs font-semibold text-[#1c8a4a] dark:bg-[#1c8a4a]/20 dark:text-[#4ade80]">Completed</span> : null}
-          </div>
-          {l.description ? <p className="mt-2 text-sm text-[#69738e] dark:text-[#a6a6af]">{l.description}</p> : null}
-          <div className="mt-5 flex items-center gap-3">
-            {l.prevId ? <Link className="rounded-full border border-[#dfe1e4] px-5 py-2.5 text-sm font-semibold dark:border-white/15" to={`/app/watch/${l.prevId}`}>← Previous</Link> : null}
-            <span className="flex-1" />
-            {l.nextId ? <Link className="rounded-full bg-[#456dff] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_3px_0_#2e4ec3]" to={`/app/watch/${l.nextId}`}>Next lesson →</Link> : null}
-          </div>
+          <h1 className="sr-only">{l.title}</h1>
+          {/* Key points + Next lecture (Figma 412:615 / 412:637), as in the topic player. */}
+          <section aria-label="Key points" className="mt-3 flex min-h-[157px] items-end justify-between gap-6 rounded-[10px] bg-[#f8f8f6] pb-[19px] pl-[14px] pr-[15px] pt-[17px] shadow-[1px_-2px_4px_rgba(20,98,184,0.1),-1px_4px_4px_rgba(20,98,184,0.1)] dark:bg-white/[0.04] dark:shadow-none max-sm:min-h-0 max-sm:flex-col max-sm:items-stretch">
+            <KeyPoints points={l.keyPoints ?? []} />
+            {l.nextId ? (
+              <Link to={`/app/watch/${l.nextId}`} className="flex h-[52px] w-[211px] shrink-0 items-center justify-center gap-[10.585px] rounded-[18px] bg-[#0657b8] text-base font-semibold text-white shadow-[0_10.585px_19.541px_rgba(56,94,255,0.19)] transition hover:brightness-110 max-sm:w-full">
+                Next lecture
+                <svg width="16.284" height="16.284" viewBox="0 0 18.6129 18.2842" fill="none" aria-hidden><path d="M1 9.14209H16.2664M10.1598 1.00001L17.2842 9.14209L10.1598 17.2842" strokeWidth="2" strokeLinecap="round" stroke="white" /></svg>
+              </Link>
+            ) : null}
+          </section>
         </div>
         <aside className="min-w-0">
           <h2 className="text-[15px] font-semibold leading-[26px]">{l.subject.title}</h2>
@@ -202,6 +203,31 @@ export default function Watch() {
       {!l.locked && l.kind === 'video' && videoReadyId !== l.id && videoErrorId !== l.id ? (
         <LessonLoadingScreen title={l.title} topic={l.topic} durationSeconds={l.durationSeconds} />
       ) : null}
+    </div>
+  );
+}
+
+/** Key points under the lesson; until lessons carry them the panel keeps its place. */
+function KeyPoints({ points }: { points: { at: number | string; text: string }[] }) {
+  const at = (v: number | string) => (typeof v === 'number' ? `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}` : v);
+  return (
+    <div className="min-w-0 self-start">
+      <h2 className="flex items-center gap-[6px] text-lg font-semibold text-black dark:text-white">
+        <svg width="33" height="33" viewBox="0 0 33 33" fill="none" aria-hidden><path d="M13.2866 23.375H19.712M16.5 4.125V5.5M25.2505 7.7495L24.2784 8.72162M28.875 16.5H27.5M5.5 16.5H4.125M8.72162 8.72162L7.7495 7.7495M11.638 21.362C10.6767 20.4004 10.0221 19.1754 9.75697 17.8419C9.49184 16.5083 9.6281 15.1261 10.1485 13.8699C10.6689 12.6138 11.5501 11.5402 12.6806 10.7848C13.8112 10.0294 15.1403 9.62628 16.5 9.62628C17.8597 9.62628 19.1888 10.0294 20.3194 10.7848C21.4499 11.5402 22.3311 12.6138 22.8515 13.8699C23.3719 15.1261 23.5082 16.5083 23.243 17.8419C22.9779 19.1754 22.3233 20.4004 21.362 21.362L20.6085 22.1141C20.1775 22.5448 19.8356 23.0563 19.6025 23.6192C19.3694 24.1822 19.2496 24.7856 19.25 25.3949V26.125C19.25 26.8543 18.9603 27.5538 18.4445 28.0695C17.9288 28.5853 17.2293 28.875 16.5 28.875C15.7707 28.875 15.0712 28.5853 14.5555 28.0695C14.0397 27.5538 13.75 26.8543 13.75 26.125V25.3949C13.75 24.1642 13.2605 22.9831 12.3915 22.1141L11.638 21.362Z" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" stroke="#1764BA" /></svg>
+        Key Points
+      </h2>
+      {points.length ? (
+        <ol className="mt-[11px] flex flex-col gap-2">
+          {points.map((p, k) => (
+            <li key={k} className="flex items-start gap-[10px]">
+              <span className={'h-[21.43px] w-[40.47px] shrink-0 rounded-[7.14px] pl-[7px] pt-[3px] text-xs font-medium ' + (k === 0 ? 'bg-[#e2eefd] text-[#2046ed]' : 'bg-[#f1efe8] text-[#66666e]')}>{at(p.at)}</span>
+              <span className="text-base font-medium text-[#686868] dark:text-[#b8b8b8]">{p.text}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-[11px] text-base font-medium text-[#9a9a96]">Key points for this lesson are on the way.</p>
+      )}
     </div>
   );
 }

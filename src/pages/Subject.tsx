@@ -66,7 +66,7 @@ export function PathStop({ title, i, filled, done, current, open, href, external
     'aria-label': `${title}${soon ? ', coming soon' : done ? ', done' : current ? ', up next' : ''}${open || soon ? '' : ', locked'}`,
   };
   return (
-    <li className="relative" style={{ paddingLeft: `min(${x}px, 22vw)` }}>
+    <li className="relative pl-[min(var(--zig),22vw)] max-sm:pl-[var(--zig)]" style={{ '--zig': `${x}px` } as React.CSSProperties}>
       {!href ? <div {...props}>{body}</div> : external ? <a href={href} {...props}>{body}</a> : <Link to={href} {...props}>{body}</Link>}
     </li>
   );
@@ -75,28 +75,29 @@ export function PathStop({ title, i, filled, done, current, open, href, external
 /** The subject card on the left of the path (frame 160:4045). */
 export function SubjectCard({ hero, title, pct, summary, total, exercises, topics, unlock, children }: { hero: string; title: string; pct: number; summary: string; total: number; exercises?: number; topics?: number; unlock: string | null; children?: React.ReactNode }) {
   return (
-    <section className="rounded-[25.6px] border-[0.75px] border-[#b4b4b4] bg-white px-[32px] pb-[40px] pt-[12px] dark:border-white/20 dark:bg-[#141414] md:sticky md:top-[85px]">
-      <img src={hero} width={119} height={104} alt="" className={'h-[104px] w-[119px] object-contain ' + (hero.includes('ic-') ? 'mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180' : '')} />
-      <div className="mt-[26px] flex items-baseline justify-between gap-4">
-        <h1 className="font-clash text-2xl font-semibold leading-8 text-black dark:text-white">{title}</h1>
-        <span className="text-xl font-semibold leading-7 text-[#456dff] dark:text-white">{pct}%</span>
+    <section className="rounded-[25.6px] border-[0.75px] border-[#b4b4b4] bg-white px-[32px] pb-[40px] pt-[12px] dark:border-white/20 dark:bg-[#141414] md:sticky md:top-[85px] max-sm:mx-[7px] max-sm:grid max-sm:min-h-[118px] max-sm:grid-cols-[81.3px_minmax(0,1fr)] max-sm:content-start max-sm:gap-x-[17.76px] max-sm:gap-y-[8.09px] max-sm:rounded-[17.5px] max-sm:border-[0.514px] max-sm:pb-[8.2px] max-sm:pl-[21.7px] max-sm:pr-[9.3px] max-sm:pt-[12.5px]">
+      <img src={hero} width={119} height={104} alt="" className={'h-[104px] w-[119px] object-contain max-sm:row-span-2 max-sm:h-[71px] max-sm:w-[81.3px] max-sm:opacity-80 ' + (hero.includes('ic-') ? 'mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180' : '')} />
+      <div className="mt-[26px] flex items-baseline justify-between gap-4 max-sm:col-start-2 max-sm:mt-0">
+        <h1 className="font-clash text-2xl font-semibold leading-8 text-black dark:text-white max-sm:text-[14.02px] max-sm:font-medium max-sm:leading-[17.5px]">{title}</h1>
+        <span className="text-xl font-semibold leading-7 text-[#456dff] dark:text-white max-sm:hidden">{pct}%</span>
       </div>
-      {summary ? <p className="mt-[15px] max-w-[414px] text-base leading-6 text-[#4a4a4a] dark:text-[#b8b8b8]">{summary}</p> : null}
-      <div className="mt-[15px] inline-flex h-[38px] items-center rounded-full bg-[#f5f5ff] px-4 text-xs text-[#03041f] dark:bg-white/10 dark:text-white">
-        <span className="flex items-center gap-[9px]">
-          <span className="flex h-[23px] w-[21px] items-center justify-center rounded-full bg-[#456dff] dark:bg-white">
-            <svg width="9" height="11" viewBox="0 0 9 11" aria-hidden><path d="M0 0v11l9-5.5z" className="fill-white dark:fill-[#141414]" /></svg>
+      {summary ? <p className="mt-[15px] max-w-[414px] text-base leading-6 text-[#4a4a4a] dark:text-[#b8b8b8] max-sm:col-start-2 max-sm:mt-0 max-sm:text-[9.347px] max-sm:leading-[13.135px] max-sm:text-black/60 max-sm:dark:text-[#b8b8b8]">{summary}</p> : null}
+      <span className="hidden text-center text-[8.341px] font-semibold leading-[19.1px] text-[#456dff] dark:text-white max-sm:col-start-1 max-sm:row-start-3 max-sm:block max-sm:self-center">{pct}% complete</span>
+      <div className="mt-[15px] inline-flex h-[38px] items-center rounded-full bg-[#f5f5ff] px-4 text-xs text-[#03041f] dark:bg-white/10 dark:text-white max-sm:col-start-2 max-sm:row-start-3 max-sm:mt-0 max-sm:h-[20.8px] max-sm:w-max max-sm:px-[9px] max-sm:text-[6.568px]">
+        <span className="flex items-center gap-[9px] max-sm:gap-[4.48px]">
+          <span className="flex h-[23px] w-[21px] items-center justify-center rounded-full bg-[#456dff] dark:bg-white max-sm:h-[12.4px] max-sm:w-[11.5px]">
+            <svg width="9" height="11" viewBox="0 0 9 11" aria-hidden className="max-sm:h-[6px] max-sm:w-[5px]"><path d="M0 0v11l9-5.5z" className="fill-white dark:fill-[#141414]" /></svg>
           </span>
           {total} {total === 1 ? 'Lesson' : 'Lessons'}
         </span>
-        <span className="mx-[6px] h-7 w-px bg-[#d7daed] dark:bg-white/20" />
-        <span className="flex items-center gap-[9px]">
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="text-[#2d3044] dark:text-white"><path fill="currentColor" d="M2 9h3V7h2v10H5v-2H2zm20 0h-3V7h-2v10h2v-2h3zM9 11h6v2H9z" /></svg>
+        <span className="mx-[6px] h-7 w-px bg-[#d7daed] dark:bg-white/20 max-sm:mx-[5px] max-sm:h-[15.5px] max-sm:w-[0.48px]" />
+        <span className="flex items-center gap-[9px] max-sm:gap-[4.48px]">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="text-[#2d3044] dark:text-white max-sm:h-[12.4px] max-sm:w-[11.5px]"><path fill="currentColor" d="M2 9h3V7h2v10H5v-2H2zm20 0h-3V7h-2v10h2v-2h3zM9 11h6v2H9z" /></svg>
           {topics !== undefined ? `${topics} ${topics === 1 ? 'Topic' : 'Topics'}` : `${exercises ?? 0} ${exercises === 1 ? 'Exercise' : 'Exercises'}`}
         </span>
       </div>
       {unlock ? (
-        <Link to={unlock} className="mt-6 flex h-11 items-center justify-center rounded-full bg-[#456dff] text-sm font-semibold text-white shadow-[0_4px_0_#2e4ec3] transition hover:brightness-105">
+        <Link to={unlock} className="mt-6 flex h-11 items-center justify-center rounded-full bg-[#456dff] text-sm font-semibold text-white shadow-[0_4px_0_#2e4ec3] transition hover:brightness-105 max-sm:col-span-2 max-sm:mt-1 max-sm:h-9">
           Unlock the full subject
         </Link>
       ) : null}
@@ -126,9 +127,9 @@ export function NextCard({ title, href, label, external, state }: { title: strin
     </>
   );
   return (
-    <div className="pointer-events-none sticky bottom-0 z-10 -mx-[142px] mt-16 max-md:static max-md:mx-0 max-md:mt-12">
+    <div className="pointer-events-none sticky bottom-0 z-10 -mx-[142px] mt-16 max-md:static max-md:mx-0 max-md:mt-12 max-sm:sticky max-sm:bottom-[25.4px] max-sm:mt-16">
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-[325px] bg-[radial-gradient(60%_70%_at_50%_100%,rgba(69,109,255,0.22),rgba(69,109,255,0))]" />
-      <div className="pointer-events-auto relative mx-auto mb-6 w-[min(457px,100%)] rounded-[33.7px] border-[1.7px] border-[#e5e5e5] bg-white px-[15px] pb-[15px] pt-[22px] text-center shadow-[0_8px_30px_rgba(69,109,255,0.10)] dark:border-white/15 dark:bg-[#1a1a1a]">
+      <div className="pointer-events-auto relative mx-auto mb-6 w-[min(457px,100%)] rounded-[33.7px] border-[1.7px] border-[#e5e5e5] bg-white px-[15px] pb-[15px] pt-[22px] max-sm:mb-0 max-sm:pb-[27px] text-center shadow-[0_8px_30px_rgba(69,109,255,0.10)] dark:border-white/15 dark:bg-[#1a1a1a]">
         <p className="text-xl font-semibold leading-7 text-black dark:text-white">{title}</p>
         {external ? <a href={href} className={cls}>{inner}</a> : <Link to={href} state={state} className={cls}>{inner}</Link>}
       </div>
@@ -140,9 +141,9 @@ export function NextCard({ title, href, label, external, state }: { title: strin
 export function UnitHeader({ no, title }: { no: number; title: string }) {
   return (
     <div className="rounded-[20.7px] bg-[#7491ff] pb-[5px] dark:bg-[#2c4ff0]">
-      <div className="rounded-[18.7px] border border-[#7491ff] bg-white px-6 py-[10px] text-center dark:border-[#2c4ff0] dark:bg-[#141414]">
-        <p className="text-xs font-semibold leading-4 text-[#7491ff] dark:text-[#5b7bff]">Unit {no}</p>
-        <p className="mt-[3px] text-base leading-6 text-black dark:text-white">{title}</p>
+      <div className="rounded-[18.1px] border border-[#7491ff] bg-white px-6 pb-[12.29px] pt-[11.26px] text-center dark:border-[#2c4ff0] dark:bg-[#141414]">
+        <p className="text-xs font-semibold leading-4 tracking-[0.12px] text-[#3d5bd9] dark:text-[#5b7bff] max-sm:text-[#7491ff]">Unit {no}</p>
+        <p className="mt-[3px] font-clash text-[15.52px] font-medium leading-[23.28px] text-black dark:text-white">{title}</p>
       </div>
     </div>
   );

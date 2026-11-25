@@ -1,6 +1,6 @@
 /**
  * live.nanosyllabus.com's landing page, built from the Figma redesign
- * (file 5D1OeHdCb2HU4uefNHKs73, frames 340:8024 desktop and 340:9841 mobile).
+ * (file 5D1OeHdCb2HU4uefNHKs73, frame 476:591 desktop; 340:9841 mobile).
  * Pre-rendered to dist/landing-live.html by scripts/prerender-landing.mjs.
  * Styles are in
  * live-landing.css (plain CSS, measurements from the frame, 1520 wide).
@@ -11,6 +11,8 @@ import type React from 'react';
 const DEMO_LESSON = '/courses/dc-motor-taster';
 // Get Started / Enroll / Start now: browse the programs first (public).
 const START = '/courses';
+// "Book a free session": the same Calendly link the waitlist site uses.
+const BOOK_CALL_URL = 'https://calendly.com/surfwithprashant/30min';
 
 const Arrow = ({ size = 18 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -63,7 +65,7 @@ const audiences = [
   { icon: icons.target, title: 'Students aiming for higher marks', text: 'See which topics cost you marks and spend your time there.' },
   { icon: icons.bulb, title: 'Students of difficult science subjects', text: 'Hard concepts explained step by step, then practised straight away.' },
   { icon: icons.compass, title: 'Students preparing independently', text: 'No tutor? A clear path through your syllabus replaces guesswork.' },
-  { icon: icons.refresh, title: 'Students who struggle with revision', text: 'Short lessons and visible progress make revision manageable.' },
+  { icon: icons.refresh, title: 'Students who struggle with revision', text: 'Short lessons and visible progress make revision manageable' },
 ];
 
 const courses = [
@@ -74,10 +76,17 @@ const courses = [
 
 const rows: [string, string, string][] = [
   ['Clear explanation', 'Yes', 'Rarely'],
-  ['Interactive learning', 'No', 'No'],
-  ['Instant feedback', 'No', 'No'],
-  ['Exam-focused', 'Sometimes', 'Yes'],
-  ['Identify knowledge gaps', 'No', 'No'],
+  ['You take part while learning', 'No', 'No'],
+  ['Instant feedback on your answers', 'No', 'No'],
+  ['Focused on your exam', 'Sometimes', 'Yes'],
+  ["Shows what you still don't know", 'No', 'No'],
+];
+
+/* "Book a free counselor" cards (Figma 476:893). Assets in public/landing/counselor/. */
+const C = '/landing/counselor';
+const counselors = [
+  { id: 'prashant', name: 'Prashant Soni', role: 'Founder, CEO', photo: `${C}/prashant-soni.webp`, w: 496, h: 404 },
+  { id: 'ramesh', name: 'Ramesh Shrestha', role: 'Designation', photo: `${C}/ramesh-shrestha.webp`, w: 504, h: 522 },
 ];
 
 const faqs = [
@@ -100,6 +109,12 @@ const I = {
   share: ctl(<path fill="#fff" fillOpacity=".9" d="M19.094 16.86c-.724 0-1.392.253-1.915.677l-5.26-3.806a3.85 3.85 0 0 0 0-1.462l5.26-3.806a3.047 3.047 0 1 0-1.013-1.524l-4.997 3.618a4.063 4.063 0 1 0 0 4.885l4.997 3.618a3.047 3.047 0 1 0 2.928-2.2Zm0-12.087a1.32 1.32 0 1 1 0 2.64 1.32 1.32 0 0 1 0-2.64ZM7.922 15.234a2.234 2.234 0 1 1 0-4.468 2.234 2.234 0 0 1 0 4.468Zm11.172 5.993a1.32 1.32 0 1 1 0-2.64 1.32 1.32 0 0 1 0 2.64Z" />),
   sound: ctl(<>{SPEAKER}<path {...S} d="M19.5 8.67a7.2 7.2 0 0 1 0 8.66M21.48 5.96a11.9 11.9 0 0 1 0 14.08" /></>),
   muted: ctl(<>{SPEAKER}<path {...S} d="m19 10 5 5M24 10l-5 5" /></>),
+  cc: (
+    <svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path {...S} strokeWidth={1.5} d="M9 22h6c5 0 7-2 7-7V9c0-5-2-7-7-7H9C4 2 2 4 2 9v6c0 5 2 7 7 7Z" />
+      <path {...S} strokeWidth={1.5} d="M16.5 15.5h-2.11M12.4 15.5H7.5M16.5 12.5h-5.53M7.5 12.5h1.03" />
+    </svg>
+  ),
   full: ctl(<><path {...S} d="M9.75 23.83h6.5c5.42 0 7.58-2.16 7.58-7.58v-6.5c0-5.42-2.16-7.58-7.58-7.58h-6.5c-5.42 0-7.58 2.16-7.58 7.58v6.5c0 5.42 2.16 7.58 7.58 7.58Z" /><path {...S} d="M13.65 20.04h4.12c1.62 0 2.27-.65 2.27-2.27v-1.95c0-1.63-.65-2.28-2.27-2.28h-4.12c-1.62 0-2.27.65-2.27 2.28v1.95c0 1.62.65 2.27 2.27 2.27Z" /></>),
 };
 const BIG_PLAY = (
@@ -159,8 +174,10 @@ export function LiveLanding() {
             <img className="ll-card ll-card-3" src="/landing/card-3.webp" width="299" height="323" alt="" />
             <img className="ll-card ll-card-4" src="/landing/card-4.webp" width="296" height="321" alt="" />
             <div className="ll-hero-copy">
-              <h1>Transform syllabus into short interactive video lessons</h1>
-              <p>Watch, learn and revise with ease. Turn notes into simple video lessons.</p>
+              <h1>Ace exams with short interactive video lesson</h1>
+              {/* Mobile (340:9841) keeps the short line; desktop (476:591) has the long one. */}
+              <p className="ll-hero-short">Watch, learn and revise with ease. Turn notes into simple video lessons.</p>
+              <p className="ll-hero-long">Watching a lesson isn&apos;t studying if you forget it five minutes later. Nano Syllabus makes you think, answer interactive questions, and spot weak topics instantly, so every video becomes active exam preparation.</p>
               <Btn href={START}>Get Started</Btn>
             </div>
           </div>
@@ -194,6 +211,7 @@ export function LiveLanding() {
                     <span className="ll-ico-on">{I.sound}</span>
                     <span className="ll-ico-off">{I.muted}</span>
                   </button>
+                  <button type="button" data-a="cc" aria-label="Subtitles (not available for this video)" disabled className="ll-hide-sm">{I.cc}</button>
                   <button type="button" data-a="full" aria-label="Full screen">{I.full}</button>
                 </span>
               </div>
@@ -240,7 +258,7 @@ export function LiveLanding() {
             <h2 className="ll-h2">The Solution</h2>
             <div className="ll-split ll-solution-row">
               <div className="ll-split-copy">
-                <h3>Your goals. One study space.</h3>
+                <h3>Your goals.<br />One study space.</h3>
                 <p>You watch, you nod, you feel ready. Then the exam asks something slightly different, and the feeling disappears. Passive study leaves gaps you only find on exam day. We fix that.</p>
               </div>
               <div className="ll-panel ll-panel-blue" aria-hidden="true" />
@@ -250,7 +268,7 @@ export function LiveLanding() {
 
         <section className="ll-courses" id="courses">
           <div className="ll-wrap">
-            <h2 className="ll-h2">We&apos;re building program by program</h2>
+            <h2 className="ll-h2">Choose your program</h2>
             <p className="ll-sub">More courses on the way.</p>
             <div className="ll-course-grid">
               {courses.map((c) => (
@@ -264,6 +282,9 @@ export function LiveLanding() {
                   <span className="ll-course-arrow" aria-hidden="true">↗</span>
                 </div>
               ))}
+            </div>
+            <div className="ll-center">
+              <Btn href={START} className="ll-enroll">Enroll now</Btn>
             </div>
           </div>
         </section>
@@ -314,6 +335,37 @@ export function LiveLanding() {
           </div>
         </section>
 
+        <section className="ll-counsel" aria-labelledby="ll-counsel-title">
+          <h2 className="ll-h2" id="ll-counsel-title">Book a free counselor</h2>
+          <div className="ll-counsel-row">
+            <div className="ll-counsel-copy">
+              <h3>Not sure where to start?<br />Talk to us first.</h3>
+              <p>Book a free 15-minute call. Tell us your course and<br className="ll-br-d" /> exam date, and we&apos;ll help you plan what to study first.</p>
+              <p className="ll-counsel-meta">15 minutes · Phone or WhatsApp · Free</p>
+              <a href={BOOK_CALL_URL} target="_blank" rel="noopener" className="ll-cta-btn ll-counsel-btn">
+                Book a free session <img src={`${C}/arrow.svg`} width="18" height="18" alt="" />
+              </a>
+            </div>
+            <ul className="ll-counsel-people">
+              {counselors.map((c) => (
+                <li key={c.id} className={`ll-person is-${c.id}`}>
+                  <img className="ll-person-card" src={`${C}/card.svg`} alt="" />
+                  <div className="ll-person-mask">
+                    <img className="ll-person-bg" src={`${C}/bg-${c.id}.svg`} alt="" />
+                    <img className="ll-person-ring" src={`${C}/ring-${c.id}.svg`} alt="" />
+                    <img className="ll-person-ring2" src={`${C}/ring-inner.svg`} alt="" />
+                    <span className="ll-person-photo">
+                      <img src={c.photo} width={c.w} height={c.h} alt={c.name} loading="lazy" />
+                    </span>
+                  </div>
+                  <h4>{c.name}</h4>
+                  <p>{c.role}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         <section className="ll-cta-wrap">
           <div className="ll-cta">
             <div className="ll-cta-copy">
@@ -322,25 +374,28 @@ export function LiveLanding() {
                 Start now <span aria-hidden="true">↗</span>
               </a>
             </div>
-            <img className="ll-cta-img" src="/landing/cta-student-v2.webp" width="586" height="391" alt="" loading="lazy" />
+            <img className="ll-cta-img" src="/landing/cta-student-v2.webp" width="489" height="367" alt="" loading="lazy" />
           </div>
         </section>
       </main>
 
       <footer className="ll-foot">
         <a href="/" className="ll-foot-brand" aria-label="Nano Syllabus home">
-          <img src="/brand-logo.svg" width="184" height="47" alt="" />
+          <img src="/app/course-detail-footer-logo.svg" width="138" height="22" alt="" />
         </a>
         <p>Small challenges. Shared ambition.</p>
-        <div className="ll-social">
-          <a href="https://www.linkedin.com/company/nanosyllabus" aria-label="LinkedIn" rel="noopener" target="_blank">
-            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path fillRule="evenodd" d="M8.64 8.22h3.41v1.7c.49-.98 1.75-1.85 3.64-1.85 3.62 0 4.48 1.94 4.48 5.5v6.6H16.5v-5.79c0-2.03-.49-3.17-1.74-3.17-1.73 0-2.45 1.23-2.45 3.17v5.79H8.64V8.22ZM2.36 20.01h3.66V8.07H2.36v11.94ZM6.55 4.17a2.33 2.33 0 0 1-.69 1.65 2.36 2.36 0 0 1-3.34 0 2.33 2.33 0 0 1 0-3.3 2.36 2.36 0 0 1 3.34 0c.44.44.69 1.03.69 1.65Z" fill="#000" /></svg>
+        <div className="ll-social" aria-label="Social media">
+          {/* WhatsApp and TikTok have no account links yet: shown, not linked. */}
+          <span><img src="/app/course-detail-social-whatsapp.svg" width="22" height="22" alt="" /></span>
+          <a href="https://www.facebook.com/nanosyllabus" aria-label="Facebook" rel="noopener" target="_blank">
+            <img src="/app/course-detail-social-facebook.svg" width="24" height="24" alt="" />
           </a>
           <a href="https://www.instagram.com/nanosyllabus" aria-label="Instagram" rel="noopener" target="_blank">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M14.58 5.42h.01M5.83 1.67h8.34a4.17 4.17 0 0 1 4.16 4.16v8.34a4.17 4.17 0 0 1-4.16 4.16H5.83a4.17 4.17 0 0 1-4.16-4.16V5.83a4.17 4.17 0 0 1 4.16-4.16Zm7.5 7.8a3.33 3.33 0 1 1-6.59.98 3.33 3.33 0 0 1 6.59-.98Z" stroke="#000" strokeWidth="2" strokeLinecap="round" /></svg>
+            <img src="/app/course-detail-social-instagram.svg" width="20" height="20" alt="" />
           </a>
-          <a href="https://www.facebook.com/nanosyllabus" aria-label="Facebook" rel="noopener" target="_blank">
-            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.2 2.88a4.63 4.63 0 0 0-4.63 4.62v2.58H7.1a.23.23 0 0 0-.23.22v3.4c0 .12.1.23.23.23h2.47v6.97c0 .13.1.23.23.23h3.4c.12 0 .23-.1.23-.23v-6.97h2.5c.1 0 .19-.07.21-.17l.85-3.4a.23.23 0 0 0-.22-.28h-3.34V7.5c0-.43.34-.78.77-.78h2.6c.12 0 .23-.1.23-.22V3.1c0-.12-.1-.22-.23-.22h-2.6Z" fill="#000" /></svg>
+          <span><img src="/app/course-detail-social-tiktok.svg" width="22" height="22" alt="" /></span>
+          <a href="https://www.linkedin.com/company/nanosyllabus" aria-label="LinkedIn" rel="noopener" target="_blank">
+            <img src="/app/course-detail-social-linkedin.svg" width="22" height="22" alt="" />
           </a>
         </div>
       </footer>

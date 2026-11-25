@@ -1,13 +1,13 @@
 // /app/topics/:program shows the live curriculum semester by semester. Subjects
 // keep their catalogue access state and progress while the layout adapts to
-// desktop and mobile.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// desktop and mobile. The visual spec is Figma 437:434 (desktop) and 456:493
+// (mobile).
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { api, useQueries, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { SITE, useSeo } from '../lib/seo';
 import type { CourseCard, CourseDetail, User } from '../lib/types';
-import { Bolt } from '../ui/TopNav';
 import { subjectCourse, usePrograms, type Semester } from '../data/curriculum';
 
 const ICONS: [RegExp, string][] = [
@@ -51,19 +51,69 @@ function useStars() {
   return [stars, toggle] as const;
 }
 
+/** Desktop (437:434) and mobile (456:493) ship separately drawn assets. */
+const Pair = ({ desktop, mobile, className, desktopSize, mobileSize }: { desktop: string; mobile: string; className?: string; desktopSize: string; mobileSize: string }) => (
+  <>
+    <img src={desktop} alt="" className={`${desktopSize} shrink-0 max-sm:hidden ${className ?? ''}`} />
+    <img src={mobile} alt="" className={`hidden ${mobileSize} shrink-0 max-sm:block ${className ?? ''}`} />
+  </>
+);
+
+/**
+ * FLIP: when a star moves a semester, rows glide from where they were to their
+ * new place, and the page follows the row that was starred so it stays in view.
+ */
+function useReorderAnimation(trigger: unknown) {
+  const list = useRef<HTMLDivElement>(null);
+  const before = useRef<{ tops: Map<string, number>; moved: number } | null>(null);
+  const rows = () => Array.from(list.current?.querySelectorAll<HTMLElement>(':scope > section[data-sem]') ?? []);
+  const capture = (moved: number) => {
+    before.current = { tops: new Map(rows().map((el) => [el.dataset.sem!, el.getBoundingClientRect().top])), moved };
+  };
+  useLayoutEffect(() => {
+    const prev = before.current;
+    before.current = null;
+    if (!prev) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let target: HTMLElement | undefined;
+    for (const el of rows()) {
+      const from = prev.tops.get(el.dataset.sem!);
+      if (el.dataset.sem === String(prev.moved)) target = el;
+      if (from === undefined || still) continue;
+      const dy = from - el.getBoundingClientRect().top;
+      if (Math.abs(dy) < 1) continue;
+      el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], {
+        duration: 420,
+        easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      });
+    }
+    if (target) {
+      const r = target.getBoundingClientRect();
+      if (r.top < 60 || r.bottom > window.innerHeight)
+        window.scrollBy({ top: r.top - 80, behavior: still ? 'auto' : 'smooth' });
+    }
+  }, [trigger]);
+  return { list, capture };
+}
+
 const Star = ({ on }: { on: boolean }) => (
-  <svg className="h-[22px] w-[22px] max-sm:h-[14px] max-sm:w-[14px]" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="m12 2.6 2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5L2.6 9.4l6.5-.8z" fill={on ? '#ffc800' : 'none'} stroke={on ? '#ffc800' : 'currentColor'} strokeWidth="1.6" strokeLinejoin="round" />
-  </svg>
+  <Pair
+    desktop={on ? '/app/star-filled-desktop.svg' : '/app/star-outline-desktop.svg'}
+    mobile={on ? '/app/star-filled.svg' : '/app/star-outline.svg'}
+    desktopSize="h-[22.392px] w-[22.392px]"
+    mobileSize="h-[13.807px] w-[13.807px]"
+    className={on ? '' : 'dark:invert'}
+  />
 );
 
 const Lock = () => (
-  <svg className="h-[49px] w-[40px] max-sm:h-[26px] max-sm:w-[22px]" width="40" height="45" viewBox="0 0 40 45" aria-hidden="true">
-    <path d="M10 18v-6a10 10 0 0 1 20 0v6" fill="none" stroke="currentColor" strokeWidth="4.5" />
-    <rect x="1" y="18" width="38" height="26" rx="5" fill="currentColor" />
-    <circle cx="20" cy="29" r="3.4" fill="#fff" className="dark:fill-[#2a2a2a]" />
-    <path d="M18.6 30.5h2.8l.8 6h-4.4z" fill="#fff" className="dark:fill-[#2a2a2a]" />
-  </svg>
+  <Pair
+    desktop="/app/padlock-desktop.svg"
+    mobile="/app/padlock.svg"
+    desktopSize="h-[49.286px] w-[40.234px]"
+    mobileSize="h-[26.522px] w-[20.223px]"
+    className="dark:invert"
+  />
 );
 
 type TileState = 'open' | 'locked' | 'soon';
@@ -72,35 +122,77 @@ type TileProps = { title: string; icon: string; state: TileState; to: string; pc
 function Tile({ title, icon, state, to, pct, started, hint }: TileProps) {
   const unavailable = state !== 'open';
   const body = unavailable ? (
-      <span className="flex h-full flex-col items-center pt-[25px] text-[#858585] dark:text-[#858b88] max-sm:justify-center max-sm:pt-1">
+    <span className="flex h-full flex-col items-center pt-[46px] text-[#858582] max-sm:pt-[31px] dark:text-[#858b88]">
       <Lock />
-        <span className="mt-[24px] line-clamp-2 px-1 text-center text-[11px] font-medium leading-[14px] max-sm:mt-1 max-sm:px-1 max-sm:text-[9px] max-sm:leading-[11px]">{title}</span>
+      <span className="mt-[12px] line-clamp-2 px-1 text-center text-[10.781px] font-medium leading-[17.249px] tracking-[0.1078px] text-[#5f605d] max-sm:mt-[4px] max-sm:px-1 max-sm:text-[7.85px] max-sm:leading-[11.214px] dark:text-[#a1aaa5]">
+        {title}
+      </span>
     </span>
   ) : (
-      <span className="relative flex h-full flex-col items-center px-2 pt-[17px] max-sm:px-1 max-sm:pt-[10px]">
-        <img src={icon} alt="" className="max-h-[96px] max-w-[120px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 max-sm:max-h-[65px] max-sm:max-w-[82px]" />
-        <span className="mt-[1px] line-clamp-2 text-center text-[14px] font-semibold leading-[20px] text-[#18251e] dark:text-[#dae7e0] max-sm:mt-[4px] max-sm:text-[10px] max-sm:leading-[12px]">{title}</span>
+    <span
+      className={
+        'relative flex h-full flex-col items-center px-2 max-sm:px-1 ' +
+        (started ? 'pt-[18px] max-sm:pt-[9.8px]' : 'pt-[19px] max-sm:pt-[16px]')
+      }
+    >
+      <img
+        src={icon}
+        alt=""
+        className={
+          'object-contain mix-blend-multiply dark:hue-rotate-180 dark:invert dark:mix-blend-screen ' +
+          (started
+            ? 'max-h-[72px] max-w-[69px] max-sm:max-h-[45.1px] max-sm:max-w-[43.822px]'
+            : 'max-h-[66px] max-w-[112px] max-sm:max-h-[36px] max-sm:max-w-[50px]')
+        }
+      />
+      <span
+        className={
+          'line-clamp-2 text-center font-semibold text-[#18251e] dark:text-[#dae7e0] ' +
+          (started
+            ? 'mt-[1px] text-[14.346px] leading-[20px] max-sm:mt-[2px] max-sm:text-[7.461px] max-sm:leading-[10.659px]'
+            : 'mt-[8px] text-[15.093px] leading-[20px] max-sm:mt-[6px] max-sm:text-[7.85px] max-sm:leading-[11.214px]')
+        }
+      >
+        {title}
+      </span>
       {started ? (
-          <span className="absolute inset-x-[12px] bottom-[14px] h-[4px] overflow-hidden rounded-full bg-[#e0e8e7] dark:bg-white/15 max-sm:inset-x-[10px] max-sm:bottom-[10px] max-sm:h-[3px]">
+        <span className="absolute inset-x-[18px] bottom-[21px] h-[3.609px] overflow-hidden rounded-full bg-[#e0e8e7] max-sm:inset-x-[8.71px] max-sm:bottom-[6px] max-sm:h-[1.942px] dark:bg-white/15">
           <span className="block h-full rounded-full bg-[#456dff]" style={{ width: `${Math.max(pct, 4)}%` }} />
         </span>
       ) : null}
     </span>
   );
   const card =
-      'relative block h-[165px] w-[162px] shrink-0 rounded-[19px] border bg-white transition dark:bg-[#1b1b1b] max-sm:h-[124px] max-sm:w-[116px] max-sm:rounded-[14px] ' +
+    'relative block w-[161.708px] shrink-0 border-solid bg-white transition max-sm:h-[88.76px] max-sm:w-[81.282px] max-sm:rounded-[9.916px] max-sm:border dark:bg-[#1b1b1b] ' +
     (started
-        ? 'border-[#456dff] shadow-[0_5px_13px_rgba(69,109,255,0.13)] dark:border-[#7b8bff]'
-        : 'border-[#e2ede5] shadow-[0_6px_16px_rgba(141,141,232,0.20)] dark:border-white/15');
-    if (state === 'soon') return <div role="group" className="flex w-[162px] shrink-0 flex-col max-sm:w-[116px]" title={hint} aria-label={`${title}: coming soon`}><span className={card}>{body}</span></div>;
+      ? 'h-[166px] rounded-[18.971px] border-[1.074px] border-[#456dff] shadow-[0_5.684px_12.631px_rgba(69,109,255,0.13)] dark:border-[#7b8bff]'
+      : unavailable
+        ? 'h-[164.942px] rounded-[19.067px] border-[1.078px] border-[#e2ede5] shadow-[0_6.356px_15.889px_rgba(26,107,57,0.06)] dark:border-white/15'
+        : 'h-[164.942px] rounded-[19.067px] border-[0.794px] border-[#e2ede5] shadow-[0_6.356px_15.889px_rgba(141,141,232,0.20)] dark:border-white/15');
+  if (state === 'soon')
+    return (
+      <div
+        role="group"
+        className="flex w-[161.708px] shrink-0 flex-col max-sm:w-[81.282px]"
+        title={hint}
+        aria-label={`${title}: coming soon`}
+      >
+        <span className={card}>{body}</span>
+      </div>
+    );
   return (
-      <Link to={to} title={hint} className="group flex w-[162px] shrink-0 flex-col max-sm:w-[116px]" aria-label={state === 'locked' ? `${title}: unlock` : title}>
+    <Link
+      to={to}
+      title={hint}
+      className="group flex w-[161.708px] shrink-0 flex-col max-sm:w-[81.282px]"
+      aria-label={state === 'locked' ? `${title}: unlock` : title}
+    >
       <span className={card + ' group-hover:-translate-y-0.5 group-hover:shadow-[0_8px_22px_rgba(0,0,0,0.10)]'}>{body}</span>
     </Link>
   );
 }
 
-/** A clipped subject rail with swipe scrolling and visible arrow controls. */
+/** A clipped subject rail with swipe scrolling and the Figma arrow controls. */
 function Tray({ children, label, count }: { children: React.ReactNode; label: string; count: number }) {
   const rail = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -124,55 +216,45 @@ function Tray({ children, label, count }: { children: React.ReactNode; label: st
     };
   }, [count]);
 
+  const arrow =
+    'absolute top-1/2 z-10 h-[61px] w-[61px] -translate-y-1/2 cursor-pointer rounded-full transition hover:brightness-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#456dff] max-sm:h-[21.868px] max-sm:w-[21.868px]';
   return (
-      <div className="relative mt-[16px] flex h-[248px] items-center overflow-hidden rounded-[30px] border border-[#e4e9f5] bg-[#f5f8fe] dark:border-white/[0.07] dark:bg-[#1c1c1c] max-sm:mt-[10px] max-sm:h-[154px] max-sm:rounded-[18px]">
+    <div className="relative mt-[30px] max-sm:mt-[15px]">
+      <div className="flex h-[248px] items-center overflow-hidden rounded-[29.816px] border border-[#e4e9f5] bg-[#f5f8fe] max-sm:h-[122px] max-sm:rounded-[16.53px] dark:border-white/[0.07] dark:bg-[#1c1c1c]">
         <div
           ref={rail}
           role="region"
           aria-label={`${label} subjects`}
           tabIndex={0}
-          className="mx-auto h-[234px] w-[calc(100%-128px)] overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:h-[130px] max-sm:w-[calc(100%-24px)]"
+          className="mx-auto h-[234px] w-[calc(100%_-_128px)] overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:h-[110px] max-sm:w-[calc(100%_-_26px)]"
         >
-          <div className="flex h-full w-max min-w-full items-center gap-x-[50px] px-[13px] max-sm:gap-x-[12px] max-sm:px-[2px]">
+          <div className="flex h-full w-max min-w-full items-center gap-x-[40px] px-[13px] max-sm:gap-x-[20.684px] max-sm:px-[2px]">
             {children}
           </div>
+        </div>
       </div>
-        {canScrollLeft ? (
-          <button
-            type="button"
-            aria-label={`Scroll ${label} subjects left`}
-            onClick={() => rail.current?.scrollBy({ left: -rail.current.clientWidth * 0.75, behavior: 'smooth' })}
-            className="absolute left-[5px] top-1/2 z-10 flex h-9 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[#e6ebf4] bg-white/95 text-[#7b8189] shadow-[0_2px_8px_rgba(24,37,30,0.12)] transition hover:text-[#456dff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#456dff] sm:hidden"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="m15 5-7 7 7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-        ) : null}
-        {canScrollRight ? (
-          <>
-            <button
-              type="button"
-              aria-label={`Scroll ${label} subjects right`}
-              onClick={() => rail.current?.scrollBy({ left: rail.current.clientWidth * 0.75, behavior: 'smooth' })}
-              className="absolute right-[5px] top-1/2 z-10 flex h-9 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[#e6ebf4] bg-white/95 text-[#7b8189] shadow-[0_2px_8px_rgba(24,37,30,0.12)] transition hover:text-[#456dff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#456dff] sm:hidden"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="m9 5 7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              aria-label={`Scroll ${label} subjects right`}
-              onClick={() => rail.current?.scrollBy({ left: rail.current.clientWidth * 0.75, behavior: 'smooth' })}
-              className="absolute right-[10px] top-1/2 hidden h-[53px] w-[53px] -translate-y-1/2 items-center justify-center rounded-full border border-[#e6ebf4] bg-white text-[#7b8189] shadow-[0_2px_8px_rgba(24,37,30,0.12)] transition hover:text-[#456dff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#456dff] max-sm:hidden sm:flex"
-            >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="m9 5 7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          </>
-        ) : null}
+      {canScrollLeft ? (
+        <button
+          type="button"
+          aria-label={`Scroll ${label} subjects left`}
+          onClick={() => rail.current?.scrollBy({ left: -rail.current.clientWidth * 0.75, behavior: 'smooth' })}
+          className={arrow + ' left-[8px] max-sm:left-[-12px]'}
+        >
+          <img src="/app/tray-arrow-desktop.svg" alt="" className="h-full w-full rotate-180 max-sm:hidden dark:invert" />
+          <img src="/app/tray-arrow.svg" alt="" className="hidden h-full w-full rotate-180 max-sm:block dark:invert" />
+        </button>
+      ) : null}
+      {canScrollRight ? (
+        <button
+          type="button"
+          aria-label={`Scroll ${label} subjects right`}
+          onClick={() => rail.current?.scrollBy({ left: rail.current.clientWidth * 0.75, behavior: 'smooth' })}
+          className={arrow + ' right-[8px] max-sm:right-[-12px]'}
+        >
+          <img src="/app/tray-arrow-desktop.svg" alt="" className="h-full w-full max-sm:hidden dark:invert" />
+          <img src="/app/tray-arrow.svg" alt="" className="hidden h-full w-full max-sm:block dark:invert" />
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -184,11 +266,11 @@ function UnlockPill({ slug, sem, count }: { slug: string; sem: number; count: nu
   return (
     <Link
       to={`/app/premium/${slug}?semester=${sem}&subjects=${count}`}
-      className="flex h-[40px] items-center gap-[7px] rounded-full border-[1.5px] border-[#7966f5] bg-white px-[14px] text-[14px] font-semibold text-[#1a1a1a] shadow-[0_1px_4px_rgba(110,92,255,0.12)] transition hover:bg-[#f6f4ff] dark:bg-[#141414] dark:text-white max-sm:h-[18px] max-sm:gap-[2px] max-sm:px-[6px] max-sm:text-[8px]"
+      className="flex h-[40px] w-[125px] items-center justify-center gap-[7.765px] rounded-full border-[1.5px] border-solid border-[#7e6ef6] bg-white text-[14px] font-semibold leading-[20px] text-black transition hover:bg-[#f6f4ff] max-sm:h-[16.96px] max-sm:w-auto max-sm:gap-[2px] max-sm:border-[1px] max-sm:px-[6px] max-sm:text-[8px] max-sm:leading-none dark:bg-[#141414] dark:text-white"
+      aria-label="16% off all subjects this semester"
     >
-      <Bolt className="h-[23px] w-[16px] text-[#ffc800] max-sm:h-[9px] max-sm:w-[6px]" />
-      Unlock All
-      <span className="font-medium text-[#6e5cff] dark:text-[#a99fff]">· Rs.{(count * COMBO_PER_SUBJECT).toLocaleString('en-IN')}</span>
+      <Pair desktop="/app/lightning-desktop.svg" mobile="/app/lightning.svg" desktopSize="h-[23.295px] w-[15.53px]" mobileSize="h-[9.877px] w-[6.585px]" />
+      16% off all
     </Link>
   );
 }
@@ -216,14 +298,38 @@ function SemesterRow({ sem, courses, starred, onStar, first }: { sem: Semester; 
   const flat = sem.part === 'Subjects';
   const name = flat ? 'Subjects' : `Semester ${sem.no}`;
   return (
-    <section className={first ? 'mt-[22px] max-sm:mt-[10px]' : 'mt-[20px]'}>
-      <div className="flex min-h-[36px] items-center gap-[10px] pl-2 max-sm:min-h-[25px] max-sm:gap-[6px] max-sm:pl-1">
-        <img src="/app/semester.webp" width={44} height={36} alt="" className="h-[36px] w-[44px] shrink-0 object-contain max-sm:h-[26px] max-sm:w-[28px]" />
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-[12px] gap-y-1">
-          <h2 title={sem.part} className="font-clash text-[22px] font-medium leading-[30px] text-[#18251e] dark:font-sans dark:font-semibold dark:text-[#dae7e0] max-sm:text-[12px] max-sm:leading-4">{name}</h2>
+    <section data-sem={sem.no} className={first ? 'mt-[30px] max-sm:mt-[15px]' : 'mt-[30px] max-sm:mt-[15px]'}>
+      <div className="flex h-[36px] items-center gap-[20px] pl-[11px] max-sm:h-[23px] max-sm:gap-[4.37px] max-sm:pl-[5px]">
+        <img
+          src="/app/semester-icon.svg"
+          width={43.927}
+          height={36.018}
+          alt=""
+          className="h-[36.018px] w-[43.927px] shrink-0 object-contain max-sm:hidden"
+        />
+        <img
+          src="/app/semester-icon-mobile.svg"
+          width={23.951}
+          height={19.639}
+          alt=""
+          className="hidden h-[19.639px] w-[23.951px] shrink-0 object-contain max-sm:block"
+        />
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-[37.7px] gap-y-1 max-sm:gap-x-[7.7px]">
+          <h2
+            title={sem.part}
+            className="m-0 font-clash text-[22.392px] font-medium leading-[29.857px] text-[#18251e] max-sm:text-[12px] max-sm:leading-[15.73px] dark:font-sans dark:font-semibold dark:text-[#dae7e0]"
+          >
+            {name}
+          </h2>
           {toUnlock ? <UnlockPill slug={toUnlock.slug} sem={sem.no} count={sem.subjects.length} /> : null}
         </div>
-        <button type="button" onClick={onStar} aria-pressed={starred} aria-label={`${starred ? 'Unstar' : 'Star'} ${name.toLowerCase()}`} className="mr-[40px] cursor-pointer text-[#555] dark:text-[#bbb] max-sm:mr-1">
+        <button
+          type="button"
+          onClick={onStar}
+          aria-pressed={starred}
+          aria-label={`${starred ? 'Unstar' : 'Star'} ${name.toLowerCase()}`}
+          className="mr-[54.9px] cursor-pointer max-sm:mr-[1px]"
+        >
           <Star on={starred} />
         </button>
       </div>
@@ -248,6 +354,7 @@ export default function Topics() {
   const slugs = (data?.courses ?? []).map((c) => c.slug);
   const details = useQueries<CourseDetail>(slugs.map((s) => [`course:${s}`, `/api/courses/${encodeURIComponent(s)}`]));
   const [stars, toggleStar] = useStars();
+  const flip = useReorderAnimation(stars);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [program]);
@@ -274,34 +381,52 @@ export default function Topics() {
       ),
     }))
     .filter((sem) => sem.subjects.length > 0);
+  // Favourite semesters float to the top; within each group the curriculum order holds.
+  const starKey = (no: number) => `${p.slug}-${no}`;
+  const ordered = [
+    ...semesters.filter((sem) => stars.includes(starKey(sem.no))),
+    ...semesters.filter((sem) => !stars.includes(starKey(sem.no))),
+  ];
+  const onStar = (no: number) => {
+    flip.capture(no);
+    toggleStar(starKey(no));
+  };
   return (
-      <div className="mx-auto w-[min(1184px,100%-32px)] pb-20 pt-[46px] max-sm:w-[calc(100%_-_64px)] max-sm:pb-[calc(96px_+_env(safe-area-inset-bottom))] max-sm:pt-5">
-      <div className="flex min-h-[41px] items-center justify-between gap-3 max-sm:min-h-[25px]">
-          <h1 title={p.name} className="min-w-0 font-clash text-[30px] font-medium leading-[37px] text-[#18251e] dark:font-sans dark:font-semibold dark:text-[#dae7e0] max-sm:text-[16px] max-sm:leading-5">{p.short}</h1>
-          <label className="relative block w-[314px] shrink-0 max-sm:w-[136px]">
-          <span className="sr-only">Search subjects</span>
-            <svg className="absolute left-[16px] top-1/2 h-[23px] w-[23px] -translate-y-1/2 text-[#4b5f8c] max-sm:left-[7px] max-sm:h-[10px] max-sm:w-[10px]" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <circle cx="8.75" cy="8.75" r="5.75" stroke="currentColor" strokeWidth="1.5" />
-            <path d="m13 13 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search subjects"
-            className="h-[55px] w-full rounded-[28px] border border-[#d7ddeb] bg-white pl-[52px] pr-4 text-[14px] text-[#18251e] outline-none placeholder:text-[#4b5f8c] shadow-[0_4px_12px_rgba(0,0,0,0.04)] focus:border-[#7b8bff] dark:border-white/15 dark:bg-[#1b1b1b] dark:text-white max-sm:h-[25px] max-sm:rounded-[6px] max-sm:pl-[22px] max-sm:pr-2 max-sm:text-[8px]"
-          />
-        </label>
-      </div>
-      {loading ? (
-        <div aria-busy className="mt-[22px] h-[184px] animate-pulse rounded-[22px] bg-[#f5f6f8] dark:bg-white/5 max-sm:mt-4 max-sm:h-[117px]" />
-      ) : (
-        semesters.length ? semesters.map((sem, index) => (
-          <SemesterRow key={sem.no} sem={sem} courses={byslug} starred={stars.includes(`${p.slug}-${sem.no}`)} onStar={() => toggleStar(`${p.slug}-${sem.no}`)} first={index === 0} />
-        )) : (
+    <div className="min-h-[calc(100dvh_-_48px)] max-sm:bg-[linear-gradient(96.05deg,#fff_16.48%,#fbfcff_61.8%,#e8e1ff_139.37%)] dark:bg-none">
+      <div className="relative left-[-2px] mx-auto w-[min(1184px,100%_-_32px)] px-[27px] pb-20 pt-[62.919px] pr-[26.125px] max-sm:left-0 max-sm:ml-[33px] max-sm:mr-0 max-sm:w-[calc(100%_-_59px)] max-sm:px-0 max-sm:pb-[calc(96px_+_env(safe-area-inset-bottom))] max-sm:pt-[21px]">
+        <div className="flex h-[55px] items-center justify-between gap-3 max-sm:h-[24px]">
+          <h1
+            title={p.name}
+            className="m-0 min-w-0 font-clash text-[29.857px] font-medium leading-[37.321px] text-[#18251e] max-sm:text-[16.64px] max-sm:leading-[24px] dark:font-sans dark:font-semibold dark:text-[#dae7e0]"
+          >
+            {p.short}
+          </h1>
+          <label className="relative block w-[314px] shrink-0 max-sm:w-[137.018px]">
+            <span className="sr-only">Search subjects</span>
+            <span className="pointer-events-none absolute left-[22.141px] top-1/2 flex -translate-y-1/2 max-sm:left-[7px] dark:invert">
+              <Pair desktop="/app/search-desktop.svg" mobile="/app/search.svg" desktopSize="h-[23.395px] w-[23.395px]" mobileSize="h-[10.209px] w-[10.209px]" />
+            </span>
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search subjects"
+              className="h-[55px] w-full rounded-[28.408px] border-[1.253px] border-solid border-[#d7ddeb] bg-white pl-[63.918px] pr-[15.875px] text-[14px] leading-[20px] text-[#18251e] shadow-[0_4.178px_11.697px_rgba(0,0,0,0.04)] outline-none placeholder:text-[#4b5f8c] focus:border-[#7b8bff] max-sm:h-[24px] max-sm:rounded-[12.396px] max-sm:border max-sm:pl-[23px] max-sm:pr-2 max-sm:text-[8px] dark:border-white/15 dark:bg-[#1b1b1b] dark:text-white"
+            />
+          </label>
+        </div>
+        {loading ? (
+          <div aria-busy className="mt-[30px] h-[248px] animate-pulse rounded-[29.816px] bg-[#f5f6f8] max-sm:mt-[15px] max-sm:h-[122px] max-sm:rounded-[16.53px] dark:bg-white/5" />
+        ) : ordered.length ? (
+          <div ref={flip.list}>
+            {ordered.map((sem, index) => (
+              <SemesterRow key={sem.no} sem={sem} courses={byslug} starred={stars.includes(starKey(sem.no))} onStar={() => onStar(sem.no)} first={index === 0} />
+            ))}
+          </div>
+        ) : (
           <p className="mt-8 text-sm text-[#7d8681] dark:text-[#a1aaa5]" role="status">No subjects found.</p>
-        )
-      )}
+        )}
+      </div>
     </div>
   );
 }

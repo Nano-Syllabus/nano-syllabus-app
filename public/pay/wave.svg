@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1519" height="171.705" viewBox="0 0 1519 171.705" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path id="Soft background wave" d="M0 0C236.208 61.9264 390.652 196.1 612.324 106.026C908.493 -15.0125 1179.22 88.1983 1519 97.5811V171.705H0V0Z" fill="url(#paint0_linear_0_32)"/>
+<defs>
+<linearGradient id="paint0_linear_0_32" x1="0" y1="0" x2="1519" y2="0" gradientUnits="userSpaceOnUse">
+<stop stop-color="#DDEEFF"/>
+<stop offset="0.55" stop-color="#DFE5FF"/>
+<stop offset="1" stop-color="#F1E6FF"/>
+</linearGradient>
+</defs>
+</svg>

@@ -76,6 +76,9 @@ export type Lesson = LessonSummary & {
   subject: Ref;
   prevId: number | null;
   nextId: number | null;
+  /** Timestamped key points (seconds or "m:ss"). Not sent by the API yet; the
+   *  player keeps the Key Points panel's place until it is. */
+  keyPoints?: { at: number | string; text: string }[];
 };
 
 export type NextLesson = {
