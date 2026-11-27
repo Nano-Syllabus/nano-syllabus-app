@@ -7,8 +7,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import type { Home } from '../lib/types';
-import { usePrograms } from '../data/curriculum';
-import { getTheme, onTheme, setTheme, type Theme } from './theme';
 
 const HouseIcon = ({ className = '' }: { className?: string }) => (
   <svg viewBox="0 0 12.4526 12.4526" fill="none" stroke="currentColor" strokeWidth="1.17972" strokeLinecap="round" className={className} aria-hidden="true">
@@ -76,14 +74,10 @@ export function NavStats() {
 }
 
 function Menu() {
-  const PROGRAMS = usePrograms();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [settings, setSettings] = useState(false);
-  const [theme, setLocal] = useState<Theme>(getTheme);
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => onTheme(setLocal), []);
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
@@ -100,7 +94,7 @@ function Menu() {
         type="button"
         aria-label="Menu"
         aria-expanded={open}
-        onClick={() => { setOpen((o) => !o); setSettings(false); }}
+        onClick={() => setOpen((o) => !o)}
         className="relative flex h-full w-[17.87px] cursor-pointer items-center justify-center text-[#6d7971] before:absolute before:inset-y-0 before:-inset-x-[9px] before:content-[''] dark:text-[#8c948f]"
       >
         <MenuIcon className="h-[12.126px] w-[17.87px]" />
@@ -111,30 +105,7 @@ function Menu() {
           <div role="menu" className="overflow-hidden rounded-xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.14)] ring-1 ring-black/[0.06] dark:bg-[#1f1f1f] dark:shadow-[0_12px_32px_rgba(0,0,0,0.28)] dark:ring-0 [&>*+*]:border-t [&>*+*]:border-black/[0.06] dark:[&>*+*]:border-white/[0.06]">
             {user?.role === 'teacher' || user?.role === 'admin' ? <button role="menuitem" className={row} onClick={() => go('/app/teach')}>Teach</button> : null}
             {user?.role === 'admin' ? <button role="menuitem" className={row} onClick={() => go('/app/admin')}>Admin</button> : null}
-            <button role="menuitem" className={row} aria-expanded={settings} onClick={() => setSettings((s) => !s)}>Settings</button>
-            {settings ? (
-              <div className="flex items-center justify-between px-[18px] py-3 text-sm text-[#555] dark:text-white/80">
-                <span>
-                  Course
-                  <span className="ml-2 font-semibold text-[#1a1a1a] dark:text-white">{PROGRAMS.find((p) => p.slug === user?.program)?.short ?? PROGRAMS.find((p) => !p.soon)?.short}</span>
-                </span>
-                <button type="button" onClick={() => go('/courses')} className="cursor-pointer rounded-md bg-black/[0.06] px-3 py-1 text-xs text-[#1a1a1a] hover:bg-black/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/20">
-                  Change
-                </button>
-              </div>
-            ) : null}
-            {settings ? (
-              <div className="flex items-center justify-between px-[18px] py-3 text-sm text-[#555] dark:text-white/80">
-                Theme
-                <span className="flex rounded-lg bg-black/[0.06] p-0.5 dark:bg-white/10">
-                  {(['light', 'dark'] as const).map((t) => (
-                    <button key={t} type="button" onClick={() => setTheme(t)} className={'cursor-pointer rounded-md px-3 py-1 text-xs capitalize ' + (theme === t ? 'bg-white text-[#1f1f1f] shadow-sm' : 'text-[#555] dark:text-white/80')}>
-                      {t}
-                    </button>
-                  ))}
-                </span>
-              </div>
-            ) : null}
+            <button role="menuitem" className={row} onClick={() => go('/app/account')}>Settings</button>
             <a role="menuitem" className={row} href="/">About</a>
             <a role="menuitem" className={row} href="mailto:contact@nanosyllabus.com?subject=Help%20with%20Nano%20Syllabus">Help</a>
             <button role="menuitem" className={row} onClick={() => { setOpen(false); void logout().then(() => window.location.assign('/')); }}>Log out</button>
