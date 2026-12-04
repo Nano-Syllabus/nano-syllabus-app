@@ -24,6 +24,7 @@ const ComingSoon = lazy(() => import('./pages/ComingSoon'));
 const Premium = lazy(() => import('./pages/Premium'));
 const You = lazy(() => import('./pages/You'));
 const Account = lazy(() => import('./pages/Account'));
+const Rewards = lazy(() => import('./pages/Rewards'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -69,7 +70,10 @@ export function App() {
             <Route path="app/account" element={authed(<Account tab="account" />)} />
             <Route path="app/account/premium" element={authed(<Account tab="premium" />)} />
             <Route path="app/account/premium/history" element={authed(<Account tab="history" />)} />
+            <Route path="app/account/premium/invoices" element={authed(<Account tab="invoices" />)} />
+            <Route path="app/account/premium/invoices/:id" element={authed(<Account tab="invoice" />)} />
             <Route path="app/account/preferences" element={authed(<Account tab="preferences" />)} />
+            <Route path="app/rewards" element={authed(<Rewards />)} />
             <Route path="app/explore" element={<Navigate to="/courses" replace />} />
             <Route path="app/topics" element={authed(<Topics />)} />
             <Route path="app/topics/:program" element={authed(<Topics />)} />

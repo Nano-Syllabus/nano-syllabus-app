@@ -18,7 +18,7 @@ const HERO_FEATURES = [
 
 const WHY = [
   ['Trusted Platform', 'Learn with confidence'],
-  ['Clear Explaination', 'Study at your own pace'],
+  ['Clear Explanation', 'Study at your own pace'],
   ['Instant Feedback', 'Get the right direction'],
   ['Exam Focused', 'Get the perfect score'],
 ];
@@ -136,15 +136,13 @@ export default function ProgramDetail() {
           <Link to={user ? '/app/topics' : '/'} aria-label={`${SITE} home`} className="flex items-center">
             <img src="/brand-logo.svg" width={184} height={47} alt="" className="h-auto w-[260px] max-sm:w-[150px]" />
           </Link>
-          <button
-            type="button"
-            onClick={() => void continueToProgram()}
-            disabled={busy}
-            className="flex h-[55px] w-[210px] cursor-pointer items-center justify-center gap-[14px] rounded-[10px] bg-[#141415] px-[14px] text-base font-semibold text-white transition hover:bg-black disabled:opacity-60 max-sm:h-[30px] max-sm:w-auto max-sm:gap-[7px] max-sm:rounded-[5px] max-sm:px-[10px] max-sm:text-[9px]"
+          <Link
+            to={previewHref}
+            className="flex h-[55px] w-[210px] cursor-pointer items-center justify-center gap-[14px] rounded-[10px] bg-[#141415] px-[14px] text-base font-semibold text-white transition hover:bg-black max-sm:h-[30px] max-sm:w-auto max-sm:gap-[7px] max-sm:rounded-[5px] max-sm:px-[10px] max-sm:text-[9px]"
           >
-            Continue learning
+            Watch Demo
             <img src="/app/course-detail-header-arrow.svg" width={11} height={11} alt="" aria-hidden className="shrink-0" />
-          </button>
+          </Link>
         </div>
       </header>
 
@@ -158,7 +156,7 @@ export default function ProgramDetail() {
               <span className="text-[#d5ff32]">{title}</span> Course
             </h1>
             <p className="mb-0 mt-[52px] max-w-[487px] text-[24px] leading-[32px] tracking-[-0.24px] text-[#e3e3e3] max-sm:absolute max-sm:left-1/2 max-sm:top-[144px] max-sm:mt-0 max-sm:w-[289px] max-sm:-translate-x-1/2 max-sm:-translate-y-1/2 max-sm:text-center max-sm:text-[12px] max-sm:leading-[17.3px]">
-              Its for students aiming for higher marks, having difficult science subjects, struggle with revision and preparing independently
+              It's for students aiming for higher marks, studying difficult science subjects, struggling with revision or preparing independently.
             </p>
             <div className="mt-[53px] flex flex-col gap-[10px] max-sm:absolute max-sm:left-1/2 max-sm:top-[363px] max-sm:mt-0 max-sm:w-[347px] max-sm:-translate-x-1/2 max-sm:gap-[4px]">
               <div className="flex gap-[7px] max-sm:gap-[4px]">
@@ -195,18 +193,7 @@ export default function ProgramDetail() {
         </ul>
       </section>
 
-      <section className="relative mx-auto mt-[71px] w-[min(1268px,100%-32px)] overflow-hidden rounded-[15px] max-sm:mt-[35px]">
-        <img src="/app/course-detail-preview-figma.png" width={1268} height={789} alt="DC motor lesson preview" className="block h-auto w-full" />
-        <Link
-          to={previewHref}
-          className="absolute left-1/2 top-1/2 flex h-[74px] -translate-x-1/2 -translate-y-1/2 items-center gap-[17px] rounded-[29px] bg-white px-4 pr-[22px] text-[26.5px] font-semibold text-[#3b69fc] whitespace-nowrap shadow-lg transition hover:scale-[1.03] max-sm:h-[20px] max-sm:gap-[4px] max-sm:rounded-[8px] max-sm:px-[4px] max-sm:pr-[6px] max-sm:text-[9px]"
-        >
-          <img src="/app/course-detail-play.svg" width={41} height={41} alt="" aria-hidden className="shrink-0 max-sm:h-[11px] max-sm:w-[11px]" />
-          Watch Preview
-        </Link>
-      </section>
-
-      <section className="mx-auto mt-[62px] grid w-[min(1128px,calc(100%-32px))] grid-cols-[670px_minmax(0,1fr)] items-center gap-[47px] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,0.7fr)] max-lg:gap-6 max-sm:mt-[17px] max-sm:w-[calc(100%-24px)] max-sm:grid-cols-1 max-sm:gap-3">
+      <section className="mx-auto mt-[65px] grid w-[min(1128px,calc(100%-32px))] grid-cols-[670px_minmax(0,1fr)] items-center gap-[47px] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,0.7fr)] max-lg:gap-6 max-sm:mt-[17px] max-sm:w-[calc(100%-24px)] max-sm:grid-cols-1 max-sm:gap-3">
         <div className="h-[259px] overflow-hidden rounded-[18px] border border-[#e1e8f0] bg-white shadow-[0_8px_12px_-8px_rgba(16,24,40,0.08)] max-sm:h-[134px]">
           <div className="flex items-center justify-between border-b border-[#e1e8f0] bg-[#eef2ff] px-[26px] py-[15px] max-sm:px-[13px] max-sm:py-[8px]">
             <span className="text-[14.5px] font-semibold leading-[22px] text-[#1c2a3a] max-sm:text-[8.4px] max-sm:leading-[10.7px]">Modules</span>

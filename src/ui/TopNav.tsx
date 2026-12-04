@@ -1,5 +1,5 @@
 // Shared signed-in navigation: the Figma top bar (Home · Topics · You).
-// Desktop shows the Nano Syllabus wordmark, 16.973px labels and the active
+// Desktop shows the Nano Syllabus wordmark, 15px labels (Figma 648:3444) and the active
 // underline; mobile swaps to the NS mark and keeps the same three links inline
 // (no floating bottom bar).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -59,14 +59,14 @@ export function NavStats() {
   const { points, streak } = usePoints();
   return (
     <div className="flex items-center gap-[17.87px]">
-      <span className="flex items-center gap-[5.106px] text-[12px] leading-[16px] tracking-[0.12px] text-[#18251e] dark:text-[#dae7e0]" title={`${points} points`}>
+      <span className="flex items-center gap-[5.106px] text-[16px] font-semibold leading-[16px] tracking-[0.16px] text-[#18251e] dark:text-[#dae7e0]" title={`${points} points`}>
         {points}
         <span className="flex h-[22.338px] w-[20.423px] items-center justify-center">
-          <Sparkles className="h-[12.765px] w-[12.765px] text-[#1f9d55] dark:text-[#23b261]" />
+          <Sparkles className="h-[17.765px] w-[17.765px] text-[#1f9d55] dark:text-[#23b261]" />
         </span>
       </span>
       <span className="flex items-center text-[#ffc800] dark:text-[#ffcd19]" title={streak ? `${streak}-day streak` : 'Learn today to start a streak'}>
-        <Bolt className="h-[19.147px] w-[13.403px]" />
+        <Bolt className="h-[20.575px] w-[14.403px]" />
         <span className="sr-only">{streak ? `${streak}-day streak` : 'No streak yet'}</span>
       </span>
     </div>
@@ -107,7 +107,7 @@ function Menu() {
             {user?.role === 'admin' ? <button role="menuitem" className={row} onClick={() => go('/app/admin')}>Admin</button> : null}
             <button role="menuitem" className={row} onClick={() => go('/app/account')}>Settings</button>
             <a role="menuitem" className={row} href="/">About</a>
-            <a role="menuitem" className={row} href="mailto:contact@nanosyllabus.com?subject=Help%20with%20Nano%20Syllabus">Help</a>
+            <button role="menuitem" className={row} onClick={() => go('/app/rewards')}>Earn rewards</button>
             <button role="menuitem" className={row} onClick={() => { setOpen(false); void logout().then(() => window.location.assign('/')); }}>Log out</button>
           </div>
         </div>
@@ -137,7 +137,7 @@ function MobileLink({ item }: { item: Item }) {
   );
 }
 
-/** Desktop link: 20.155px icon + 16.973px label + the 4.243px underline. */
+/** Desktop link: 18.155px icon + 15px label + the 4px underline (Figma 648:3444). */
 function DesktopLink({ item }: { item: Item }) {
   const { pathname } = useLocation();
   const on = item.match(pathname);
@@ -147,13 +147,13 @@ function DesktopLink({ item }: { item: Item }) {
       to={item.to}
       aria-current={on ? 'page' : undefined}
       className={
-        'relative flex h-full items-center gap-[7px] px-[4px] text-[14px] leading-[20px] transition lg:gap-[9.547px] lg:px-[5.304px] lg:text-[16.973px] lg:leading-[25.459px] ' +
+        'relative flex h-full items-center gap-[7px] px-[4px] text-[14px] leading-[20px] transition lg:gap-[9.547px] lg:px-[5.304px] lg:text-[15px] lg:leading-[25.459px] ' +
         (on ? 'font-semibold text-[#302e2e] dark:text-white' : 'font-medium text-[#5c665f] hover:text-[#302e2e] dark:text-[#8c948f] dark:hover:text-white')
       }
     >
-      <Icon className={'h-[17px] w-[17px] shrink-0 lg:h-[20.155px] lg:w-[20.155px] ' + (on ? 'text-[#302e2e] dark:text-white' : 'text-[#6d7971] dark:text-[#8c948f]')} />
+      <Icon className={'h-[16px] w-[16px] shrink-0 lg:h-[18.155px] lg:w-[18.155px] ' + (on ? 'text-[#302e2e] dark:text-white' : 'text-[#6d7971] dark:text-[#8c948f]')} />
       {item.label}
-      {on ? <span className="absolute inset-x-0 bottom-[1px] h-[3px] rounded-[1.5px] bg-[#302e2e] dark:bg-white lg:bottom-[0.82px] lg:h-[4.243px] lg:rounded-[2.122px]" aria-hidden /> : null}
+      {on ? <span className="absolute inset-x-0 bottom-[1px] h-[3px] rounded-[1.5px] bg-[#302e2e] dark:bg-white lg:bottom-[1px] lg:h-[4px] lg:rounded-[2.122px]" aria-hidden /> : null}
     </Link>
   );
 }

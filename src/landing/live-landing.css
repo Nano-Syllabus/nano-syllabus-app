@@ -475,33 +475,27 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .ll-video-ctl button:disabled:hover { transform: none; opacity: .9; }
 
 /* counselor */
-.ll-counsel { margin-top: 61px; padding: 96px 0 172px; background: #f8f8f3; }
+.ll-counsel { margin-top: 61px; padding: 96px 0 110px; background: #f8f8f3; }
 .ll-counsel .ll-h2 { padding: 3px 0; font: 500 40px/normal "Clash Display", Inter, sans-serif; letter-spacing: .6px; color: #1a1a17; }
-.ll-counsel-row { width: fit-content; max-width: calc(100% - 32px); margin: 91px auto 0; display: flex; align-items: center; justify-content: center; gap: 75px; }
+.ll-counsel-row { width: 1150px; max-width: calc(100% - 32px); margin: 91px auto 0; display: flex; align-items: center; gap: 137px; }
 .ll-counsel-copy { width: 452px; flex: none; }
 .ll-counsel-copy h3 { font: 500 32px/40px Inter, sans-serif; letter-spacing: -0.15px; color: #1a1a17; }
 .ll-counsel-copy p { margin-top: 22px; font: 400 18px/27.2px Inter, sans-serif; color: #5f5f58; white-space: nowrap; }
 .ll-counsel-copy .ll-counsel-meta { margin-top: 6px; font: 400 14px/normal Inter, sans-serif; color: #8a8a82; }
 .ll-counsel-btn { margin-top: 22px; height: auto; gap: 10px; padding: 16px 26px; border-radius: 14px; background: #1a1a17; font: 500 15px/normal Inter, sans-serif; }
 .ll-counsel-btn img { width: 18px; height: 18px; }
-.ll-counsel-people { display: flex; gap: 25px; margin: 0; padding: 0; list-style: none; }
-/* Person cards, positions from Figma 476:893 (card 291.6 x 312.2). */
-.ll-person { position: relative; flex: none; width: 291.6px; height: 312.2px; }
-.ll-person-card { position: absolute; left: -0.4px; top: -0.4px; width: 292.4px; height: 313px; }
-.ll-person-mask { position: absolute; width: 270px; height: 230px; border-radius: 16px; overflow: hidden; }
-.is-prashant .ll-person-mask { left: 10.92px; top: 16.8px; }
-.is-ramesh .ll-person-mask { left: 10.8px; top: 10.8px; }
-.ll-person-bg { position: absolute; inset: 0; width: 270px; height: 230px; }
-.ll-person-ring { position: absolute; left: 40px; top: 26px; width: 190px; height: 190px; }
-.ll-person-ring2 { position: absolute; left: 65px; top: 50px; width: 140px; height: 140px; opacity: .55; }
-.ll-person-photo { position: absolute; overflow: hidden; }
+.ll-counsel-people { display: flex; flex-direction: column; gap: 19.82px; width: 391px; flex: none; margin: 0; padding: 0; list-style: none; }
+/* Person cards (Figma 556:613): the 150px photo overlaps a 382x182.5 card. */
+.ll-person { position: relative; width: 391px; height: 204px; }
+.ll-person::before { content: ""; position: absolute; left: 8.57px; top: 21px; width: 382.43px; height: 182.5px; border-radius: 7.9px; background: #fbfbfb; box-shadow: 0 9.68px 29.05px rgba(46, 33, 61, .08); }
+.ll-person-photo { position: absolute; left: 0; top: 0; width: 150px; height: 204px; overflow: hidden; border-radius: 11.8px 11.8px 0 11.8px; background: #e9eef8; }
 .ll-person-photo img { position: absolute; max-width: none; }
-.is-prashant .ll-person-photo { left: 7.38px; top: 15.2px; width: 248px; height: 214px; }
-.is-prashant .ll-person-photo img { inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.is-ramesh .ll-person-photo { left: 22.5px; top: 30.2px; width: 247px; height: 200px; border-radius: 16px; }
-.is-ramesh .ll-person-photo img { left: 0; top: -8.7%; width: 101.82%; height: 130.23%; }
-.ll-person h4 { position: absolute; left: 18.8px; top: 256.8px; margin: 0; font: 600 18px/normal Inter, sans-serif; color: #000; white-space: nowrap; }
-.ll-person p { position: absolute; left: 18.8px; top: 280.6px; margin: 0; font: 400 14px/normal Inter, sans-serif; color: #6b6b64; white-space: nowrap; }
+.is-ramesh .ll-person-photo img { left: -5.94%; top: -.23%; width: 111.3%; height: 102.04%; }
+.is-prashant .ll-person-photo img { left: -18.41%; top: 0; width: 134.87%; height: 100%; }
+.ll-person-body { position: absolute; left: 173px; top: 62px; width: 192px; }
+.ll-person h4 { margin: 0; font: 500 20px/normal Inter, sans-serif; letter-spacing: -.8px; color: #000; white-space: nowrap; }
+.ll-person-role { margin: 0; font: 400 11px/normal Inter, sans-serif; color: #6b6b64; white-space: nowrap; }
+.ll-person-note { margin: 6px 0 0; font: 400 9px/15.49px Inter, sans-serif; color: #000; }
 
 @media (min-width: 1100px) {
   .ll-hero-copy { padding-top: 133px; }
@@ -552,20 +546,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
   .ll-br-d { display: none; }
   .ll-counsel-row { flex-direction: column; align-items: stretch; margin-top: 40px; }
   .ll-counsel-copy { width: auto; }
-  .ll-counsel-people { justify-content: center; flex-wrap: wrap; }
+  .ll-counsel-people { align-self: center; }
 }
 @media (max-width: 640px) {
-  .ll-counsel { margin-top: 40px; padding: 28px 0 40px; }
-  .ll-counsel .ll-h2 { font-size: 20px; line-height: 32px; }
-  .ll-counsel-row { width: calc(100% - 48px); margin-top: 16px; gap: 20px; }
-  .ll-counsel-copy h3 { font-size: 20px; line-height: 27px; letter-spacing: -.3px; }
-  .ll-counsel-copy p { margin-top: 10px; font-size: 11px; line-height: 18px; }
-  .ll-counsel-copy .ll-counsel-meta { font-size: 9px; line-height: 13px; }
-  .ll-counsel-btn { height: 34px; margin-top: 14px; padding: 0 16px; border-radius: 9px; font-size: 10px; }
-  .ll-counsel-btn img { width: 12px; height: 12px; }
-  .ll-counsel-people { gap: 12px; flex-wrap: nowrap; }
-  .ll-counsel-people { justify-content: space-between; }
-  .ll-person { zoom: .52; }
+  /* The phone frame (340:9841) has no counselor section. */
+  .ll-counsel { display: none; }
   .ll-courses .ll-center { margin-top: 16px; }
   .ll-enroll { width: auto; height: 32px; padding: 0 14px; border-radius: 6px; font-size: 10px; }
   .ll-enroll svg { width: 10px; height: 10px; }
@@ -577,4 +562,42 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 @media (max-width: 640px) {
   .ll-hero-copy .ll-hero-long { display: none; }
   .ll-hero-copy .ll-hero-short { display: block; }
+}
+
+/* Desktop / phone copy swaps. */
+.ll-only-sm { display: none; }
+
+/* ── Figma 340:9841 (phone landing, 2026-12 revision) ──
+   Upper-case Clash headings (the desktop block above sets Title Case), the
+   "We're building program by program" list with its tag under the subtitle
+   and no Enroll button, a centred FAQ title, shorter comparison labels. No
+   counselor section on phones (see .ll-counsel above). */
+@media (max-width: 640px) {
+  .ll-only-lg { display: none; }
+  .ll-only-sm { display: inline; }
+  .ll-h2, .ll-faq h2, .ll-cta h2 { text-transform: uppercase; }
+  .ll-who .ll-split-copy p { text-align: justify; }
+
+  .ll-courses .ll-h2 { max-width: none; }
+  .ll-courses .ll-center { display: none; }
+  .ll-course-grid { margin-top: 23px; }
+  .ll-course { position: relative; gap: 13px; padding: 13px; border-width: .4px; }
+  .ll-course svg { width: 27px; height: 22px; }
+  .ll-course-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+  .ll-course h4 { padding-top: 4px; font-size: 10px; line-height: 10px; letter-spacing: -.09px; }
+  .ll-course p { margin: 3px 0 0; font-size: 8px; line-height: 8.4px; }
+  .ll-tag { margin-top: 4px; padding: 1.66px 4.98px; border-radius: 4.98px; background: #e5e5e5; color: #000; font: 500 6.15px/normal Inter, sans-serif; }
+  .ll-course-arrow { top: auto; bottom: 8px; right: 12.5px; transform: none; font-size: 16.8px; line-height: 26px; }
+  .ll-solution { padding-bottom: 42px; }
+  .ll-solution .ll-split-copy p { margin-top: 12px; }
+  .ll-courses { margin-top: 0; padding: 30px 0 20px; }
+  .ll-compare { margin-top: 0; padding-top: 27px; }
+  .ll-table-scroll { width: calc(100% + 22px); margin-inline: -11px; }
+
+  .ll-faq-in { align-items: center; }
+  .ll-faq h2 { align-self: center; text-align: center; }
+  .ll-faq-list { width: 327px; max-width: 100%; }
+  .ll-faq summary { min-height: 51px; padding: 16.9px 0; font: 600 12.35px/17.28px Inter, sans-serif; letter-spacing: -.05px; color: #141415; }
+  .ll-faq details { border-bottom-width: .65px; }
+  .ll-faq details p { margin-top: -6px; padding: 0 20px 16px 2px; font: 500 10.24px/16.11px Inter, sans-serif; letter-spacing: -.05px; color: #383901; }
 }

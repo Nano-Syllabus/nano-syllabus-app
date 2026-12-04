@@ -74,19 +74,27 @@ const courses = [
   { name: 'BCT', bg: '#f6ebd7' },
 ];
 
-const rows: [string, string, string][] = [
-  ['Clear explanation', 'Yes', 'Rarely'],
-  ['You take part while learning', 'No', 'No'],
-  ['Instant feedback on your answers', 'No', 'No'],
-  ['Focused on your exam', 'Sometimes', 'Yes'],
-  ["Shows what you still don't know", 'No', 'No'],
+/* [desktop label, phone label (Figma 340:10026), recorded lectures, Q&A collections] */
+const rows: [string, string, string, string][] = [
+  ['Clear explanation', 'Clear explanation', 'Yes', 'Rarely'],
+  ['You take part while learning', 'Interactive learning', 'No', 'No'],
+  ['Instant feedback on your answers', 'Instant feedback', 'No', 'No'],
+  ['Focused on your exam', 'Exam-focused', 'Sometimes', 'Yes'],
+  ["Shows what you still don't know", 'Identify knowledge gaps', 'No', 'No'],
 ];
 
-/* "Book a free counselor" cards (Figma 476:893). Assets in public/landing/counselor/. */
+/* "Book a free counselor" cards (Figma 556:613): photo left, card right with
+   name, role and a short note. Assets in public/landing/counselor/. */
 const C = '/landing/counselor';
 const counselors = [
-  { id: 'prashant', name: 'Prashant Soni', role: 'Founder, CEO', photo: `${C}/prashant-soni.webp`, w: 496, h: 404 },
-  { id: 'ramesh', name: 'Ramesh Shrestha', role: 'Designation', photo: `${C}/ramesh-shrestha.webp`, w: 504, h: 522 },
+  {
+    id: 'ramesh', name: 'Ramesh Shrestha', role: 'Designation', photo: `${C}/ramesh-card.webp`, w: 336, h: 420,
+    note: 'Many students know the topics but lose marks in how they write the answers. I help you practise the right questions and fix the small mistakes.',
+  },
+  {
+    id: 'prashant', name: 'Prashant Soni', role: 'Founder, CEO', photo: `${C}/prashant-card.webp`, w: 406, h: 406,
+    note: 'I have seen many students struggle with back exams. Most of the time it is not a lack of effort, it is not knowing where to start. We sit down together and build a clear plan.',
+  },
 ];
 
 const faqs = [
@@ -258,7 +266,7 @@ export function LiveLanding() {
             <h2 className="ll-h2">The Solution</h2>
             <div className="ll-split ll-solution-row">
               <div className="ll-split-copy">
-                <h3>Your goals.<br />One study space.</h3>
+                <h3>Your goals.<br className="ll-br-d" /> One study space.</h3>
                 <p>You watch, you nod, you feel ready. Then the exam asks something slightly different, and the feeling disappears. Passive study leaves gaps you only find on exam day. We fix that.</p>
               </div>
               <div className="ll-panel ll-panel-blue" aria-hidden="true" />
@@ -268,7 +276,7 @@ export function LiveLanding() {
 
         <section className="ll-courses" id="courses">
           <div className="ll-wrap">
-            <h2 className="ll-h2">Choose your program</h2>
+            <h2 className="ll-h2"><span className="ll-only-lg">Choose your program</span><span className="ll-only-sm">We&apos;re building<br />program by program</span></h2>
             <p className="ll-sub">More courses on the way.</p>
             <div className="ll-course-grid">
               {courses.map((c) => (
@@ -304,9 +312,9 @@ export function LiveLanding() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map(([label, a, b]) => (
+                  {rows.map(([label, short, a, b]) => (
                     <tr key={label}>
-                      <th scope="row">{label}</th>
+                      <th scope="row"><span className="ll-only-lg">{label}</span><span className="ll-only-sm">{short}</span></th>
                       <td>{a}</td>
                       <td>{b}</td>
                       <td className="is-ns">Yes</td>
@@ -349,17 +357,14 @@ export function LiveLanding() {
             <ul className="ll-counsel-people">
               {counselors.map((c) => (
                 <li key={c.id} className={`ll-person is-${c.id}`}>
-                  <img className="ll-person-card" src={`${C}/card.svg`} alt="" />
-                  <div className="ll-person-mask">
-                    <img className="ll-person-bg" src={`${C}/bg-${c.id}.svg`} alt="" />
-                    <img className="ll-person-ring" src={`${C}/ring-${c.id}.svg`} alt="" />
-                    <img className="ll-person-ring2" src={`${C}/ring-inner.svg`} alt="" />
-                    <span className="ll-person-photo">
-                      <img src={c.photo} width={c.w} height={c.h} alt={c.name} loading="lazy" />
-                    </span>
+                  <span className="ll-person-photo">
+                    <img src={c.photo} width={c.w} height={c.h} alt={c.name} loading="lazy" />
+                  </span>
+                  <div className="ll-person-body">
+                    <h4>{c.name}</h4>
+                    <p className="ll-person-role">{c.role}</p>
+                    <p className="ll-person-note">{c.note}</p>
                   </div>
-                  <h4>{c.name}</h4>
-                  <p>{c.role}</p>
                 </li>
               ))}
             </ul>
@@ -374,7 +379,7 @@ export function LiveLanding() {
                 Start now <span aria-hidden="true">↗</span>
               </a>
             </div>
-            <img className="ll-cta-img" src="/landing/cta-student-v2.webp" width="489" height="367" alt="" loading="lazy" />
+            <img className="ll-cta-img" src="/landing/cta/student.webp" width="489" height="367" alt="" loading="lazy" />
           </div>
         </section>
       </main>
