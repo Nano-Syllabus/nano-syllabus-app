@@ -1,12 +1,9 @@
 // /courses, "Explore Courses": public program discovery with search, filters,
-// sorting, and a detail page before sign-in. Catalogue courses without program
-// lists (the free tasters) sit under "Free to try".
+// sorting, and a detail page before sign-in.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { filterOptions, linkedCourses, matchesUniversity, subjectCourse, usePrograms, type Program } from '../data/curriculum';
-import { useQuery } from '../lib/api';
+import { filterOptions, matchesUniversity, usePrograms, type Program } from '../data/curriculum';
 import { SITE, useSeo } from '../lib/seo';
-import type { CourseCard } from '../lib/types';
 
 const ChipIcon = () => (
   <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden>
@@ -35,17 +32,6 @@ const CodeIcon = () => (
       <rect x="11" y="12" width="42" height="29" rx="4" />
       <path d="M5 49h54l-4 5H9zM27 21l-5 5.5 5 5.5M37 21l5 5.5-5 5.5" />
     </g>
-  </svg>
-);
-const BookIcon = () => (
-  <svg width="56" height="56" viewBox="0 0 64 64" fill="none" aria-hidden>
-    <defs>
-      <linearGradient id="ex-book" x1="8" y1="10" x2="56" y2="54">
-        <stop stopColor="#ffb648" />
-        <stop offset="1" stopColor="#ff6a3d" />
-      </linearGradient>
-    </defs>
-    <path d="M8 14s6-4 13-4 11 4 11 4 4-4 11-4 13 4 13 4v38s-6-3-13-3-11 3-11 3-4-3-11-3-13 3-13 3zM32 14v38" stroke="url(#ex-book)" strokeWidth="3.2" strokeLinejoin="round" />
   </svg>
 );
 
@@ -177,7 +163,6 @@ const placeOf = (p: Program) => p.place || (p.university === 'IOE' ? 'IOE, Tribh
 export default function Explore() {
   useSeo({ title: `Explore courses · ${SITE}`, description: 'Pick your program and study it semester by semester with short interactive video lessons.', path: '/courses' });
   const PROGRAMS = usePrograms();
-  const { data } = useQuery<{ courses: CourseCard[] }>('courses', '/api/courses');
   const [q, setQ] = useState('');
   // Every programme shows until a filter is applied (2026-11-18: more than IOE Bachelor now).
   const [uni, setUni] = useState<string | null>('IOE');
@@ -226,14 +211,6 @@ export default function Explore() {
   useEffect(() => {
     setPage(1);
   }, [q, applied, sort]);
-
-  // Catalogue courses no program lists, e.g. the free taster.
-  const extra = useMemo(() => {
-    const all = new Map((data?.courses ?? []).map((c) => [c.slug, c]));
-    const linked = new Set([...PROGRAMS.flatMap(linkedCourses), ...PROGRAMS.flatMap((p) => p.semesters.flatMap((sem) => sem.subjects.map((x) => subjectCourse(x, all)?.slug ?? '')))]);
-    const term = q.trim().toLowerCase();
-    return (data?.courses ?? []).filter((c) => !linked.has(c.slug) && (!term || `${c.title} ${c.tagline}`.toLowerCase().includes(term)));
-  }, [data, q, PROGRAMS]);
 
   const reset = () => {
     setUni(null);
@@ -420,24 +397,6 @@ export default function Explore() {
               </nav>
             ) : null}
 
-            {extra.length ? (
-              <>
-                <h2 className="mt-14 text-lg font-medium text-[#0f1713] dark:text-white">Free to try</h2>
-                <div className="mt-5 grid gap-5 xl:grid-cols-2">
-                  {extra.map((c) => (
-                    <Card
-                      key={c.slug}
-                      title={c.title}
-                      subtitle={c.tagline}
-                      place={c.level || SITE}
-                      chips={[c.pricePaisa ? 'Paid' : 'Free', `${c.lessonCount} ${c.lessonCount === 1 ? 'lesson' : 'lessons'}`]}
-                      icon={<BookIcon />}
-                      to={`/courses/${c.slug}`}
-                    />
-                  ))}
-                </div>
-              </>
-            ) : null}
           </section>
         </div>
       </div>

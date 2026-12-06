@@ -7,6 +7,7 @@
  * nanosyllabus.com keeps the waitlist page (MainLandingView).
  */
 import type React from 'react';
+import { WHATSAPP_URL } from '../lib/contact';
 
 const DEMO_LESSON = '/courses/dc-motor-taster';
 // Get Started / Enroll / Start now: browse the programs first (public).
@@ -63,9 +64,9 @@ const icons = {
 
 const audiences = [
   { icon: icons.target, title: 'Students aiming for higher marks', text: 'See which topics cost you marks and spend your time there.' },
-  { icon: icons.bulb, title: 'Students of difficult science subjects', text: 'Hard concepts explained step by step, then practised straight away.' },
+  { icon: icons.bulb, title: 'Students of difficult science subjects', small: true, text: 'Hard concepts explained step by step, then practised straight away.' },
   { icon: icons.compass, title: 'Students preparing independently', text: 'No tutor? A clear path through your syllabus replaces guesswork.' },
-  { icon: icons.refresh, title: 'Students who struggle with revision', text: 'Short lessons and visible progress make revision manageable' },
+  { icon: icons.refresh, title: 'Students who struggle with revision', small: true, text: 'Short lessons and visible progress make revision manageable' },
 ];
 
 const courses = [
@@ -83,16 +84,18 @@ const rows: [string, string, string, string][] = [
   ["Shows what you still don't know", 'Identify knowledge gaps', 'No', 'No'],
 ];
 
-/* "Book a free counselor" cards (Figma 556:613): photo left, card right with
-   name, role and a short note. Assets in public/landing/counselor/. */
+/* "Book a free counselor" cards (Figma 556:613, button per card from
+   541:3078): photo left, card right with name, role, a short note and a
+   button: "Book a call" (Calendly) or "Whatsapp" (wa.me chat).
+   Assets in public/landing/counselor/. */
 const C = '/landing/counselor';
 const counselors = [
   {
-    id: 'ramesh', name: 'Ramesh Shrestha', role: 'Designation', photo: `${C}/ramesh-card.webp`, w: 336, h: 420,
+    id: 'ramesh', name: 'Ramesh Shrestha', role: 'Designation', photo: `${C}/ramesh-card.webp`, w: 336, h: 420, action: 'call',
     note: 'Many students know the topics but lose marks in how they write the answers. I help you practise the right questions and fix the small mistakes.',
   },
   {
-    id: 'prashant', name: 'Prashant Soni', role: 'Founder, CEO', photo: `${C}/prashant-card.webp`, w: 406, h: 406,
+    id: 'prashant', name: 'Prashant Soni', role: 'Founder, CEO', photo: `${C}/prashant-card.webp`, w: 406, h: 406, action: 'whatsapp',
     note: 'I have seen many students struggle with back exams. Most of the time it is not a lack of effort, it is not knowing where to start. We sit down together and build a clear plan.',
   },
 ];
@@ -237,7 +240,7 @@ export function LiveLanding() {
               </div>
               <div className="ll-aud">
                 {audiences.map((a) => (
-                  <article key={a.title} className="ll-aud-card">
+                  <article key={a.title} className={'ll-aud-card' + (a.small ? ' is-small' : '')}>
                     <span className="ll-aud-icon">{a.icon}</span>
                     <h4>{a.title}</h4>
                     <p>{a.text}</p>
@@ -350,9 +353,6 @@ export function LiveLanding() {
               <h3>Not sure where to start?<br />Talk to us first.</h3>
               <p>Book a free 15-minute call. Tell us your course and<br className="ll-br-d" /> exam date, and we&apos;ll help you plan what to study first.</p>
               <p className="ll-counsel-meta">15 minutes · Phone or WhatsApp · Free</p>
-              <a href={BOOK_CALL_URL} target="_blank" rel="noopener" className="ll-cta-btn ll-counsel-btn">
-                Book a free session <img src={`${C}/arrow.svg`} width="18" height="18" alt="" />
-              </a>
             </div>
             <ul className="ll-counsel-people">
               {counselors.map((c) => (
@@ -365,6 +365,15 @@ export function LiveLanding() {
                     <p className="ll-person-role">{c.role}</p>
                     <p className="ll-person-note">{c.note}</p>
                   </div>
+                  {c.action === 'call' ? (
+                    <a href={BOOK_CALL_URL} target="_blank" rel="noopener" className="ll-person-btn is-call">
+                      Book a call <img src={`${C}/call-arrow.svg`} width="10" height="10" alt="" />
+                    </a>
+                  ) : (
+                    <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="ll-person-btn is-whatsapp">
+                      <img src={`${C}/whatsapp.svg`} width="13" height="13" alt="" /> Whatsapp
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>
@@ -379,7 +388,7 @@ export function LiveLanding() {
                 Start now <span aria-hidden="true">↗</span>
               </a>
             </div>
-            <img className="ll-cta-img" src="/landing/cta/student.webp" width="489" height="367" alt="" loading="lazy" />
+            <img className="ll-cta-img" src="/landing/cta/books.webp" width="413" height="303" alt="" loading="lazy" />
           </div>
         </section>
       </main>
@@ -390,8 +399,10 @@ export function LiveLanding() {
         </a>
         <p>Small challenges. Shared ambition.</p>
         <div className="ll-social" aria-label="Social media">
-          {/* WhatsApp and TikTok have no account links yet: shown, not linked. */}
-          <span><img src="/app/course-detail-social-whatsapp.svg" width="22" height="22" alt="" /></span>
+          {/* TikTok has no account link yet: shown, not linked. */}
+          <a href={WHATSAPP_URL} aria-label="WhatsApp" rel="noopener" target="_blank">
+            <img src="/app/course-detail-social-whatsapp.svg" width="22" height="22" alt="" />
+          </a>
           <a href="https://www.facebook.com/nanosyllabus" aria-label="Facebook" rel="noopener" target="_blank">
             <img src="/app/course-detail-social-facebook.svg" width="24" height="24" alt="" />
           </a>

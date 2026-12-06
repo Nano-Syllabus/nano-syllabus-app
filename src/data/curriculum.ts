@@ -9,8 +9,18 @@
 
 import { useQuery } from '../lib/api';
 
-/** icon: set in the studio (a stock name like "ic-code", or an SVG data URL); none = guessed from the title. */
-export type CurriculumSubject = { code: string; title: string; course?: string; icon?: string };
+/** icon: set in the studio (a stock name like "ic-code", or an SVG data URL); none = guessed from the title.
+ *  lectures / minutes (of video) / exercises: optional counts for the program page's "Course content"
+ *  table; lectures falls back to the linked course's lesson count, the others show "—" until set. */
+export type CurriculumSubject = {
+  code: string;
+  title: string;
+  course?: string;
+  icon?: string;
+  lectures?: number;
+  minutes?: number;
+  exercises?: number;
+};
 export type Semester = { no: number; part: string; subjects: CurriculumSubject[] };
 export type Program = {
   slug: string;

@@ -1,27 +1,28 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
-import { PROGRAMS, type Program } from '../data/curriculum';
+import { PROGRAMS, type CurriculumSubject, type Program } from '../data/curriculum';
 import { api, useQuery } from '../lib/api';
+import { PHONE, PHONE_INTL, WHATSAPP_URL } from '../lib/contact';
 import { useAuth } from '../lib/auth';
 import { plural } from '../lib/format';
 import { SITE, useSeo } from '../lib/seo';
-import type { User } from '../lib/types';
+import type { CourseCard, User } from '../lib/types';
 
-const HERO_FEATURES = [
-  { icon: '/app/course-detail-hero-syllabus.svg', lines: ['Full Syllabus', 'Covered'], desktop: 'w-[206.805px]', mobile: 'max-sm:w-[114.234px]' },
-  { icon: '/app/course-detail-hero-derivation.svg', lines: ['Derivations', 'Explained'], desktop: 'w-[199.419px]', mobile: 'max-sm:w-[110.155px]' },
-  { icon: '/app/course-detail-hero-language.svg', lines: ['Nepali', 'Translation'], desktop: 'w-[206.805px]', mobile: 'max-sm:w-[114.234px]' },
-  { icon: '/app/course-detail-hero-video.svg', lines: ['Videos for Every Topic'], desktop: 'w-[324px]', mobile: 'max-sm:w-[178.97px]' },
-  { icon: '/app/course-detail-hero-questions.svg', lines: ['Old Questions Solved'], desktop: 'w-[296.359px]', mobile: 'max-sm:w-[164.163px]' },
+/** Figma 737:1120 (program page). Price per subject, shown on the hero card and in the overview. */
+const PRICE_PER_SUBJECT = 800;
+const P = '/app/program';
+
+const FEATURES = [
+  { icon: `${P}/feat-syllabus.svg`, w: 37, h: 39, lines: ['Full Syllabus', 'Covered'] },
+  { icon: `${P}/feat-derivation.svg`, w: 33, h: 39, lines: ['Derivations', 'Explained'] },
+  { icon: `${P}/feat-language.svg`, w: 42, h: 39, lines: ['Nepali', 'Translation'] },
+  { icon: `${P}/feat-video.svg`, w: 41, h: 39, lines: ['Videos for', 'Every Topic'] },
+  { icon: `${P}/feat-questions.svg`, w: 39, h: 39, lines: ['Old Questions', 'Solved'] },
 ];
 
-const WHY = [
-  ['Trusted Platform', 'Learn with confidence'],
-  ['Clear Explanation', 'Study at your own pace'],
-  ['Instant Feedback', 'Get the right direction'],
-  ['Exam Focused', 'Get the perfect score'],
-];
+/** Tile / book tints, in the frame's order (blue, green, orange, red, purple). */
+const TINTS = ['blue', 'green', 'orange', 'red', 'purple'] as const;
 
 const LEARNING_FEATURES = [
   {
@@ -48,14 +49,32 @@ const LEARNING_FEATURES = [
 
 const displayName = (program: Program) => (program.slug === 'csit' ? 'Bsc.CSIT' : program.short);
 
-function HeroFeature({ icon, lines, desktop, mobile }: (typeof HERO_FEATURES)[number]) {
+/** Per-subject numbers for "Course content". Unknown = undefined, shown as "—". */
+type Stats = { lectures?: number; minutes?: number; exercises?: number };
+
+const add = (a: number | undefined, b: number | undefined) => (a === undefined ? b : b === undefined ? a : a + b);
+const sum = (list: Stats[]): Stats =>
+  list.reduce<Stats>((t, s) => ({ lectures: add(t.lectures, s.lectures), minutes: add(t.minutes, s.minutes), exercises: add(t.exercises, s.exercises) }), {});
+
+const num = (n: number | undefined) => (n === undefined ? '—' : n.toLocaleString('en-IN'));
+const hm = (min: number | undefined) => (min === undefined ? '—' : `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m`);
+const hours = (min: number | undefined) => (min === undefined ? '—' : `${Math.round(min / 60)}h`);
+
+function summary(s: Stats) {
+  return [
+    s.lectures !== undefined && plural(s.lectures, 'lecture'),
+    s.minutes !== undefined && hm(s.minutes),
+    s.exercises !== undefined && plural(s.exercises, 'exercise'),
+  ].filter(Boolean).join(' · ');
+}
+
+/** An icon on its tinted rounded square (the frame's stat tiles and subject books). */
+function Tinted({ bg, icon, w, h, iw, ih }: { bg: string; icon: string; w: number; h: number; iw: number; ih: number }) {
   return (
-    <div className={'flex h-[68.319px] shrink-0 items-center gap-[20px] overflow-hidden rounded-[20px] border border-[#639cf0] bg-white/[0.02] px-[20px] text-white max-sm:h-[37.738px] max-sm:gap-[11px] max-sm:rounded-[11px] max-sm:px-[11px] ' + desktop + ' ' + mobile}>
-      <img src={icon} width={37} height={39} alt="" aria-hidden className="shrink-0 max-sm:h-[21px] max-sm:w-[20px]" />
-      <span className="min-w-0 text-[18px] leading-[28px] max-sm:text-[10.2px] max-sm:leading-[11.2px]">
-        {lines.map((line) => <span key={line} className="block whitespace-nowrap">{line}</span>)}
-      </span>
-    </div>
+    <span className="relative flex shrink-0 items-center justify-center" style={{ width: w, height: h }}>
+      <img src={bg} width={w} height={h} alt="" aria-hidden className="absolute inset-0 h-full w-full" />
+      <img src={icon} width={iw} height={ih} alt="" aria-hidden className="relative" />
+    </span>
   );
 }
 
@@ -64,7 +83,8 @@ export default function ProgramDetail() {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
   const { data, error, loading } = useQuery<{ programs: Program[] }>('programs', '/api/programs');
-  const [openModule, setOpenModule] = useState<string | null>(null);
+  const { data: catalogue } = useQuery<{ courses: CourseCard[] }>('courses', '/api/courses');
+  const [open, setOpen] = useState<number[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const programs = data?.programs?.filter((program) => program?.slug && Array.isArray(program.semesters));
@@ -87,13 +107,32 @@ export default function ProgramDetail() {
     return <NotFound />;
   }
 
-  const modules = program.semesters.flatMap((semester) =>
-    semester.subjects.map((subject) => ({
-      id: `${semester.no}:${subject.code}`,
-      title: subject.title,
-      description: `${semester.part} · ${subject.code}`,
-    })),
-  );
+  const lessons = new Map(catalogue?.courses?.map((c) => [c.slug, c.lessonCount]) ?? []);
+  const statsOf = (s: CurriculumSubject): Stats => ({
+    lectures: s.lectures ?? (s.course ? lessons.get(s.course) : undefined),
+    minutes: s.minutes,
+    exercises: s.exercises,
+  });
+  const semesters = program.semesters.map((semester) => {
+    const rows = semester.subjects.map((subject) => ({ subject, stats: statsOf(subject) }));
+    return { semester, rows, stats: sum(rows.map((r) => r.stats)) };
+  });
+  const total = sum(semesters.map((s) => s.stats));
+  const subjectCount = semesters.reduce((n, s) => n + s.rows.length, 0);
+  const firstSubject = program.semesters[0]?.subjects[0];
+
+  // Semester 1 starts open, as in the frame.
+  const openList = open ?? (semesters[0] ? [semesters[0].semester.no] : []);
+  const allOpen = semesters.length > 0 && semesters.every((s) => openList.includes(s.semester.no));
+  const toggle = (no: number) => setOpen(openList.includes(no) ? openList.filter((n) => n !== no) : [...openList, no]);
+
+  const tiles = [
+    { icon: 'semesters', iw: 17, ih: 16, value: num(semesters.length), label: 'Semesters' },
+    { icon: 'subjects', iw: 17, ih: 15, value: num(subjectCount), label: 'Subjects' },
+    { icon: 'lectures', iw: 18, ih: 13, value: num(total.lectures), label: 'Lectures' },
+    { icon: 'hours', iw: 18, ih: 17, value: hours(total.minutes), label: 'Video hours' },
+    { icon: 'exercises', iw: 15, ih: 16, value: num(total.exercises), label: 'Exercises' },
+  ] as const;
 
   async function continueToProgram() {
     if (!user) {
@@ -117,7 +156,7 @@ export default function ProgramDetail() {
     }
   }
 
-  function claimOffer() {
+  function start() {
     if (!user) {
       navigate(signupPath);
       return;
@@ -130,122 +169,177 @@ export default function ProgramDetail() {
     : `/signup?next=${encodeURIComponent('/courses/dc-motor-taster')}`;
 
   return (
-    <main className="min-h-[100dvh] bg-[#fefefe] font-sans text-[#0b1230] max-sm:bg-[#f1f1f1]">
+    <main className="min-h-[100dvh] bg-[#fefefe] font-sans text-[#0b1230]">
       <header className="h-[83px] border-b border-[#dedede] bg-[#f1f1f1] max-sm:h-[49px]">
         <div className="mx-auto flex h-full w-[min(1170px,calc(100%-32px))] items-center justify-between max-sm:w-[calc(100%-24px)]">
           <Link to={user ? '/app/topics' : '/'} aria-label={`${SITE} home`} className="flex items-center">
             <img src="/brand-logo.svg" width={184} height={47} alt="" className="h-auto w-[260px] max-sm:w-[150px]" />
           </Link>
           <Link
-            to={previewHref}
-            className="flex h-[55px] w-[210px] cursor-pointer items-center justify-center gap-[14px] rounded-[10px] bg-[#141415] px-[14px] text-base font-semibold text-white transition hover:bg-black max-sm:h-[30px] max-sm:w-auto max-sm:gap-[7px] max-sm:rounded-[5px] max-sm:px-[10px] max-sm:text-[9px]"
+            to={user ? learningPath : loginPath}
+            className="flex h-[55px] w-[210px] cursor-pointer items-center justify-center gap-[14px] rounded-[10px] bg-[#141415] pr-[14px] text-base font-semibold text-white transition hover:bg-black max-sm:h-[32px] max-sm:w-auto max-sm:gap-[7px] max-sm:rounded-[6px] max-sm:px-[12px] max-sm:text-[12px]"
           >
-            Watch Demo
+            Continue learning
             <img src="/app/course-detail-header-arrow.svg" width={11} height={11} alt="" aria-hidden className="shrink-0" />
           </Link>
         </div>
       </header>
 
-      <section className="relative h-[800px] overflow-hidden bg-[#166cdb] text-white max-sm:h-[477px]">
-        <div aria-hidden className="absolute right-[-90px] top-[71px] h-[673px] w-[673px] rounded-full bg-[#187dff] blur-[43px] max-sm:left-1/2 max-sm:right-auto max-sm:top-[104px] max-sm:h-[304px] max-sm:w-[289px] max-sm:-translate-x-1/2 max-sm:blur-[24px]" />
-        <div className="relative mx-auto h-full w-[min(1128px,calc(100%-32px))] max-sm:w-full">
-          <div className="relative z-10 pt-[161px] max-sm:pt-[25px]">
-            <h1 className="font-clash text-[68.573px] font-semibold leading-[66.361px] tracking-[-0.01em] max-sm:text-center max-sm:text-[38px] max-sm:leading-[39.5px]">
+      {/* Hero: the blue band is 447px; the card hangs below it. */}
+      <section className="relative">
+        <div aria-hidden className="absolute inset-x-0 top-0 h-[447px] bg-[#166cdb] max-lg:h-[420px] max-sm:h-[330px]" />
+        <div className="relative mx-auto flex w-[min(1128px,calc(100%-32px))] min-[1400px]:w-[min(1251px,calc(100%-32px))] items-start justify-between gap-8 pt-[52px] max-lg:flex-col max-lg:items-center max-sm:gap-6 max-sm:pt-[32px]">
+          <div className="w-[646px] max-w-full pt-[31px] text-white max-lg:pt-0 max-lg:text-center max-sm:w-full">
+            <h1 className="m-0 font-clash text-[68.573px] font-semibold leading-[66.361px] max-sm:text-[38px] max-sm:leading-[40px]">
               NanoSyllabus
               <br />
               <span className="text-[#d5ff32]">{title}</span> Course
             </h1>
-            <p className="mb-0 mt-[52px] max-w-[487px] text-[24px] leading-[32px] tracking-[-0.24px] text-[#e3e3e3] max-sm:absolute max-sm:left-1/2 max-sm:top-[144px] max-sm:mt-0 max-sm:w-[289px] max-sm:-translate-x-1/2 max-sm:-translate-y-1/2 max-sm:text-center max-sm:text-[12px] max-sm:leading-[17.3px]">
+            <p className="mb-0 mt-[53px] max-w-[487px] text-[24px] leading-[32px] tracking-[-0.24px] text-[#e3e3e3] max-lg:mx-auto max-sm:mt-[16px] max-sm:text-[15px] max-sm:leading-[22px]">
               It's for students aiming for higher marks, studying difficult science subjects, struggling with revision or preparing independently.
             </p>
-            <div className="mt-[53px] flex flex-col gap-[10px] max-sm:absolute max-sm:left-1/2 max-sm:top-[363px] max-sm:mt-0 max-sm:w-[347px] max-sm:-translate-x-1/2 max-sm:gap-[4px]">
-              <div className="flex gap-[7px] max-sm:gap-[4px]">
-                {HERO_FEATURES.slice(0, 3).map((feature) => <HeroFeature key={feature.lines.join(' ')} {...feature} />)}
-              </div>
-              <div className="flex gap-[7px] max-sm:gap-[4px]">
-                {HERO_FEATURES.slice(3).map((feature) => <HeroFeature key={feature.lines.join(' ')} {...feature} />)}
-              </div>
+          </div>
+
+          <div className="w-[520px] min-[1400px]:w-[600px] max-w-full shrink-0 overflow-hidden rounded-[28px] bg-white shadow-[2px_3px_2px_rgba(0,0,0,0.25)] max-sm:rounded-[20px]">
+            <div className="relative h-[330px] bg-[linear-gradient(160deg,#2b7ad6_0%,#0a56be_100%)] px-[40px] pt-[54px] text-white max-sm:h-[230px] max-sm:px-[24px] max-sm:pt-[28px]">
+              <p className="m-0 text-[29.5px] font-bold leading-none max-sm:text-[22px]">1.1</p>
+              <div className="mt-[22px] h-[1.8px] bg-white/40 max-sm:mt-[16px]" />
+              <p className="m-0 mt-[24px] truncate text-[21.5px] leading-tight max-sm:mt-[14px] max-sm:text-[16px]">{firstSubject?.title ?? program.name}</p>
+              <Link
+                to={previewHref}
+                aria-label="Preview this chapter"
+                className="absolute left-1/2 top-[173px] flex h-[55px] w-[55px] -translate-x-1/2 items-center justify-center transition hover:scale-105 max-sm:top-[118px] max-sm:h-[46px] max-sm:w-[46px]"
+              >
+                <img src={`${P}/play-circle.svg`} width={55} height={55} alt="" aria-hidden className="absolute inset-0 h-full w-full" />
+                <img src={`${P}/play-arrow.svg`} width={17} height={20} alt="" aria-hidden className="relative ml-[4px] h-[20px] w-[17px] max-sm:h-[16px] max-sm:w-[14px]" />
+              </Link>
+              <p className="absolute inset-x-0 bottom-[8px] m-0 text-center text-[18.8px] font-medium text-[#ddd9d9] max-sm:text-[14px]">Preview this chapter</p>
+            </div>
+            <p className="m-0 px-[32px] pb-[20px] pt-[18px] text-[19px] min-[1400px]:text-[22px] font-semibold leading-tight text-black max-sm:px-[20px] max-sm:text-[15px]">
+              Semester-wise · Topic-wise · Nepali &amp; English
+            </p>
+            <div className="flex items-center bg-[#f5f9ff] py-[24px] pl-[42px] pr-[80px] max-sm:py-[16px] max-sm:pl-[20px] max-sm:pr-[20px]">
+              <span aria-hidden className="h-[13.4px] w-[13.4px] shrink-0 rounded-full bg-[#1a6bf2]" />
+              <span className="ml-[22px] min-w-0 flex-1 max-sm:ml-[14px]">
+                <span className="block text-[20px] font-semibold leading-tight text-black max-sm:text-[15px]">Per subject</span>
+                <span className="block text-[16.8px] leading-tight text-[#6b7690] max-sm:text-[13px]">Pick any one subject</span>
+              </span>
+              <span className="text-[21.5px] font-medium text-black max-sm:text-[16px]">NPR {PRICE_PER_SUBJECT.toLocaleString('en-IN')}</span>
+            </div>
+            <div className="px-[32px] pb-[29px] pt-[22px] max-sm:px-[20px] max-sm:pb-[20px] max-sm:pt-[16px]">
+              <button
+                type="button"
+                onClick={start}
+                disabled={busy}
+                className="flex h-[71px] w-full cursor-pointer items-center justify-center rounded-full bg-[#1a6bf2] text-[20.8px] font-semibold text-white transition hover:bg-[#0f5ce0] disabled:opacity-60 max-sm:h-[52px] max-sm:text-[16px]"
+              >
+                {busy ? 'Opening…' : user ? 'Start learning' : 'Sign up to start'}
+              </button>
+              {actionError ? <p role="alert" className="mb-0 mt-2 text-center text-sm text-[#c53030]">{actionError}</p> : null}
             </div>
           </div>
-          <img
-            src="/app/course-detail-hero-figma.png"
-            width={536}
-            height={394}
-            alt=""
-            aria-hidden
-            className="absolute right-[-83px] top-[210px] z-0 h-[394px] w-[536px] object-contain max-[1400px]:right-[-60px] max-sm:left-1/2 max-sm:right-auto max-sm:top-[169px] max-sm:h-[173px] max-sm:w-[236px] max-sm:-translate-x-1/2"
-          />
         </div>
       </section>
 
-      <section className="mx-auto mt-[22px] w-[min(1128px,100%-32px)] pt-[46px] max-sm:mt-[27px] max-sm:w-[calc(100%-48px)] max-sm:pt-0">
-        <h2 className="font-clash text-[53.052px] font-medium leading-[62.336px] max-sm:text-center max-sm:text-[20px] max-sm:leading-[37.29px]">Why Choose NanoSyllabus?</h2>
-        <ul className="mb-0 mt-[54px] grid grid-cols-4 max-sm:mt-[19px] max-sm:grid-cols-2 max-sm:gap-y-[27px]">
-          {WHY.map(([heading, detail], index) => (
-            <li
-              key={heading}
-              className={'min-w-0 ' + (index ? 'border-l-2 border-[#d9deee] pl-[55px] max-sm:border-0 max-sm:pl-0 ' : '') + (index % 2 ? 'max-sm:border-l max-sm:pl-[16px] ' : '')}
-            >
-              <p className="mb-0 text-[20px] font-medium leading-[28px] tracking-[-0.2px] max-sm:text-[12.7px] max-sm:leading-[15.9px] max-sm:tracking-[-0.32px]">{heading}</p>
-              <p className="mb-0 mt-[10px] text-[18px] leading-[28px] text-[#5a6485] max-sm:mt-[6px] max-sm:text-[11.1px] max-sm:leading-[15.9px]">{detail}</p>
+      <section className="mx-auto mt-[13px] w-[min(1128px,calc(100%-32px))] max-lg:mt-[48px]">
+        <h2 className="m-0 font-clash text-[53.052px] font-medium leading-[62.336px] text-[#0b1230] max-sm:text-center max-sm:text-[26px] max-sm:leading-[34px]">Why Choose NanoSyllabus?</h2>
+        <ul className="m-0 mt-[56px] flex list-none flex-wrap gap-[27px] p-0 max-xl:justify-center max-sm:mt-[20px] max-sm:gap-[10px]">
+          {FEATURES.map((f) => (
+            <li key={f.lines[0]} className="flex h-[68px] items-center gap-[20px] rounded-[20px] px-[20px] max-sm:h-[52px] max-sm:w-[calc(50%-5px)] max-sm:gap-[10px] max-sm:px-[8px]">
+              <img src={f.icon} width={f.w} height={f.h} alt="" aria-hidden className="shrink-0 max-sm:h-[28px] max-sm:w-auto" />
+              <span className="text-[18px] leading-[24px] text-black max-sm:text-[13px] max-sm:leading-[17px]">
+                {f.lines.map((line) => <span key={line} className="block whitespace-nowrap">{line}</span>)}
+              </span>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="mx-auto mt-[65px] grid w-[min(1128px,calc(100%-32px))] grid-cols-[670px_minmax(0,1fr)] items-center gap-[47px] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,0.7fr)] max-lg:gap-6 max-sm:mt-[17px] max-sm:w-[calc(100%-24px)] max-sm:grid-cols-1 max-sm:gap-3">
-        <div className="h-[259px] overflow-hidden rounded-[18px] border border-[#e1e8f0] bg-white shadow-[0_8px_12px_-8px_rgba(16,24,40,0.08)] max-sm:h-[134px]">
-          <div className="flex items-center justify-between border-b border-[#e1e8f0] bg-[#eef2ff] px-[26px] py-[15px] max-sm:px-[13px] max-sm:py-[8px]">
-            <span className="text-[14.5px] font-semibold leading-[22px] text-[#1c2a3a] max-sm:text-[8.4px] max-sm:leading-[10.7px]">Modules</span>
-            <span className="text-[14.5px] leading-[22px] text-[#61758a] max-sm:text-[8.4px] max-sm:leading-[10.7px]">{plural(modules.length, 'session')}</span>
-          </div>
-          <ol className="max-h-[203px] overflow-y-auto [scrollbar-color:#cacaca_#eeeeee] [scrollbar-width:thin] max-sm:max-h-[102px]">
-            {modules.length ? modules.map((module, index) => {
-              const open = openModule === module.id;
-              return (
-                <li key={module.id} className="border-b border-[#f8fafc] last:border-0">
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() => setOpenModule(open ? null : module.id)}
-                    className="flex w-full items-center gap-[16px] px-[26px] py-[18px] text-left max-sm:gap-[8px] max-sm:px-[13px] max-sm:py-[9px]"
-                  >
-                    <span className={'flex h-[31px] w-[31px] shrink-0 items-center justify-center rounded-full text-[14.5px] font-semibold max-sm:h-[16px] max-sm:w-[16px] max-sm:text-[7.3px] ' + (index === 0 ? 'bg-[#3b69fc] text-white' : 'bg-[#eef2ff] text-[#3b69fc]')}>{index + 1}</span>
-                    <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold leading-[22px] text-[#0d1829] max-sm:text-[7.3px] max-sm:leading-[10.9px]">{module.title}</span>
-                    <img src="/app/course-detail-module-chevron.svg" width={14} height={14} alt="" aria-hidden className={'shrink-0 transition ' + (open ? 'rotate-180' : '') + ' max-sm:h-[8px] max-sm:w-[8px]'} />
-                  </button>
-                  {open ? <p className="mb-0 px-[73px] pb-3 text-[13px] text-[#61758a] max-sm:px-[38px] max-sm:pb-2 max-sm:text-[7px]">{module.description}</p> : null}
-                </li>
-              );
-            }) : (
-              <li className="px-[26px] py-[18px] text-sm text-[#61758a] max-sm:px-[13px] max-sm:py-[9px] max-sm:text-[8px]">Modules are being prepared.</li>
-            )}
-          </ol>
+      <section className="mx-auto mt-[66px] w-[min(1124px,calc(100%-32px))] max-sm:mt-[40px]">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="m-0 font-clash text-[35px] font-medium leading-tight text-black max-sm:text-[22px]">Course content</h2>
+          {semesters.length ? (
+            <button
+              type="button"
+              onClick={() => setOpen(allOpen ? [] : semesters.map((s) => s.semester.no))}
+              className="cursor-pointer whitespace-nowrap text-[16px] font-semibold text-[#1a6bf2] hover:underline max-sm:text-[13px]"
+            >
+              {allOpen ? 'Collapse all semesters' : 'Expand all semesters'}
+            </button>
+          ) : null}
         </div>
 
-        <div className="relative flex h-[259px] flex-col rounded-[18px] border border-[#e1e8f0] bg-white p-[24px] shadow-[0_8px_12px_-8px_rgba(16,24,40,0.08)] max-sm:mx-[5px] max-sm:h-[97px] max-sm:rounded-[7.2px] max-sm:border-[0.45px] max-sm:px-[10.5px] max-sm:pb-[10.85px] max-sm:pt-[17.5px] max-sm:shadow-[0_0.45px_0.9px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center gap-[7px] pr-[130px] text-[16.3px] leading-[24.4px] text-[#61758a] max-sm:gap-[2.7px] max-sm:pr-[70px] max-sm:text-[8px] max-sm:leading-[14px]">
-            <img src="/app/course-detail-launch-check.svg" width={24} height={24} alt="" aria-hidden className="shrink-0 max-sm:mt-[3px] max-sm:h-[15.3px] max-sm:w-[15.3px]" />
-            Limited launch offer.
+        <ul className="m-0 mt-[39px] grid list-none grid-cols-5 gap-[21px] p-0 max-lg:grid-cols-3 max-sm:mt-[20px] max-sm:grid-cols-2 max-sm:gap-[10px]">
+          {tiles.map((t) => (
+            <li key={t.label} className="flex h-[70px] items-center gap-[13px] rounded-[16px] border border-[#e8ecf4] bg-white px-[14px] max-sm:h-[60px] max-sm:gap-[10px] max-sm:px-[10px]">
+              <Tinted bg={`${P}/stat-${t.icon}-bg.svg`} icon={`${P}/stat-${t.icon}.svg`} w={45} h={40} iw={t.iw} ih={t.ih} />
+              <span className="min-w-0">
+                <span className="block text-[18px] font-semibold leading-[22px] text-black">{t.value}</span>
+                <span className="block text-[12.5px] leading-[16px] text-[#6b7690]">{t.label}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-[22px] overflow-hidden border border-[#e8ecf4] bg-white max-sm:rounded-[12px]">
+          <div className="flex h-[55px] items-center justify-between bg-[#eef2fb] px-[27px] max-sm:h-[46px] max-sm:px-[16px]">
+            <span className="text-[16px] font-semibold text-black">Semesters</span>
+            <span className="text-[13.5px] text-[#6b7690]">{plural(semesters.length, 'semester')}</span>
           </div>
-          <div className="mt-[19px] flex items-center gap-[10px] border-t border-[#f0f5f9] pt-[19px] text-[16.3px] leading-[24.4px] text-[#304254] max-sm:mt-[5px] max-sm:gap-[2.7px] max-sm:border-t-[0.45px] max-sm:pt-[7.2px] max-sm:text-[8px] max-sm:leading-[16px]">
-            <img src="/app/course-detail-discount.svg" width={29} height={29} alt="" aria-hidden className="shrink-0 max-sm:h-[16.1px] max-sm:w-[16.1px]" />
-            Enroll now and secure your launch discount.
-          </div>
-          {actionError ? <p role="alert" className="mb-0 mt-2 text-sm text-[#c53030] max-sm:text-[8px]">{actionError}</p> : null}
-          <button
-            type="button"
-            onClick={claimOffer}
-            disabled={busy}
-            className="mt-auto flex h-[58px] w-full cursor-pointer items-center justify-center gap-[14px] rounded-[14px] bg-[#3b69fc] text-[16.3px] font-bold text-white shadow-[0_6px_12px_rgba(59,105,252,0.2)] transition hover:bg-[#2f5bf0] disabled:opacity-60 max-sm:mx-auto max-sm:h-[21.6px] max-sm:w-[142px] max-sm:gap-[5px] max-sm:rounded-[5.4px] max-sm:text-[8px] max-sm:shadow-[0_2.57px_2.89px_rgba(59,105,252,0.2)]"
-          >
-            {busy ? 'Opening…' : 'Claim 40% off'}
-            <img src="/app/course-detail-cta-arrow.svg" width={11} height={11} alt="" aria-hidden className="shrink-0 max-sm:h-[6px] max-sm:w-[6px]" />
-          </button>
-          <div className="absolute right-[20px] top-[20px] flex h-[30px] items-center gap-[6px] rounded-full border border-[#a9bbef] bg-[#ecf1ff] px-[8px] text-[13px] font-semibold text-black max-sm:right-[13px] max-sm:top-[14.5px] max-sm:h-[14.5px] max-sm:gap-[2.8px] max-sm:border-[0.4px] max-sm:px-[4px] max-sm:text-[6.4px]">
-            <img src="/app/course-detail-timer.svg" width={20} height={20} alt="" aria-hidden className="shrink-0 max-sm:h-[9.7px] max-sm:w-[9.7px]" />
-            48:26:32 <span className="font-normal text-[#2a50ca]">left</span>
-          </div>
+          {semesters.length ? semesters.map(({ semester, rows, stats }, index) => {
+            const isOpen = openList.includes(semester.no);
+            const line = summary(stats);
+            return (
+              <div key={semester.no} className="border-t border-[#edf0f6]">
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => toggle(semester.no)}
+                  className={'flex h-[71px] w-full cursor-pointer items-center gap-[18px] px-[31px] text-left transition hover:bg-[#f5f8ff] max-sm:h-auto max-sm:min-h-[62px] max-sm:gap-[12px] max-sm:px-[16px] max-sm:py-[10px] ' + (isOpen ? 'bg-[#f5f8ff]' : '')}
+                >
+                  <span className={'flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-[15px] font-semibold ' + (isOpen ? 'bg-[#1a6bf2] text-white' : 'bg-[#e8eeff] text-[#1a6bf2]')}>{index + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[16px] font-semibold leading-[20px] text-black">Semester {semester.no}</span>
+                    <span className="block text-[13px] leading-[18px] text-[#6b7690]">
+                      {plural(rows.length, 'subject')}
+                      {line ? <span className="sm:hidden"> · {line}</span> : null}
+                    </span>
+                  </span>
+                  {line ? <span className="whitespace-nowrap text-[14px] text-[#6b7690] max-sm:hidden">{line}</span> : null}
+                  <img src={`${P}/chevron-${isOpen ? 'up' : 'down'}.svg`} width={12} height={6} alt="" aria-hidden className="ml-[6px] shrink-0" />
+                </button>
+                {isOpen ? (
+                  <table className="w-full border-collapse text-left">
+                    <thead>
+                      <tr className="h-[38px] bg-[#fafbff] text-[12.5px] text-[#8a94ad] max-sm:text-[11px]">
+                        <th scope="col" className="pl-[84px] font-normal max-sm:pl-[16px]">Subject</th>
+                        <th scope="col" className="w-[90px] text-center font-normal max-sm:w-[56px]">Lectures</th>
+                        <th scope="col" className="w-[110px] text-center font-normal max-sm:w-[62px]">Video hours</th>
+                        <th scope="col" className="w-[127px] pr-[27px] text-right font-normal max-sm:w-[64px] max-sm:pr-[16px]">Exercises</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map(({ subject, stats: s }, i) => (
+                        <tr key={subject.code} className="h-[63px] border-t border-[#f0f2f7] text-[14.5px] text-black max-sm:h-[56px] max-sm:text-[13px]">
+                          <th scope="row" className="pl-[84px] font-normal max-sm:pl-[16px]">
+                            <span className="flex items-center gap-[17px] max-sm:gap-[10px]">
+                              <Tinted bg={`${P}/book-${TINTS[i % TINTS.length]}-bg.svg`} icon={`${P}/book-${TINTS[i % TINTS.length]}.svg`} w={42} h={38} iw={16} ih={14} />
+                              <span className="min-w-0 text-[16px] max-sm:text-[13px]">{subject.title}</span>
+                            </span>
+                          </th>
+                          <td className="text-center">{num(s.lectures)}</td>
+                          <td className="text-center">{hm(s.minutes)}</td>
+                          <td className="pr-[27px] text-right max-sm:pr-[16px]">{num(s.exercises)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : null}
+              </div>
+            );
+          }) : (
+            <p className="m-0 border-t border-[#edf0f6] px-[27px] py-[22px] text-[14px] text-[#6b7690]">Subjects are being prepared.</p>
+          )}
         </div>
       </section>
 
@@ -260,7 +354,7 @@ export default function ProgramDetail() {
             <div className="mt-[18px] h-px w-[333px] bg-[#eef0fa] max-sm:mt-[11.5px] max-sm:h-[0.55px] max-sm:w-[207px]" />
             <dl className="mt-[20px] grid grid-cols-[176px_minmax(0,1fr)] gap-y-[22px] text-[15.8px] font-medium leading-[23.8px] max-sm:mt-[12.6px] max-sm:grid-cols-[120px_minmax(0,1fr)] max-sm:gap-y-[13.7px] max-sm:text-[9.871px] max-sm:leading-[13.16px] max-sm:tracking-[-0.22px]">
               <dt className="text-[#5a6485]">Course Fee</dt>
-              <dd>NPR 1,000/subject</dd>
+              <dd>NPR {PRICE_PER_SUBJECT.toLocaleString('en-IN')}/subject</dd>
               <dt className="text-[#5a6485]">Course Validity</dt>
               <dd>6 month</dd>
               <dt className="text-[#5a6485]">Who Should Join?</dt>
@@ -283,7 +377,7 @@ export default function ProgramDetail() {
         <div>
           <h2 className="text-[14px] font-bold leading-5 tracking-[0.04em] text-[#3049ed] max-sm:text-center max-sm:text-[14px] max-sm:leading-[16.8px] max-sm:tracking-[1.07px]">CONTACTS</h2>
           <ul className="mt-[23px] space-y-[24px] text-[18px] leading-7 text-[#1c1e1a] max-sm:mt-[18.36px] max-sm:space-y-[18.36px] max-sm:text-[12px] max-sm:leading-[21.4px]">
-            <li className="flex items-center gap-[15px] max-sm:items-start max-sm:gap-[12.2px]"><img src="/app/course-detail-phone.svg" width={19} height={19} alt="" aria-hidden className="shrink-0 max-sm:mt-[3px] max-sm:h-[15.3px] max-sm:w-[15.3px]" />980XXXXXXX</li>
+            <li className="flex items-center gap-[15px] max-sm:items-start max-sm:gap-[12.2px]"><img src="/app/course-detail-phone.svg" width={19} height={19} alt="" aria-hidden className="shrink-0 max-sm:mt-[3px] max-sm:h-[15.3px] max-sm:w-[15.3px]" /><a href={`tel:+977${PHONE}`} aria-label={`Call ${PHONE_INTL}`}>{PHONE}</a></li>
             <li className="flex items-center gap-[15px] max-sm:items-start max-sm:gap-[12.2px]"><img src="/app/course-detail-mail.svg" width={19} height={19} alt="" aria-hidden className="shrink-0 max-sm:mt-[3px] max-sm:h-[15.3px] max-sm:w-[15.3px]" /><a href="mailto:nanosyllabus@gmail.com">nanosyllabus@gmail.com</a></li>
             <li className="flex items-center gap-[15px] max-sm:items-start max-sm:gap-[12.2px]"><img src="/app/course-detail-map-pin.svg" width={19} height={19} alt="" aria-hidden className="shrink-0 max-sm:mt-[3px] max-sm:h-[15.3px] max-sm:w-[15.3px]" />Kathmandu, Nepal</li>
           </ul>
@@ -304,11 +398,11 @@ export default function ProgramDetail() {
         </Link>
         <p className="mb-0 text-[12px] text-[#5b5e55] max-sm:hidden">Small challenges. Shared ambition.</p>
         <div className="flex items-center gap-[15px] max-sm:gap-[9.9px]" aria-label="Social media">
-          <span className="flex h-[22px] w-[22px] items-center justify-center max-sm:h-[13.6px] max-sm:w-[13.6px]">
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener" aria-label="WhatsApp" className="flex h-[22px] w-[22px] items-center justify-center max-sm:h-[13.6px] max-sm:w-[13.6px]">
             <span className="h-[20px] w-[20px] [mask-image:url('/app/course-detail-social-whatsapp-mask.svg')] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain] max-sm:h-[13.6px] max-sm:w-[13.6px]">
               <img src="/app/course-detail-social-whatsapp.svg" alt="" aria-hidden className="h-full w-full" />
             </span>
-          </span>
+          </a>
           <img src="/app/course-detail-social-facebook.svg" width={24} height={24} alt="" aria-hidden className="max-sm:h-[14.85px] max-sm:w-[14.85px]" />
           <img src="/app/course-detail-social-instagram.svg" width={20} height={20} alt="" aria-hidden className="max-sm:h-[12.4px] max-sm:w-[12.4px]" />
           <img src="/app/course-detail-social-tiktok.svg" width={22} height={22} alt="" aria-hidden className="max-sm:h-[13.6px] max-sm:w-[13.6px]" />
