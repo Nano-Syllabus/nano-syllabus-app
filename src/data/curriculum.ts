@@ -152,23 +152,16 @@ export const PROGRAMS: Program[] = [
   },
 ];
 
-export const UNIVERSITIES = ['IOE', 'KU', 'TU', 'Pokhara University', 'Other Universities'];
-export const LEVELS: { id: Program['level']; label: string }[] = [
-  { id: 'Bachelor', label: 'Bachelor (BE/BSc)' },
-  { id: 'Master', label: 'Master (MSc)' },
-  { id: 'Diploma', label: 'Diploma' },
-  { id: 'License', label: 'License exam' },
-];
-/** The filter lists: the fixed ones plus whatever the programmes name (a new university or level shows up by itself). */
+/**
+ * The filter lists come from the programmes themselves, which mirror the studio's universities and levels
+ * (2026-12-06, user: "university and level things all should be according to the studio itself"). No fixed list:
+ * a university or level the studio adds shows up by itself, and one it removes goes away.
+ */
 export function filterOptions(programs: Program[]) {
-  const named = UNIVERSITIES.filter((u) => u !== 'Other Universities');
-  const extraUnis = [...new Set(programs.map((p) => p.university).filter((u) => u && !UNIVERSITIES.includes(u)))];
-  const levels = [...LEVELS, ...[...new Set(programs.map((p) => p.level).filter((l) => l && !LEVELS.some((x) => x.id === l)))].map((l) => ({ id: l, label: l }))];
-  return { universities: [...named, ...extraUnis, 'Other Universities'], levels };
+  const universities = [...new Set(programs.map((p) => p.university).filter(Boolean))];
+  const levels = [...new Set(programs.map((p) => p.level).filter(Boolean))].map((l) => ({ id: l, label: l }));
+  return { universities, levels };
 }
-/** "Other Universities" matches every programme whose university isn't one of the named ones. */
-export const matchesUniversity = (p: Program, uni: string, universities: string[]) =>
-  uni === 'Other Universities' ? !universities.includes(p.university) || p.university === uni : p.university === uni;
 
 /** Every course a program links to (so the page knows which ones to load). */
 const norm = (t: string) => t.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();

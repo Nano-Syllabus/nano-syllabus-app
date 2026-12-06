@@ -24,7 +24,8 @@ export type CourseCard = {
 };
 
 /** One syllabus topic of a unit; soon = no lesson yet. */
-export type Topic = { id: string; title: string; soon?: boolean };
+/** lesson / preview: the topic's lesson and whether it is a demo lesson (open to anyone signed in), from /api/courses/:slug. */
+export type Topic = { id: string; title: string; soon?: boolean; lesson?: number; preview?: boolean };
 
 export type SubjectSummary = { slug: string; title: string; description: string; lessonCount: number; done: number; topics?: Topic[] };
 

@@ -2,7 +2,7 @@
 // sorting, and a detail page before sign-in.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { filterOptions, matchesUniversity, usePrograms, type Program } from '../data/curriculum';
+import { filterOptions, usePrograms, type Program } from '../data/curriculum';
 import { SITE, useSeo } from '../lib/seo';
 
 const ChipIcon = () => (
@@ -165,11 +165,10 @@ export default function Explore() {
   const PROGRAMS = usePrograms();
   const [q, setQ] = useState('');
   // Every programme shows until a filter is applied (2026-11-18: more than IOE Bachelor now).
-  const [uni, setUni] = useState<string | null>('IOE');
-  const [level, setLevel] = useState<string | null>('Bachelor');
+  const [uni, setUni] = useState<string | null>(null);
+  const [level, setLevel] = useState<string | null>(null);
   const [applied, setApplied] = useState<{ uni: string | null; level: string | null }>({ uni: null, level: null });
-  const { universities: UNIVERSITIES, levels } = useMemo(() => filterOptions(PROGRAMS), [PROGRAMS]);
-  const LEVELS = levels.filter((item) => item.id !== 'License');
+  const { universities: UNIVERSITIES, levels: LEVELS } = useMemo(() => filterOptions(PROGRAMS), [PROGRAMS]);
   const [sort, setSort] = useState<'popular' | 'name'>('popular');
   const [page, setPage] = useState(1);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -190,12 +189,12 @@ export default function Explore() {
     const term = q.trim().toLowerCase();
     const list = PROGRAMS.filter(
       (p) =>
-        (!applied.uni || matchesUniversity(p, applied.uni, UNIVERSITIES.filter((u) => u !== 'Other Universities'))) &&
+        (!applied.uni || p.university === applied.uni) &&
         (!applied.level || p.level === applied.level) &&
         (!term || `${p.short} ${p.name} ${p.university}`.toLowerCase().includes(term)),
     );
     return list.sort((a, b) => (sort === 'name' ? a.short.localeCompare(b.short) : Number(!!a.soon) - Number(!!b.soon)));
-  }, [q, applied, sort, PROGRAMS, UNIVERSITIES]);
+  }, [q, applied, sort, PROGRAMS]);
   const pageSize = 6;
   const pageCount = Math.max(1, Math.ceil(programs.length / pageSize));
   const pageItems: Array<number | 'ellipsis'> =
