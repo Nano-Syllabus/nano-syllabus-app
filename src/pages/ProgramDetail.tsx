@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
 import { PROGRAMS, type CurriculumSubject, type Program } from '../data/curriculum';
@@ -8,6 +8,7 @@ import { useAuth } from '../lib/auth';
 import { plural } from '../lib/format';
 import { SITE, useSeo } from '../lib/seo';
 import type { CourseCard, CourseDetail, User } from '../lib/types';
+import { subjectIcon } from './Topics';
 
 /** Figma 737:1120 (program page). Price per subject, shown on the hero card and in the overview. */
 const PRICE_PER_SUBJECT = 800;
@@ -22,7 +23,6 @@ const FEATURES = [
 ];
 
 /** Tile / book tints, in the frame's order (blue, green, orange, red, purple). */
-const TINTS = ['blue', 'green', 'orange', 'red', 'purple'] as const;
 
 const LEARNING_FEATURES = [
   {
@@ -90,10 +90,10 @@ export default function ProgramDetail() {
   const programs = data?.programs?.filter((program) => program?.slug && Array.isArray(program.semesters));
   const program = (programs?.length ? programs : PROGRAMS).find((item) => item.slug === slug);
   const title = program ? displayName(program) : '';
+  const [heroPick] = useState(() => Math.random());
   // Demo lessons (2026-12-06): the studio picks them per subject; each linked course says which topics are previews.
   const courseSlugs = [...new Set((program?.semesters ?? []).flatMap((x) => x.subjects.flatMap((y) => (y.course ? [y.course] : []))))];
   const details = useQueries<CourseDetail>(courseSlugs.map((c) => [`course:${c}`, `/api/courses/${encodeURIComponent(c)}`]));
-  const [openDemo, setOpenDemo] = useState<string | null>(null);
   const pagePath = `/programs/${slug}`;
   const learningPath = `/app/topics/${slug}`;
   const loginPath = `/login?next=${encodeURIComponent(learningPath)}`;
@@ -170,12 +170,12 @@ export default function ProgramDetail() {
 
   const detailOf = new Map(courseSlugs.map((c, i) => [c, details[i]]));
   const watchHref = (lesson: number) => (user ? `/app/watch/${lesson}` : `/signup?next=${encodeURIComponent(`/app/watch/${lesson}`)}`);
-  /** A subject's demo lessons, under their units (units without one are left out). */
-  const demosOf = (s: CurriculumSubject) =>
-    (s.course ? detailOf.get(s.course)?.subjects ?? [] : [])
-      .map((u) => ({ unit: u.title, topics: (u.topics ?? []).filter((t) => t.preview && t.lesson) }))
-      .filter((u) => u.topics.length);
-  const firstDemo = program.semesters.flatMap((x) => x.subjects).map((s) => ({ s, d: demosOf(s)[0]?.topics[0] })).find((x) => x.d);
+  /** A subject's demo lesson (the studio keeps one per subject). */
+  const demoOf = (s: CurriculumSubject) =>
+    (s.course ? detailOf.get(s.course)?.subjects ?? [] : []).flatMap((u) => u.topics ?? []).find((t) => t.preview && t.lesson);
+  // The hero plays one of the subjects' demo lessons, picked at random once per visit (2026-12-06, user).
+  const allDemos = program.semesters.flatMap((x) => x.subjects).map((s) => ({ s, d: demoOf(s) })).filter((x) => x.d);
+  const firstDemo = allDemos.length ? allDemos[Math.floor(heroPick * allDemos.length)] : undefined;
   const previewHref = firstDemo?.d?.lesson
     ? watchHref(firstDemo.d.lesson)
     : user
@@ -334,67 +334,31 @@ export default function ProgramDetail() {
                     </thead>
                     <tbody>
                       {rows.map(({ subject, stats: s }, i) => {
-                        const demos = demosOf(subject);
-                        const count = demos.reduce((n, u) => n + u.topics.length, 0);
-                        const id = `${semester.no}:${subject.code}:${subject.title}`;
-                        const shown = openDemo === id;
+                        const demo = demoOf(subject);
                         return (
-                          <Fragment key={id}>
-                            <tr className="h-[63px] border-t border-[#f0f2f7] text-[14.5px] text-black max-sm:h-[56px] max-sm:text-[13px]">
-                              <th scope="row" className="pl-[84px] font-normal max-sm:pl-[16px]">
-                                <span className="flex items-center gap-[17px] max-sm:gap-[10px]">
-                                  <Tinted bg={`${P}/book-${TINTS[i % TINTS.length]}-bg.svg`} icon={`${P}/book-${TINTS[i % TINTS.length]}.svg`} w={42} h={38} iw={16} ih={14} />
-                                  <span className="min-w-0">
-                                    <span className="block text-[16px] max-sm:text-[13px]">{subject.title}</span>
-                                    {count ? (
-                                      <button
-                                        type="button"
-                                        aria-expanded={shown}
-                                        onClick={() => setOpenDemo(shown ? null : id)}
-                                        className="mt-[2px] inline-flex cursor-pointer items-center gap-[6px] whitespace-nowrap rounded-full bg-[#eaf1ff] px-[10px] py-[2px] text-[12.5px] font-medium text-[#1a6bf2] transition hover:bg-[#dce8ff] max-sm:text-[11.5px]"
-                                      >
-                                        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M2 1.2v7.6L8.6 5z" fill="currentColor" /></svg>
-                                        {plural(count, 'free demo')}
-                                        <img src={`${P}/chevron-${shown ? 'up' : 'down'}.svg`} width={9} height={5} alt="" aria-hidden />
-                                      </button>
-                                    ) : null}
-                                  </span>
+                          <tr key={`${subject.code}:${subject.title}`} className="h-[63px] border-t border-[#f0f2f7] text-[14.5px] text-black max-sm:h-[56px] max-sm:text-[13px]">
+                            <th scope="row" className="pl-[84px] font-normal max-sm:pl-[16px]">
+                              <span className="flex items-center gap-[17px] max-sm:gap-[10px]">
+                                <img src={subjectIcon(subject.title, i, subject.icon)} width={42} height={42} alt="" aria-hidden className="h-[42px] w-[42px] shrink-0 rounded-[10px] object-contain max-sm:h-[34px] max-sm:w-[34px]" />
+                                <span className="flex min-w-0 flex-1 items-center gap-[12px] max-sm:flex-col max-sm:items-start max-sm:gap-[4px]">
+                                <span className="min-w-0 flex-1 text-[16px] max-sm:text-[13px]">{subject.title}</span>
+                                {demo ? (
+                                  <Link
+                                    to={watchHref(demo.lesson!)}
+                                    title={`Free preview: ${demo.id} ${demo.title}`}
+                                    className="mr-[12px] inline-flex shrink-0 items-center gap-[6px] whitespace-nowrap rounded-full border border-[#1a6bf2] px-[12px] py-[5px] text-[13px] font-semibold text-[#1a6bf2] transition hover:bg-[#1a6bf2] hover:text-white max-sm:mr-0 max-sm:px-[9px] max-sm:py-[3px] max-sm:text-[11.5px]"
+                                  >
+                                    <svg width="10" height="11" viewBox="0 0 10 10" aria-hidden><path d="M2 1.2v7.6L8.6 5z" fill="currentColor" /></svg>
+                                    Preview
+                                  </Link>
+                                ) : null}
                                 </span>
-                              </th>
-                              <td className="text-center">{num(s.lectures)}</td>
-                              <td className="text-center">{hm(s.minutes)}</td>
-                              <td className="pr-[27px] text-right max-sm:pr-[16px]">{num(s.exercises)}</td>
-                            </tr>
-                            {shown ? (
-                              <tr className="border-t border-[#f0f2f7] bg-[#fafcff]">
-                                <td colSpan={4} className="py-[10px] pl-[84px] pr-[27px] max-sm:pl-[16px] max-sm:pr-[16px]">
-                                  {demos.map((u, k) => (
-                                    <details key={u.unit} open={k === 0} className="group border-b border-[#eef1f7] last:border-0">
-                                      <summary className="flex cursor-pointer list-none items-center gap-[10px] py-[10px] text-[14px] font-semibold text-[#0b1230] max-sm:text-[13px] [&::-webkit-details-marker]:hidden">
-                                        <img src={`${P}/chevron-down.svg`} width={10} height={5} alt="" aria-hidden className="shrink-0 transition group-open:rotate-180" />
-                                        <span className="min-w-0 flex-1">{u.unit}</span>
-                                        <span className="shrink-0 text-[12.5px] font-normal text-[#6b7690]">{plural(u.topics.length, 'demo')}</span>
-                                      </summary>
-                                      <ul className="m-0 list-none pb-[8px] pl-[20px] max-sm:pl-[12px]">
-                                        {u.topics.map((t) => (
-                                          <li key={t.id}>
-                                            <Link to={watchHref(t.lesson!)} className="flex items-center gap-[12px] rounded-[10px] px-[10px] py-[8px] text-[14px] text-[#0b1230] transition hover:bg-[#eef3ff] max-sm:text-[13px]">
-                                              <span className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-full bg-[#1a6bf2] text-white">
-                                                <svg width="10" height="11" viewBox="0 0 10 10" aria-hidden><path d="M2.5 1.2v7.6L8.6 5z" fill="currentColor" /></svg>
-                                              </span>
-                                              <span className="shrink-0 font-mono text-[12.5px] text-[#6b7690]">{t.id}</span>
-                                              <span className="min-w-0 flex-1">{t.title}</span>
-                                              <span className="shrink-0 text-[12.5px] font-medium text-[#1a6bf2] max-sm:hidden">Watch free</span>
-                                            </Link>
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    </details>
-                                  ))}
-                                </td>
-                              </tr>
-                            ) : null}
-                          </Fragment>
+                              </span>
+                            </th>
+                            <td className="text-center">{num(s.lectures)}</td>
+                            <td className="text-center">{hm(s.minutes)}</td>
+                            <td className="pr-[27px] text-right max-sm:pr-[16px]">{num(s.exercises)}</td>
+                          </tr>
                         );
                       })}
                     </tbody>
