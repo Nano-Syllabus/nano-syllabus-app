@@ -4,6 +4,7 @@ import { ErrorBox, NotFound } from '../components/bits';
 import { prefetchLesson } from '../content/host';
 import { LessonBody } from '../content/LessonBody';
 import { api, invalidate, prefetch, setCached, useQuery } from '../lib/api';
+import { useAuth } from '../lib/auth';
 import { duration } from '../lib/format';
 import { SITE, useSeo } from '../lib/seo';
 import type { Lesson, SubjectDetail } from '../lib/types';
@@ -52,6 +53,11 @@ export default function Watch() {
   const { id = '' } = useParams();
   const routeLocation = useLocation();
   const navigate = useNavigate();
+  // Signed out: only demo (preview) lessons play; everything else asks to sign up, and no progress is saved.
+  const { user } = useAuth();
+  const guest = !user;
+  const signup = (to: string) => `/signup?next=${encodeURIComponent(to)}`;
+  const watchTo = (lid: number, open = true) => (!guest ? `/app/watch/${lid}` : open ? `/preview/${lid}` : signup(`/app/watch/${lid}`));
   const hint = isLessonLoadingHint(routeLocation.state) ? routeLocation.state : null;
   const [videoReadyId, setVideoReadyId] = useState<number | null>(null);
   const [videoErrorId, setVideoErrorId] = useState<number | null>(null);
@@ -73,7 +79,7 @@ export default function Watch() {
   const lastSaved = useRef(0);
   const save = useCallback(
     (position: number, completed: boolean) => {
-      if (!l || l.locked) return;
+      if (!l || l.locked || guest) return;
       const pos = Math.floor(position);
       if (!completed && Math.abs(pos - lastSaved.current) < 10) return; // at most every 10s of watching
       lastSaved.current = pos;
@@ -90,7 +96,7 @@ export default function Watch() {
         })
         .catch(() => {});
     },
-    [l, key, subjectKey],
+    [l, key, subjectKey, guest],
   );
 
   if (error?.status === 404) return <NotFound />;
@@ -99,7 +105,7 @@ export default function Watch() {
 
   const lessons = subject?.lessons ?? [];
   const index = lessons.findIndex((x) => x.id === l.id);
-  const back = `/app/courses/${l.course.slug}`;
+  const back = guest ? `/courses/${l.course.slug}` : `/app/courses/${l.course.slug}`;
   const kindLabel = (k: string) => (k === 'interactive' ? 'Interactive' : k === 'article' ? 'Reading' : 'Video');
 
   // The Figma lesson player (frame 160:4400): a slim top bar with close,
@@ -112,7 +118,7 @@ export default function Watch() {
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M2 2l12 12M14 2 2 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
         </Link>
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-sm font-semibold">
-          <Link to="/app/topics" className="max-w-[110px] truncate text-[#2a2a2a] dark:text-[#d0d0d6] max-md:hidden">{l.course.title}</Link>
+          <Link to={guest ? `/courses/${l.course.slug}` : '/app/topics'} className="max-w-[110px] truncate text-[#2a2a2a] dark:text-[#d0d0d6] max-md:hidden">{l.course.title}</Link>
           <span className="text-[#888] max-md:hidden">›</span>
           <Link to={back} className="max-w-[110px] truncate text-[#2a2a2a] dark:text-[#d0d0d6] max-sm:hidden">{l.subject.title}</Link>
           <span className="text-[#888] max-sm:hidden">›</span>
@@ -128,7 +134,7 @@ export default function Watch() {
             </span>
           ))}
         </div>
-        <span className="ml-auto shrink-0"><WatchStats /></span>
+        <span className="ml-auto shrink-0">{guest ? <Link to={signup(`/app/watch/${l.id}`)} className="rounded-full bg-[#0657b8] px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110">Sign up free</Link> : <WatchStats />}</span>
       </header>
       <div className="grid gap-5 px-[14px] pb-10 pt-[24px] lg:grid-cols-[minmax(0,1fr)_304px]">
         <div className="min-w-0">
@@ -137,13 +143,13 @@ export default function Watch() {
               <div className="flex aspect-video flex-col items-center justify-center gap-3 p-6 text-center">
                 <h2 className="text-xl font-semibold">This lesson is part of {l.course.title}</h2>
                 <p className="text-sm text-[#69738e]">Unlock the course once to open every lesson.</p>
-                <Link className="mt-2 rounded-full bg-[#456dff] px-6 py-3 text-sm font-semibold text-white shadow-[0_3px_0_#2e4ec3]" to={`/app/premium/${l.course.slug}`}>Unlock the course</Link>
+                <Link className="mt-2 rounded-full bg-[#456dff] px-6 py-3 text-sm font-semibold text-white shadow-[0_3px_0_#2e4ec3]" to={guest ? signup(`/app/watch/${l.id}`) : `/app/premium/${l.course.slug}`}>{guest ? 'Sign up to watch' : 'Unlock the course'}</Link>
               </div>
             ) : (
               <LessonBody
                 lesson={l}
                 onSave={save}
-                onEnded={() => l.nextId && navigate(`/app/watch/${l.nextId}`)}
+                onEnded={() => l.nextId && !guest && navigate(`/app/watch/${l.nextId}`)}
                 onExit={() => navigate(back)}
                 onVideoReady={() => setVideoReadyId(l.id)}
                 onVideoError={() => setVideoErrorId(l.id)}
@@ -159,7 +165,7 @@ export default function Watch() {
           <section aria-label="Key points" className="mt-3 flex min-h-[157px] items-end justify-between gap-6 rounded-[10px] bg-[#f8f8f6] pb-[19px] pl-[14px] pr-[15px] pt-[17px] shadow-[1px_-2px_4px_rgba(20,98,184,0.1),-1px_4px_4px_rgba(20,98,184,0.1)] dark:bg-white/[0.04] dark:shadow-none max-sm:min-h-0 max-sm:flex-col max-sm:items-stretch">
             <KeyPoints points={l.keyPoints ?? []} />
             {l.nextId ? (
-              <Link to={`/app/watch/${l.nextId}`} className="flex h-[52px] w-[211px] shrink-0 items-center justify-center gap-[10.585px] rounded-[18px] bg-[#0657b8] text-base font-semibold text-white shadow-[0_10.585px_19.541px_rgba(56,94,255,0.19)] transition hover:brightness-110 max-sm:w-full">
+              <Link to={watchTo(l.nextId, !!lessons.find((x) => x.id === l.nextId)?.isPreview)} className="flex h-[52px] w-[211px] shrink-0 items-center justify-center gap-[10.585px] rounded-[18px] bg-[#0657b8] text-base font-semibold text-white shadow-[0_10.585px_19.541px_rgba(56,94,255,0.19)] transition hover:brightness-110 max-sm:w-full">
                 Next lecture
                 <svg width="16.284" height="16.284" viewBox="0 0 18.6129 18.2842" fill="none" aria-hidden><path d="M1 9.14209H16.2664M10.1598 1.00001L17.2842 9.14209L10.1598 17.2842" strokeWidth="2" strokeLinecap="round" stroke="white" /></svg>
               </Link>
@@ -190,7 +196,7 @@ export default function Watch() {
                 );
                 return (
                   <li key={x.id}>
-                    {open && !current ? <Link to={`/app/watch/${x.id}`} className="block">{card}</Link> : <div aria-current={current ? 'true' : undefined}>{card}</div>}
+                    {!current && (open || guest) ? <Link to={watchTo(x.id, x.isPreview)} className="block">{card}</Link> : <div aria-current={current ? 'true' : undefined}>{card}</div>}
                   </li>
                 );
               })}

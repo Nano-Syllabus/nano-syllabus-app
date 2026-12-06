@@ -169,7 +169,7 @@ export default function ProgramDetail() {
   }
 
   const detailOf = new Map(courseSlugs.map((c, i) => [c, details[i]]));
-  const watchHref = (lesson: number) => (user ? `/app/watch/${lesson}` : `/signup?next=${encodeURIComponent(`/app/watch/${lesson}`)}`);
+  const watchHref = (lesson: number) => (user ? `/app/watch/${lesson}` : `/preview/${lesson}`); // demos play signed out too
   /** A subject's demo lesson (the studio keeps one per subject). */
   const demoOf = (s: CurriculumSubject) =>
     (s.course ? detailOf.get(s.course)?.subjects ?? [] : []).flatMap((u) => u.topics ?? []).find((t) => t.preview && t.lesson);

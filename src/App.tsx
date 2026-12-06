@@ -61,6 +61,8 @@ export function App() {
           <Route path="forgot" element={<AuthPage key="forgot" mode="forgot" />} />
           <Route path="onboarding" element={<Onboarding />} />
           <Route path="programs/:slug" element={<ProgramDetail />} />
+          {/* A demo lesson for anyone, signed in or not (2026-12-06, user) */}
+          <Route path="preview/:id" element={<Watch />} />
           <Route path="courses/:slug" element={<CourseDetail />} />
           <Route element={<Layout />}>
             <Route index element={<Home />} />
