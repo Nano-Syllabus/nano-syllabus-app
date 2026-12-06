@@ -140,11 +140,18 @@ function Interactive({ lesson, onSave, onExit }: { lesson: PlayableLesson; onSav
 // iPhone has neither: the video fills the page, and the phone is turned by hand.
 function takeScreen(el: HTMLElement | null, on: boolean) {
   const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+  // Older iPad Safari (before 16.4) has only the webkit-prefixed calls.
+  type WebkitEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+  type WebkitDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void };
+  const doc = document as WebkitDoc;
   if (on) {
-    void el?.requestFullscreen?.()?.then(() => orientation?.lock?.('landscape')).catch(() => {});
+    const e = el as WebkitEl | null;
+    const ask = e?.requestFullscreen ? e.requestFullscreen() : e?.webkitRequestFullscreen?.();
+    void Promise.resolve(ask).then(() => orientation?.lock?.('landscape')).catch(() => {});
   } else {
     orientation?.unlock?.();
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else if (doc.webkitFullscreenElement) void Promise.resolve(doc.webkitExitFullscreen?.()).catch(() => {});
   }
 }
 
@@ -241,11 +248,14 @@ function SandboxedLesson({ lesson, onSave, onExit }: { lesson: PlayableLesson; o
   // Closing the lesson gives it back as well.
   useEffect(() => {
     const onChange = () => {
-      if (!document.fullscreenElement) frame.current?.contentWindow?.postMessage({ ns: 1, type: 'fullscreen', on: false }, '*');
+      const d = document as Document & { webkitFullscreenElement?: Element | null };
+      if (!document.fullscreenElement && !d.webkitFullscreenElement) frame.current?.contentWindow?.postMessage({ ns: 1, type: 'fullscreen', on: false }, '*');
     };
     document.addEventListener('fullscreenchange', onChange);
+    document.addEventListener('webkitfullscreenchange', onChange);
     return () => {
       document.removeEventListener('fullscreenchange', onChange);
+      document.removeEventListener('webkitfullscreenchange', onChange);
       takeScreen(null, false);
     };
   }, []);
