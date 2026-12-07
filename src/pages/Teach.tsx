@@ -322,7 +322,7 @@ function Tokens({ tokens, site }: { tokens?: ApiToken[]; site: string }) {
             </button>
             <span className="text-sm text-text-secondary">
               Give it to the runner with <code className="rounded bg-bg-secondary px-1">npm run login -- nst_…</code>
-              {site.includes('live.nanosyllabus.com') ? '' : <> with the server <code className="rounded bg-bg-secondary px-1">{site}</code></>}.
+              {/^https:\/\/(live\.)?nanosyllabus\.com\/?$/.test(site) ? '' : <> with the server <code className="rounded bg-bg-secondary px-1">{site}</code></>}.
             </span>
           </div>
         )}
