@@ -45,6 +45,12 @@ class Boundary extends Component<{ children: ReactNode }, { error: Error | null 
   }
 }
 
+// The lesson's own stylesheets always stay on (2026-12-07): the topic player switches off every stylesheet outside
+// its folder, and since its code moved to lessons/chunks/ (2026-12-06) that included the lesson's own CSS one folder
+// up, so every live lesson played unstyled. Lessons already built keep that player, hence the guard here.
+const keepOn = new MutationObserver((list) => {
+  for (const r of list) if (r.target instanceof HTMLLinkElement && r.target.disabled) r.target.disabled = false;
+});
 const loadCss = (href: string) =>
   new Promise<void>((resolve) => {
     const link = document.createElement('link');
@@ -52,6 +58,7 @@ const loadCss = (href: string) =>
     link.href = href;
     link.onload = link.onerror = () => resolve();
     document.head.appendChild(link);
+    keepOn.observe(link, { attributes: true, attributeFilter: ['disabled'] });
   });
 
 const root = document.getElementById('root')!;
