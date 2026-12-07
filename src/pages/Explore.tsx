@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { filterOptions, usePrograms, type Program } from '../data/curriculum';
 import { SITE, useSeo } from '../lib/seo';
+import { m } from 'framer-motion';
+import { item } from '../ui/motion';
 
 const ChipIcon = () => (
   <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden>
@@ -351,7 +353,8 @@ export default function Explore() {
 
             {visiblePrograms.length ? (
               <div className="mt-[6.684px] grid grid-cols-2 gap-x-[10.862px] gap-y-[6.684px] max-sm:mt-[12px] max-sm:grid-cols-1 max-sm:gap-y-[12px]">
-                {visiblePrograms.map((p) => (
+                {visiblePrograms.map((p, i) => (
+                  <m.div key={p.slug} {...item(i)} className="min-w-0">
                   <Card
                     key={p.slug}
                     title={p.slug === 'csit' ? 'Bsc.CSIT' : p.short}
@@ -362,6 +365,7 @@ export default function Explore() {
                     to={p.soon ? undefined : `/programs/${p.slug}`}
                     soon={p.soon}
                   />
+                  </m.div>
                 ))}
               </div>
             ) : (

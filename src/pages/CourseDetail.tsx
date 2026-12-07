@@ -11,6 +11,8 @@ import { plural } from '../lib/format';
 import { SITE, courseJsonLd, useSeo } from '../lib/seo';
 import type { CourseDetail as Detail } from '../lib/types';
 import { rupees } from './Premium';
+import { m } from 'framer-motion';
+import { enter, item, rise } from '../ui/motion';
 
 const DEMO = 'dc-motor-taster';
 const ACCESS = '6 month';
@@ -97,7 +99,7 @@ export default function CourseDetail() {
       <section className="relative overflow-hidden bg-[#166cdb] text-white">
         <div aria-hidden className="absolute left-[calc(50%+78px)] top-[62px] h-[718px] w-[718px] rounded-full bg-[#187cff] blur-[93px]" />
         <div className="relative mx-auto flex min-h-[800px] w-[min(1252px,100%-32px)] items-center justify-between gap-8 py-16 max-lg:min-h-0 max-lg:flex-col max-lg:items-start">
-          <div className="max-w-[601px]">
+          <m.div {...enter(0)} className="max-w-[601px]">
             <h1 className="font-manrope text-[74px] font-extrabold leading-[72px] tracking-[-0.01em] max-md:text-[44px] max-md:leading-[48px]">
               NanoSyllabus
               <br />
@@ -110,8 +112,8 @@ export default function CourseDetail() {
                 <span className="text-[32px] font-bold leading-[37px] capitalize">{ACCESS.replace('month', 'Month')}</span>
               </div>
             ) : null}
-          </div>
-          <img src="/app/course-hero.webp" width={556} height={424} alt="" className="relative h-auto w-[556px] max-w-full" />
+          </m.div>
+          <m.img {...enter(1)} src="/app/course-hero.webp" width={556} height={424} alt="" className="relative h-auto w-[556px] max-w-full" />
         </div>
       </section>
 
@@ -173,7 +175,7 @@ export default function CourseDetail() {
           </div>
         </div>
 
-        <section className="mt-[106px]">
+        <m.section {...rise} className="mt-[106px]">
           <h2 className="font-manrope text-[40px] font-bold leading-[62px] max-sm:text-3xl">Course Overview</h2>
           <p className="mt-3 text-lg font-medium leading-[25px] text-[#6d7797]">{c.description || c.tagline}</p>
           <div className="mt-[34px] grid gap-5 lg:grid-cols-[620px_1fr]">
@@ -189,20 +191,20 @@ export default function CourseDetail() {
               </dl>
             </div>
             <div className="grid gap-5 sm:grid-cols-2">
-              {FEATURES.map((f) => (
-                <div key={f.title} className="rounded-[21px] border-[1.5px] border-[#edf0fa] bg-white px-7 py-5">
+              {FEATURES.map((f, i) => (
+                <m.div key={f.title} {...item(i)} className="rounded-[21px] border-[1.5px] border-[#edf0fa] bg-white px-7 py-5">
                   <span className="flex h-[32px] w-[32px] items-center justify-center rounded-[8.7px]" style={{ background: f.bg }}>
                     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>{f.icon}</svg>
                   </span>
                   <h4 className="mt-[10px] text-base font-semibold leading-[22px]">{f.title}</h4>
                   <p className="mt-[7px] text-sm leading-[22px] text-[#6d7797]">{f.text}</p>
-                </div>
+                </m.div>
               ))}
             </div>
           </div>
-        </section>
+        </m.section>
 
-        <section className="mt-[94px] flex flex-wrap items-start justify-between gap-8">
+        <m.section {...rise} className="mt-[94px] flex flex-wrap items-start justify-between gap-8">
           <div className="min-w-0">
             <h2 className="font-manrope text-[40px] font-bold leading-[47px] max-sm:text-3xl">Why Choose NanoSyllabus?</h2>
             <ul className="mt-[28px] flex flex-wrap gap-y-4">
@@ -221,9 +223,9 @@ export default function CourseDetail() {
             </button>
             <p className="mt-3 text-center text-[12.5px] text-[#6d7797]">Step closer to your goals with NanoSyllabus.</p>
           </div>
-        </section>
+        </m.section>
 
-        <section className="mt-[116px] grid gap-10 rounded-[24px] border border-[#e1e8f0] bg-white px-[48px] py-[48px] shadow-[0_8px_28px_rgba(16,24,40,0.04)] md:grid-cols-2 max-sm:px-6">
+        <m.section {...rise} className="mt-[116px] grid gap-10 rounded-[24px] border border-[#e1e8f0] bg-white px-[48px] py-[48px] shadow-[0_8px_28px_rgba(16,24,40,0.04)] md:grid-cols-2 max-sm:px-6">
           <div>
             <p className="font-manrope text-sm font-bold tracking-[0.06em] text-[#3049ed]">CONTACTS</p>
             <ul className="mt-6 space-y-6 font-manrope text-lg text-[#1c1e1a]">
@@ -239,7 +241,7 @@ export default function CourseDetail() {
               <li className="flex items-center gap-4">{ico(<><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16v.5" /></>)}Once paid, non-refundable</li>
             </ul>
           </div>
-        </section>
+        </m.section>
 
         <footer className="mt-[100px] flex flex-wrap items-center justify-between gap-4 border-t border-[#e5e8df] pb-[60px] pt-[33px]">
           <Link to="/" reloadDocument className="flex items-center gap-[10px]">

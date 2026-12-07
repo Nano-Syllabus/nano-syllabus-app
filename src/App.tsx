@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { PageFade } from './components/PageFade';
+import { MotionRoot } from './ui/motion';
 import { NotFound, RequireAuth } from './components/bits';
 import Landing from './pages/Landing';
 import { noteOrigin } from './lib/lessonOrigin';
@@ -57,6 +58,7 @@ export function App() {
   return (
     <>
       <ScrollToTop />
+      <MotionRoot>
       <Suspense fallback={<div className="wrap page" />}>
         <Routes>
           {/* Full-screen, as in nano_sylabus: no sidebar or header. */}
@@ -105,6 +107,7 @@ export function App() {
           </Route>
         </Routes>
       </Suspense>
+      </MotionRoot>
     </>
   );
 }

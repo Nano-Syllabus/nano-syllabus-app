@@ -74,14 +74,13 @@ function Tinted({ bg, icon, w, h, iw, ih }: { bg: string; icon: string; w: numbe
  *  wash keeps the text readable. Nothing until the lesson has one (2026-12-07, user: "the thumbnail of same video"). */
 /** The card shows the very video it opens (2026-12-07, user): its poster when the studio made one, else the real
  *  player paused on the first slide (the sealed lesson frame in still mode, `?still=first.0.0` = first video,
- *  first beat), laid out at 1280×720 and scaled to cover the card. A dark wash keeps the card's text readable. */
+ *  first beat), laid out at 1280×720 and scaled to fit the card. Nothing is laid over it but the play button (user 2026-12-07: no number, title or shade). */
 function DemoThumb({ lesson }: { lesson?: number }) {
   const { data } = useQuery<{ posterUrl?: string; moduleUrl?: string; cssUrls?: string[]; title?: string; id?: number }>(lesson ? `lesson:${lesson}` : null, lesson ? `/api/lessons/${lesson}` : '');
   if (!data) return null;
-  const wash = <span aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(10,40,100,0.88)_0%,rgba(10,40,100,0.55)_50%,rgba(10,40,100,0.88)_100%)]" />;
-  if (data.posterUrl) return <><img src={data.posterUrl} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />{wash}</>;
+  if (data.posterUrl) return <><img src={data.posterUrl} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" /></>;
   if (!data.moduleUrl) return null;
-  return <><StillFrame moduleUrl={data.moduleUrl} cssUrls={data.cssUrls ?? []} id={data.id ?? lesson!} title={data.title ?? ''} />{wash}</>;
+  return <><StillFrame moduleUrl={data.moduleUrl} cssUrls={data.cssUrls ?? []} id={data.id ?? lesson!} title={data.title ?? ''} /></>;
 }
 
 const STILL_W = 1280;
@@ -94,7 +93,7 @@ function StillFrame({ moduleUrl, cssUrls, id, title }: { moduleUrl: string; cssU
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const fit = () => setScale(Math.max(el.clientWidth / STILL_W, el.clientHeight / STILL_H));
+    const fit = () => setScale(Math.min(el.clientWidth / STILL_W, el.clientHeight / STILL_H));
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
@@ -233,6 +232,8 @@ export default function ProgramDetail() {
   // The hero plays one of the subjects' demo lessons, picked at random once per visit (2026-12-06, user).
   const allDemos = program.semesters.flatMap((x) => x.subjects).map((s) => ({ s, d: demoOf(s) })).filter((x) => x.d);
   const firstDemo = allDemos.length ? allDemos[Math.floor(heroPick * allDemos.length)] : undefined;
+  // The card shows the demo video itself, so its own number/title/caption step aside.
+  const thumb = !!firstDemo?.d?.lesson;
   const previewHref = firstDemo?.d?.lesson
     ? watchHref(firstDemo.d.lesson)
     : '/demo';
@@ -273,18 +274,34 @@ export default function ProgramDetail() {
           <div className="w-[520px] max-w-full shrink-0 overflow-hidden rounded-[28px] bg-white shadow-[2px_3px_2px_rgba(0,0,0,0.25)] max-sm:rounded-[20px]">
             <div className="relative h-[300px] bg-[linear-gradient(160deg,#2b7ad6_0%,#0a56be_100%)] px-[36px] pt-[44px] text-white max-sm:h-[230px] max-sm:px-[24px] max-sm:pt-[28px]">
               <DemoThumb lesson={firstDemo?.d?.lesson} />
-              <p className="relative m-0 text-[26px] font-bold leading-none max-sm:text-[22px]">{firstDemo?.d?.id ?? '1.1'}</p>
-              <div className="relative mt-[20px] h-[1.5px] bg-white/40 max-sm:mt-[16px]" />
-              <p className="relative m-0 mt-[20px] truncate text-[18px] leading-tight max-sm:mt-[14px] max-sm:text-[16px]">{firstDemo?.d ? `${firstDemo.s.title} · ${firstDemo.d.title}` : (firstSubject?.title ?? program.name)}</p>
-              <Link
-                to={previewHref}
-                aria-label="Preview this chapter"
-                className="absolute left-1/2 top-[150px] flex h-[55px] w-[55px] -translate-x-1/2 items-center justify-center transition hover:scale-105 max-sm:top-[118px] max-sm:h-[46px] max-sm:w-[46px]"
-              >
-                <img src={`${P}/play-circle.svg`} width={55} height={55} alt="" aria-hidden className="absolute inset-0 h-full w-full" />
-                <img src={`${P}/play-arrow.svg`} width={17} height={20} alt="" aria-hidden className="relative ml-[4px] h-[20px] w-[17px] max-sm:h-[16px] max-sm:w-[14px]" />
-              </Link>
-              <p className="absolute inset-x-0 bottom-[14px] m-0 text-center text-[16px] font-medium text-[#ddd9d9] max-sm:text-[14px]">Preview this chapter</p>
+              {thumb ? null : (
+                <>
+                <p className="relative m-0 text-[26px] font-bold leading-none max-sm:text-[22px]">{firstDemo?.d?.id ?? '1.1'}</p>
+                <div className="relative mt-[20px] h-[1.5px] bg-white/40 max-sm:mt-[16px]" />
+                <p className="relative m-0 mt-[20px] truncate text-[18px] leading-tight max-sm:mt-[14px] max-sm:text-[16px]">{firstDemo?.d ? `${firstDemo.s.title} · ${firstDemo.d.title}` : (firstSubject?.title ?? program.name)}</p>
+                </>
+              )}
+              {thumb ? (
+                <Link
+                  to={previewHref}
+                  aria-label="Preview this chapter"
+                  className="absolute inset-0 flex items-center justify-center"
+                >
+                  <span className="flex h-[64px] w-[64px] items-center justify-center rounded-full bg-black/65 shadow-[0_4px_16px_rgba(0,0,0,0.25)] transition hover:scale-105 hover:bg-[#1a6bf2] max-sm:h-[54px] max-sm:w-[54px]">
+                    <svg width="22" height="24" viewBox="0 0 22 24" aria-hidden className="ml-[4px]"><path d="M2 1.5v21L20.5 12z" fill="#fff" /></svg>
+                  </span>
+                </Link>
+              ) : (
+                <Link
+                  to={previewHref}
+                  aria-label="Preview this chapter"
+                  className="absolute left-1/2 top-[150px] flex h-[55px] w-[55px] -translate-x-1/2 items-center justify-center transition hover:scale-105 max-sm:top-[118px] max-sm:h-[46px] max-sm:w-[46px]"
+                >
+                  <img src={`${P}/play-circle.svg`} width={55} height={55} alt="" aria-hidden className="absolute inset-0 h-full w-full" />
+                  <img src={`${P}/play-arrow.svg`} width={17} height={20} alt="" aria-hidden className="relative ml-[4px] h-[20px] w-[17px] max-sm:h-[16px] max-sm:w-[14px]" />
+                </Link>
+              )}
+              {thumb ? null : <p className="absolute inset-x-0 bottom-[14px] m-0 text-center text-[16px] font-medium text-[#ddd9d9] max-sm:text-[14px]">Preview this chapter</p>}
             </div>
             <p className="m-0 px-[32px] pb-[18px] pt-[18px] text-[17px] font-semibold leading-tight text-black max-sm:px-[20px] max-sm:text-[15px]">
               Semester-wise · Topic-wise · Nepali &amp; English

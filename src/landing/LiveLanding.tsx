@@ -505,6 +505,12 @@ export function LiveLanding() {
       </footer>
       <script dangerouslySetInnerHTML={{ __html: PLAYER_SCRIPT }} />
       <script dangerouslySetInnerHTML={{ __html: FLOW_SCRIPT }} />
+      <script dangerouslySetInnerHTML={{ __html: REVEAL_SCRIPT }} />
     </div>
   );
 }
+
+// Sections and cards rise in as they scroll into view (2026-12-07, user: smooth animation on the landing). The
+// landing ships no framework, so this is a few lines over CSS transitions (live-landing.css .ll-rv). Without
+// JavaScript, or with reduced motion, everything simply shows.
+const REVEAL_SCRIPT = `(function(){if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;var sel='.ll-h2,.ll-sub,.ll-video,.ll-feats li,.ll-split-copy,.ll-aud-card,.ll-flow,.ll-enroll,.ll-counsel-copy,.ll-person,.ll-faq h2,.ll-faq details,.ll-cta';var els=[].slice.call(document.querySelectorAll(sel)).filter(function(e){return e.getBoundingClientRect().top>innerHeight*0.9});var io=new IntersectionObserver(function(es){es.forEach(function(x){if(!x.isIntersecting)return;var e=x.target,sib=[].slice.call(e.parentNode.children).filter(function(c){return c.classList.contains('ll-rv')});e.style.transitionDelay=Math.min(sib.indexOf(e),6)*70+'ms';e.classList.add('ll-in');io.unobserve(e)})},{rootMargin:'0px 0px -60px 0px'});els.forEach(function(e){e.classList.add('ll-rv');io.observe(e)})})();`;

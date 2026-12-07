@@ -749,3 +749,13 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 /* Full page loads to and from the app cross-fade (2026-12-07). */
 @view-transition { navigation: auto; }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+
+/* Scroll reveal (REVEAL_SCRIPT in LiveLanding.tsx), 2026-12-07. */
+.ll-rv { opacity: 0; transform: translateY(22px); transition: opacity 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.ll-rv.ll-in { opacity: 1; transform: none; }
+.ll-hero-copy > * { animation: ll-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.ll-hero-copy > *:nth-child(2) { animation-delay: 0.08s; }
+.ll-hero-copy > *:nth-child(3) { animation-delay: 0.16s; }
+.ll-hero-copy > *:nth-child(4) { animation-delay: 0.24s; }
+@keyframes ll-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ll-hero-copy > * { animation: none; } }
