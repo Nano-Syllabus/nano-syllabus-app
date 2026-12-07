@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
 import { prefetchLesson } from '../content/host';
-import { LessonBody } from '../content/LessonBody';
+import { APP_LOADERS, LessonBody } from '../content/LessonBody';
 import { api, invalidate, prefetch, setCached, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { duration } from '../lib/format';
@@ -101,7 +101,7 @@ export default function Watch() {
 
   if (error?.status === 404) return <NotFound />;
   if (error) return <main className="wrap page"><ErrorBox message={error.message} retry={() => window.location.reload()} /></main>;
-  if (!l) return <LessonLoadingScreen title={hint?.lessonTitle} topic={hint?.topic} durationSeconds={hint?.durationSeconds} />;
+  if (!l) return APP_LOADERS ? <LessonLoadingScreen title={hint?.lessonTitle} topic={hint?.topic} durationSeconds={hint?.durationSeconds} /> : null;
 
   const lessons = subject?.lessons ?? [];
   const index = lessons.findIndex((x) => x.id === l.id);
@@ -157,6 +157,7 @@ export default function Watch() {
                   setVideoReadyId(null);
                   setVideoErrorId(null);
                 }}
+                loader={APP_LOADERS && <LessonLoadingScreen title={l.title} topic={l.topic} durationSeconds={l.durationSeconds} />}
               />
             )}
           </div>
@@ -206,7 +207,7 @@ export default function Watch() {
           )}
         </aside>
       </div>
-      {!l.locked && l.kind === 'video' && videoReadyId !== l.id && videoErrorId !== l.id ? (
+      {APP_LOADERS && !l.locked && l.kind === 'video' && videoReadyId !== l.id && videoErrorId !== l.id ? (
         <LessonLoadingScreen title={l.title} topic={l.topic} durationSeconds={l.durationSeconds} />
       ) : null}
     </div>

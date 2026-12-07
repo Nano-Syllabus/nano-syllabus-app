@@ -7,7 +7,7 @@
 // lesson code can never touch the learner's account. Lessons compiled into
 // this app (contentRef) are our own code and render in the page.
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { loadArticle } from './host';
 import { getTheme, onTheme } from '../ui/theme';
 import { interactives } from './registry';
@@ -29,10 +29,17 @@ export type PlayableLesson = {
 
 export type OnSave = (position: number, done: boolean) => void;
 
-export function LessonBody({ lesson, onSave, onEnded, onExit, onVideoReady, onVideoError, onVideoRetry }: { lesson: PlayableLesson; onSave: OnSave; onEnded?: () => void; onExit?: () => void; onVideoReady?: () => void; onVideoError?: () => void; onVideoRetry?: () => void }) {
+/** App-side lesson loaders (mascot screen, skeletons). Off for a test (2026-12-07, user): the lesson
+ *  player draws its own loader, and two mascots showed. Set to true to bring them all back. */
+export const APP_LOADERS = false;
+const skeleton = (style: CSSProperties) => (APP_LOADERS ? <div className="skeleton" style={style} /> : null);
+
+// `loader`: the page's own loading screen, shown in place of the frame's skeleton while an
+// interactive lesson starts, so the learner sees one loader, not two in a row.
+export function LessonBody({ lesson, onSave, onEnded, onExit, onVideoReady, onVideoError, onVideoRetry, loader }: { lesson: PlayableLesson; onSave: OnSave; onEnded?: () => void; onExit?: () => void; onVideoReady?: () => void; onVideoError?: () => void; onVideoRetry?: () => void; loader?: ReactNode }) {
   if (lesson.kind === 'video') return <Player key={lesson.id} lesson={lesson} onSave={onSave} onEnded={onEnded} onVideoReady={onVideoReady} onVideoError={onVideoError} onVideoRetry={onVideoRetry} />;
   if (lesson.kind === 'article') return <Article key={lesson.id} lesson={lesson} onSave={onSave} />;
-  return <Interactive key={lesson.id} lesson={lesson} onSave={onSave} onExit={onExit} />;
+  return <Interactive key={lesson.id} lesson={lesson} onSave={onSave} onExit={onExit} loader={loader} />;
 }
 
 export function Unavailable({ message = "This lesson isn't available in this version of the app yet.", retry }: { message?: string; retry?: () => void }) {
@@ -120,12 +127,12 @@ function Player({ lesson, onSave, onEnded, onVideoReady, onVideoError, onVideoRe
   );
 }
 
-function Interactive({ lesson, onSave, onExit }: { lesson: PlayableLesson; onSave: OnSave; onExit?: () => void }) {
-  if (lesson.moduleUrl) return <SandboxedLesson lesson={lesson} onSave={onSave} onExit={onExit} />;
+function Interactive({ lesson, onSave, onExit, loader }: { lesson: PlayableLesson; onSave: OnSave; onExit?: () => void; loader?: ReactNode }) {
+  if (lesson.moduleUrl) return <SandboxedLesson lesson={lesson} onSave={onSave} onExit={onExit} loader={loader} />;
   const Built = lesson.contentRef ? interactives[lesson.contentRef] : undefined;
   if (!Built) return <Unavailable />;
   return (
-    <Suspense fallback={<div className="skeleton" style={{ aspectRatio: '16 / 9' }} />}>
+    <Suspense fallback={skeleton({ aspectRatio: '16 / 9' })}>
       <Built
         onComplete={() => onSave(lesson.durationSeconds, true)}
         onProgress={(f) => onSave(f * (lesson.durationSeconds || 100), false)}
@@ -156,7 +163,7 @@ function takeScreen(el: HTMLElement | null, on: boolean) {
 }
 
 /** An interactive lesson in the sealed lesson frame (lesson frame protocol 1). */
-function SandboxedLesson({ lesson, onSave, onExit }: { lesson: PlayableLesson; onSave: OnSave; onExit?: () => void }) {
+function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableLesson; onSave: OnSave; onExit?: () => void; loader?: ReactNode }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(0);
   // `layout {full}`: the lesson is a whole player (the topic player) and asks
@@ -273,14 +280,14 @@ function SandboxedLesson({ lesson, onSave, onExit }: { lesson: PlayableLesson; o
   return (
     <div className={full ? 'lesson-frame lesson-frame-full' : 'lesson-frame'}>
       {error && <Unavailable message={`This lesson didn't load. ${error}`} retry={() => setAttempt((n) => n + 1)} />}
-      {!shown && !error && (full ? (
+      {APP_LOADERS && !shown && !error && (loader ?? (full ? (
         <div className="lesson-loading" role="status" aria-label="Loading the lesson">
           {onExit ? <button type="button" className="lesson-loading-close" aria-label="Close lesson" onClick={() => exit.current?.()}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M2 2l12 12M14 2 2 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
           </button> : null}
           <div className="skeleton lesson-loading-stage" />
         </div>
-      ) : <div className="skeleton" style={{ aspectRatio: '16 / 9' }} />)}
+      ) : <div className="skeleton" style={{ aspectRatio: '16 / 9' }} />))}
       <iframe
         key={attempt}
         ref={frame}
@@ -329,7 +336,7 @@ function Article({ lesson, onSave }: { lesson: PlayableLesson; onSave: OnSave })
 
   if (!lesson.htmlUrl) return <Unavailable />;
   if (failed) return <Unavailable message="This reading didn't load. Check your connection." retry={() => setAttempt((n) => n + 1)} />;
-  if (html == null) return <div className="skeleton" style={{ height: 320 }} />;
+  if (html == null) return skeleton({ height: 320 });
   return (
     <div className="card">
       <article className="nk-article" dangerouslySetInnerHTML={{ __html: html }} />
