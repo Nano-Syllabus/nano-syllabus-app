@@ -307,7 +307,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
       {config.googleAuth ? (
         <>
           <div className="mt-5"><Or /></div>
-          <div className="mt-5"><Google next={next} label={isSignup ? 'Sign up with Google' : 'Sign in with Google'} /></div>
+          <div className="mt-5"><Google next={next} label="Continue with Google" /></div>
         </>
       ) : null}
       <p className="mt-5 text-center text-sm text-[#595959] dark:text-[#a6a6af]">

@@ -65,7 +65,7 @@ The user wanted nanosyllabus.com to look like the old `nano_sylabus` landing, an
   - It is the **only place Tailwind 4 is used** (`@import "tailwindcss" source(none); @source "./MainLandingView.tsx";`).
   - It carries nano_sylabus's radius scale (`rounded-lg` = 16px) and the base layer from globals.css (press feedback, selection).
   - It has next/font's exact `@font-face` rules, including the metric-matched Arial fallbacks (`"dmSans Fallback"`, `"manrope Fallback"`). The fallbacks draw the ↗ and ▶ glyphs, so keep them.
-- `src/landing/fonts/` holds the DM Sans, Manrope and Inter woff2 files. `public/` holds `nanologo.png`, `nanologo-76.png`, `demo-video/nanosyllabus-demo.mp4` and its poster.
+- `src/landing/fonts/` holds the DM Sans, Manrope and Inter woff2 files. `public/` holds `nanologo.png`, `nanologo-76.png`, `demo-video/nanosyllabus-promo.mp4` and its poster (replaced the old demo video 2026-12-07).
 - `landing.html` is the second Vite entry. Its head has the old site's metadata (title, description, canonical, OG/Twitter).
 - `scripts/prerender-landing.mjs` does the rest:
   - it runs an SSR build of `src/landing/render.tsx` (`renderToStaticMarkup`);

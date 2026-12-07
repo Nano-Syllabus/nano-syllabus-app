@@ -318,8 +318,8 @@ export function MainLandingView({ variant = 'waitlist' }: { variant?: LandingVar
             <div className="mx-auto mt-14 max-w-[1050px] lg:mt-20">
               <div className="overflow-hidden rounded-[22px] border border-[#dfe4d6] bg-white p-2 shadow-[0_24px_70px_rgba(28,30,26,0.12)] sm:rounded-[30px] sm:p-3">
                 <video
-                  src="/demo-video/nanosyllabus-demo.mp4"
-                  poster="/demo-video/nanosyllabus-demo-poster.jpg"
+                  src="/demo-video/nanosyllabus-promo.mp4"
+                  poster="/demo-video/nanosyllabus-promo-poster.jpg"
                   title={DEMO_CAPTION}
                   aria-label={DEMO_CAPTION}
                   controls

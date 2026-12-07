@@ -14,14 +14,6 @@ import { subjectIcon } from './Topics';
 const PRICE_PER_SUBJECT = 800;
 const P = '/app/program';
 
-const FEATURES = [
-  { icon: `${P}/feat-syllabus.svg`, w: 37, h: 39, lines: ['Full Syllabus', 'Covered'] },
-  { icon: `${P}/feat-derivation.svg`, w: 33, h: 39, lines: ['Derivations', 'Explained'] },
-  { icon: `${P}/feat-language.svg`, w: 42, h: 39, lines: ['Nepali', 'Translation'] },
-  { icon: `${P}/feat-video.svg`, w: 41, h: 39, lines: ['Videos for', 'Every Topic'] },
-  { icon: `${P}/feat-questions.svg`, w: 39, h: 39, lines: ['Old Questions', 'Solved'] },
-];
-
 /** Tile / book tints, in the frame's order (blue, green, orange, red, purple). */
 
 const LEARNING_FEATURES = [
@@ -97,7 +89,6 @@ export default function ProgramDetail() {
   const pagePath = `/programs/${slug}`;
   const learningPath = `/app/topics/${slug}`;
   const loginPath = `/login?next=${encodeURIComponent(learningPath)}`;
-  const signupPath = `/signup?next=${encodeURIComponent(learningPath)}`;
 
   useSeo({
     title: program ? `${title} Course · ${SITE}` : `Course · ${SITE}`,
@@ -162,7 +153,7 @@ export default function ProgramDetail() {
 
   function start() {
     if (!user) {
-      navigate(signupPath);
+      navigate(loginPath);
       return;
     }
     void continueToProgram();
@@ -180,7 +171,7 @@ export default function ProgramDetail() {
     ? watchHref(firstDemo.d.lesson)
     : user
       ? '/courses/dc-motor-taster'
-      : `/signup?next=${encodeURIComponent('/courses/dc-motor-taster')}`;
+      : `/login?next=${encodeURIComponent('/courses/dc-motor-taster')}`;
 
   return (
     <main className="min-h-[100dvh] bg-[#fefefe] font-sans text-[#0b1230]">
@@ -188,13 +179,6 @@ export default function ProgramDetail() {
         <div className="mx-auto flex h-full w-[min(1170px,calc(100%-32px))] items-center justify-between max-sm:w-[calc(100%-24px)]">
           <Link to={user ? '/app/topics' : '/'} aria-label={`${SITE} home`} className="flex items-center">
             <img src="/brand-logo.svg" width={184} height={47} alt="" className="h-auto w-[260px] max-sm:w-[150px]" />
-          </Link>
-          <Link
-            to={user ? learningPath : loginPath}
-            className="flex h-[55px] w-[210px] cursor-pointer items-center justify-center gap-[14px] rounded-[10px] bg-[#141415] pr-[14px] text-base font-semibold text-white transition hover:bg-black max-sm:h-[32px] max-sm:w-auto max-sm:gap-[7px] max-sm:rounded-[6px] max-sm:px-[12px] max-sm:text-[12px]"
-          >
-            Continue learning
-            <img src="/app/course-detail-header-arrow.svg" width={11} height={11} alt="" aria-hidden className="shrink-0" />
           </Link>
         </div>
       </header>
@@ -247,7 +231,7 @@ export default function ProgramDetail() {
                 disabled={busy}
                 className="flex h-[71px] w-full cursor-pointer items-center justify-center rounded-full bg-[#1a6bf2] text-[20.8px] font-semibold text-white transition hover:bg-[#0f5ce0] disabled:opacity-60 max-sm:h-[52px] max-sm:text-[16px]"
               >
-                {busy ? 'Opening…' : user ? 'Start learning' : 'Sign up to start'}
+                {busy ? 'Opening…' : user ? 'Start learning' : 'Log in to start'}
               </button>
               {actionError ? <p role="alert" className="mb-0 mt-2 text-center text-sm text-[#c53030]">{actionError}</p> : null}
             </div>
@@ -255,21 +239,7 @@ export default function ProgramDetail() {
         </div>
       </section>
 
-      <section className="mx-auto mt-[13px] w-[min(1128px,calc(100%-32px))] max-lg:mt-[48px]">
-        <h2 className="m-0 font-clash text-[53.052px] font-medium leading-[62.336px] text-[#0b1230] max-sm:text-center max-sm:text-[26px] max-sm:leading-[34px]">Why Choose NanoSyllabus?</h2>
-        <ul className="m-0 mt-[56px] flex list-none flex-wrap gap-[27px] p-0 max-xl:justify-center max-sm:mt-[20px] max-sm:gap-[10px]">
-          {FEATURES.map((f) => (
-            <li key={f.lines[0]} className="flex h-[68px] items-center gap-[20px] rounded-[20px] px-[20px] max-sm:h-[52px] max-sm:w-[calc(50%-5px)] max-sm:gap-[10px] max-sm:px-[8px]">
-              <img src={f.icon} width={f.w} height={f.h} alt="" aria-hidden className="shrink-0 max-sm:h-[28px] max-sm:w-auto" />
-              <span className="text-[18px] leading-[24px] text-black max-sm:text-[13px] max-sm:leading-[17px]">
-                {f.lines.map((line) => <span key={line} className="block whitespace-nowrap">{line}</span>)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="mx-auto mt-[66px] w-[min(1124px,calc(100%-32px))] max-sm:mt-[40px]">
+      <section className="mx-auto mt-[40px] w-[min(1124px,calc(100%-32px))] max-lg:mt-[48px] max-sm:mt-[40px]">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="m-0 font-clash text-[35px] font-medium leading-tight text-black max-sm:text-[22px]">Course content</h2>
           {semesters.length ? (

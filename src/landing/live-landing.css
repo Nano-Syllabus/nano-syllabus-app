@@ -641,3 +641,20 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 /* With a button under the note, the text sits where the frame puts it. */
 .ll-person-body { top: 42.5px; }
 .is-prashant .ll-person-body { top: 40.9px; }
+
+/* ── Why Choose NanoSyllabus? (moved from the program page) ── */
+.ll-feats { padding: 64px 0 24px; }
+.ll-feats-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 27px 48px; margin: 40px 0 0; padding: 0; list-style: none; }
+.ll-feats-row li { display: flex; align-items: center; gap: 20px; min-height: 68px; }
+.ll-feats-row img { flex-shrink: 0; }
+.ll-feats-row li > span > span { display: block; white-space: nowrap; font: 400 18px/24px Inter, sans-serif; color: #000; }
+@media (max-width: 640px) {
+  .ll-feats { padding: 32px 0 8px; }
+  .ll-feats-row { justify-content: flex-start; gap: 10px; margin-top: 16px; }
+  .ll-feats-row li { width: calc(50% - 5px); min-height: 52px; gap: 10px; padding: 0 8px; }
+  .ll-feats-row img { width: auto; height: 28px; }
+  .ll-feats-row li > span > span { font-size: 13px; line-height: 17px; }
+}
+
+/* Sections switched off with the hidden attribute (LiveLanding.tsx) stay off whatever their display rule. */
+.ll section[hidden] { display: none !important; }

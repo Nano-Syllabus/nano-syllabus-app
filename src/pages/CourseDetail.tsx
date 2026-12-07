@@ -60,7 +60,7 @@ export default function CourseDetail() {
   const paid = c.pricePaisa > 0;
 
   async function start() {
-    if (!user) return navigate(`/signup?next=${encodeURIComponent(`/courses/${slug}`)}`);
+    if (!user) return navigate(`/login?next=${encodeURIComponent(`/courses/${slug}`)}`);
     if (!c) return;
     if (canOpen) return navigate(startPath);
     if (paid) return navigate(`/app/premium/${c.slug}`);
@@ -78,7 +78,7 @@ export default function CourseDetail() {
     }
   }
   const cta = canOpen ? 'Start learning' : paid ? 'Enroll Now' : 'Start free';
-  const previewHref = c.slug === DEMO ? null : user ? `/courses/${DEMO}` : `/signup?next=${encodeURIComponent(`/courses/${DEMO}`)}`;
+  const previewHref = c.slug === DEMO ? null : user ? `/courses/${DEMO}` : `/login?next=${encodeURIComponent(`/courses/${DEMO}`)}`;
   const sessions = c.subjects.reduce((n, s) => n + s.lessonCount, 0);
 
   return (
@@ -247,7 +247,7 @@ export default function CourseDetail() {
             <span className="font-manrope text-[22px] font-extrabold tracking-[-0.05em] text-[#1c1e1a]">Nano Syllabus</span>
           </Link>
           <p className="font-manrope text-xs text-[#5b5e55]">Small challenges. Shared ambition.</p>
-          <Link to={user ? '/app/topics' : '/signup'} className="flex items-center gap-2 font-manrope text-sm font-semibold text-[#1c1e1a]">
+          <Link to={user ? '/app/topics' : '/login'} className="flex items-center gap-2 font-manrope text-sm font-semibold text-[#1c1e1a]">
             Go to the app <Arrow size={13} />
           </Link>
         </footer>

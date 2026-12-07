@@ -62,6 +62,15 @@ const icons = {
   ),
 };
 
+/** "Why Choose NanoSyllabus?": moved here from the program page (ProgramDetail.tsx). */
+const FEATURES = [
+  { icon: '/app/program/feat-syllabus.svg', w: 37, h: 39, lines: ['Full Syllabus', 'Covered'] },
+  { icon: '/app/program/feat-derivation.svg', w: 33, h: 39, lines: ['Derivations', 'Explained'] },
+  { icon: '/app/program/feat-language.svg', w: 42, h: 39, lines: ['Nepali', 'Translation'] },
+  { icon: '/app/program/feat-video.svg', w: 41, h: 39, lines: ['Videos for', 'Every Topic'] },
+  { icon: '/app/program/feat-questions.svg', w: 39, h: 39, lines: ['Old Questions', 'Solved'] },
+];
+
 const audiences = [
   { icon: icons.target, title: 'Students aiming for higher marks', text: 'See which topics cost you marks and spend your time there.' },
   { icon: icons.bulb, title: 'Students of difficult science subjects', small: true, text: 'Hard concepts explained step by step, then practised straight away.' },
@@ -197,8 +206,8 @@ export function LiveLanding() {
         <div className="ll-wrap">
           <div className="ll-video is-muted" data-player tabIndex={-1}>
             <video
-              src="/demo-video/nanosyllabus-demo.mp4"
-              poster="/landing/interactive-lesson-poster.png"
+              src="/demo-video/nanosyllabus-promo.mp4"
+              poster="/demo-video/nanosyllabus-promo-poster.jpg"
               muted
               playsInline
               preload="none"
@@ -230,6 +239,20 @@ export function LiveLanding() {
           </div>
         </div>
 
+        <section className="ll-feats" aria-labelledby="ll-feats-h">
+          <div className="ll-wrap">
+            <h2 id="ll-feats-h" className="ll-h2">Why Choose NanoSyllabus?</h2>
+            <ul className="ll-feats-row">
+              {FEATURES.map((f) => (
+                <li key={f.lines[0]}>
+                  <img src={f.icon} width={f.w} height={f.h} alt="" aria-hidden="true" />
+                  <span>{f.lines.map((line) => <span key={line}>{line}</span>)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         <section className="ll-band ll-who">
           <div className="ll-wrap">
             <h2 className="ll-h2">Who it&apos;s for</h2>
@@ -251,7 +274,8 @@ export function LiveLanding() {
           </div>
         </section>
 
-        <section className="ll-why">
+        {/* Hidden, not removed: drop `hidden` to bring it back. */}
+        <section className="ll-why" hidden>
           <div className="ll-wrap">
             <h2 className="ll-h2">Why interactive matters now</h2>
             <div className="ll-split ll-split-rev">
@@ -264,7 +288,8 @@ export function LiveLanding() {
           </div>
         </section>
 
-        <section className="ll-band ll-solution">
+        {/* Hidden, not removed: drop `hidden` to bring it back. */}
+        <section className="ll-band ll-solution" hidden>
           <div className="ll-wrap">
             <h2 className="ll-h2">The Solution</h2>
             <div className="ll-split ll-solution-row">
@@ -300,7 +325,8 @@ export function LiveLanding() {
           </div>
         </section>
 
-        <section className="ll-compare">
+        {/* Hidden, not removed: drop `hidden` to bring it back. */}
+        <section className="ll-compare" hidden>
           <div className="ll-wrap">
             <h2 className="ll-h2">Why NanoSyllabus</h2>
             <p className="ll-sub">Clear explanation, active participation, and exam-focused preparation, together.</p>
@@ -325,23 +351,6 @@ export function LiveLanding() {
                   ))}
                 </tbody>
               </table>
-            </div>
-          </div>
-        </section>
-
-        <section className="ll-faq" id="questions">
-          <div className="ll-faq-in">
-            <h2>Frequently<br />Asked Question</h2>
-            <div className="ll-faq-list">
-              {faqs.map((f, i) => (
-                <details key={f.q} open={i === 0}>
-                  <summary>
-                    <span>{f.q}</span>
-                    <i aria-hidden="true" />
-                  </summary>
-                  <p>{f.a}</p>
-                </details>
-              ))}
             </div>
           </div>
         </section>
@@ -377,6 +386,23 @@ export function LiveLanding() {
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        <section className="ll-faq" id="questions">
+          <div className="ll-faq-in">
+            <h2>Frequently<br />Asked Question</h2>
+            <div className="ll-faq-list">
+              {faqs.map((f, i) => (
+                <details key={f.q} open={i === 0}>
+                  <summary>
+                    <span>{f.q}</span>
+                    <i aria-hidden="true" />
+                  </summary>
+                  <p>{f.a}</p>
+                </details>
+              ))}
+            </div>
           </div>
         </section>
 
