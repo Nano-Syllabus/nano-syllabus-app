@@ -745,3 +745,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .ll-flow-mark { color: rgb(23 32 25 / .045); }
 @media (max-width: 1099px) { .ll-flow { --side: 58%; } }
 @media (max-width: 640px) { .ll-flow { --side: 54%; --depth: -190px; --turn: 44deg; } }
+
+/* Full page loads to and from the app cross-fade (2026-12-07). */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }

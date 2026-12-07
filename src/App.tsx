@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import { PageFade } from './components/PageFade';
 import { NotFound, RequireAuth } from './components/bits';
 import Landing from './pages/Landing';
 import { noteOrigin } from './lib/lessonOrigin';
@@ -59,15 +60,15 @@ export function App() {
       <Suspense fallback={<div className="wrap page" />}>
         <Routes>
           {/* Full-screen, as in nano_sylabus: no sidebar or header. */}
-          <Route path="login" element={<AuthPage key="login" mode="login" />} />
-          <Route path="signup" element={<AuthPage key="signup" mode="signup" />} />
-          <Route path="forgot" element={<AuthPage key="forgot" mode="forgot" />} />
-          <Route path="onboarding" element={<Onboarding />} />
-          <Route path="programs/:slug" element={<ProgramDetail />} />
+          <Route path="login" element={<PageFade><AuthPage key="login" mode="login" /></PageFade>} />
+          <Route path="signup" element={<PageFade><AuthPage key="signup" mode="signup" /></PageFade>} />
+          <Route path="forgot" element={<PageFade><AuthPage key="forgot" mode="forgot" /></PageFade>} />
+          <Route path="onboarding" element={<PageFade><Onboarding /></PageFade>} />
+          <Route path="programs/:slug" element={<PageFade><ProgramDetail /></PageFade>} />
           {/* A demo lesson for anyone, signed in or not (2026-12-06, user) */}
-          <Route path="preview/:id" element={<Watch />} />
+          <Route path="preview/:id" element={<PageFade><Watch /></PageFade>} />
           <Route path="demo" element={<Demo />} />
-          <Route path="courses/:slug" element={<CourseDetail />} />
+          <Route path="courses/:slug" element={<PageFade><CourseDetail /></PageFade>} />
           {/* Outside Layout: "/" is the static landing (a full page load), so nothing of the app's own header
               and footer flashes on the way there (2026-12-07, user). */}
           <Route index element={<Home />} />

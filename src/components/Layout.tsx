@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { SITE } from '../lib/seo';
 import { TopNavShell } from '../ui/TopNav';
+import { PageFade } from './PageFade';
 
 // Signed in: the Figma top bar (Home · Topics · You) around every page,
 // except the full-screen ones (lesson player, premium, payment), which draw
@@ -12,10 +13,12 @@ export function Layout() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   if (user && user.onboarded !== false) {
-    if (FULL_SCREEN.test(pathname)) return <Outlet />;
+    if (FULL_SCREEN.test(pathname)) return <PageFade><Outlet /></PageFade>;
     return (
       <TopNavShell>
-        <Outlet />
+        <PageFade>
+          <Outlet />
+        </PageFade>
       </TopNavShell>
     );
   }
@@ -48,7 +51,9 @@ function PublicLayout({ fullScreenExplore = false }: { fullScreenExplore?: boole
           )}
         </div>
       </header>
-      <Outlet />
+      <PageFade>
+        <Outlet />
+      </PageFade>
       <footer className={'footer' + (fullScreenExplore ? ' hidden' : '')}>
         <div className="wrap row">
           <span>© {new Date().getFullYear()} {SITE}</span>

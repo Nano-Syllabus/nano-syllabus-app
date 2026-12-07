@@ -104,7 +104,7 @@ const counselors = [
     note: 'Many students know the topics but lose marks in how they write the answers. I help you practise the right questions and fix the small mistakes.',
   },
   {
-    id: 'prashant', name: 'Prashant Soni', role: 'Founder, CEO', photo: `${C}/prashant-card.webp`, w: 406, h: 406, action: 'whatsapp',
+    id: 'prashant', name: 'Prashant Soni', role: 'Co-Founder, CEO', photo: `${C}/prashant-card.webp`, w: 406, h: 406, action: 'whatsapp',
     note: 'I have seen many students struggle with back exams. Most of the time it is not a lack of effort, it is not knowing where to start. We sit down together and build a clear plan.',
   },
 ];

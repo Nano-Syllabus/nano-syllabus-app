@@ -21,6 +21,9 @@ export type CourseCard = {
   pricePaisa: number;
   subjectCount: number;
   lessonCount: number;
+  /** Seconds of video across the course (measured from published lessons) and its interactive exercises. */
+  durationSeconds?: number;
+  exerciseCount?: number;
 };
 
 /** One syllabus topic of a unit; soon = no lesson yet. */

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
 import { PROGRAMS, type CurriculumSubject, type Program } from '../data/curriculum';
@@ -72,14 +72,61 @@ function Tinted({ bg, icon, w, h, iw, ih }: { bg: string; icon: string; w: numbe
 
 /** The demo lesson's own first slide (posterUrl, made by the studio's Publish), behind the hero card's text; a dark
  *  wash keeps the text readable. Nothing until the lesson has one (2026-12-07, user: "the thumbnail of same video"). */
+/** The card shows the very video it opens (2026-12-07, user): its poster when the studio made one, else the real
+ *  player paused on the first slide (the sealed lesson frame in still mode, `?still=first.0.0` = first video,
+ *  first beat), laid out at 1280×720 and scaled to cover the card. A dark wash keeps the card's text readable. */
 function DemoThumb({ lesson }: { lesson?: number }) {
-  const { data } = useQuery<{ posterUrl?: string }>(lesson ? `lesson:${lesson}` : null, lesson ? `/api/lessons/${lesson}` : '');
-  if (!data?.posterUrl) return null;
+  const { data } = useQuery<{ posterUrl?: string; moduleUrl?: string; cssUrls?: string[]; title?: string; id?: number }>(lesson ? `lesson:${lesson}` : null, lesson ? `/api/lessons/${lesson}` : '');
+  if (!data) return null;
+  const wash = <span aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(10,40,100,0.88)_0%,rgba(10,40,100,0.55)_50%,rgba(10,40,100,0.88)_100%)]" />;
+  if (data.posterUrl) return <><img src={data.posterUrl} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />{wash}</>;
+  if (!data.moduleUrl) return null;
+  return <><StillFrame moduleUrl={data.moduleUrl} cssUrls={data.cssUrls ?? []} id={data.id ?? lesson!} title={data.title ?? ''} />{wash}</>;
+}
+
+const STILL_W = 1280;
+const STILL_H = 720;
+function StillFrame({ moduleUrl, cssUrls, id, title }: { moduleUrl: string; cssUrls: string[]; id: number; title: string }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [scale, setScale] = useState(0);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => setScale(Math.max(el.clientWidth / STILL_W, el.clientHeight / STILL_H));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    const abs = (u: string) => new URL(u, location.href).href;
+    const onMessage = (e: MessageEvent) => {
+      const win = frame.current?.contentWindow;
+      if (!win || e.source !== win || e.data?.ns !== 1) return;
+      if (e.data.type === 'hello') win.postMessage({ ns: 1, type: 'init', moduleUrl: abs(moduleUrl), cssUrls: cssUrls.map(abs), lesson: { id, title }, theme: 'light' }, '*');
+      // The player lays the slide out after it mounts; give it a moment before showing it.
+      else if (e.data.type === 'shown') window.setTimeout(() => setShown(true), 700);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [moduleUrl, cssUrls, id, title]);
   return (
-    <>
-      <img src={data.posterUrl} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
-      <span aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(10,40,100,0.82)_0%,rgba(10,40,100,0.35)_45%,rgba(10,40,100,0.8)_100%)]" />
-    </>
+    <span ref={box} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden bg-white">
+      {scale > 0 && (
+        <iframe
+          ref={frame}
+          src="/lesson-frame.html?still=first.0.0"
+          sandbox="allow-scripts"
+          tabIndex={-1}
+          title=""
+          loading="lazy"
+          className="absolute left-1/2 top-1/2 border-0 transition-opacity duration-300"
+          style={{ width: STILL_W, height: STILL_H, transform: `translate(-50%, -50%) scale(${scale})`, opacity: shown ? 1 : 0 }}
+        />
+      )}
+    </span>
   );
 }
 
@@ -115,12 +162,17 @@ export default function ProgramDetail() {
     return <NotFound />;
   }
 
-  const lessons = new Map(catalogue?.courses?.map((c) => [c.slug, c.lessonCount]) ?? []);
-  const statsOf = (s: CurriculumSubject): Stats => ({
-    lectures: s.lectures ?? (s.course ? lessons.get(s.course) : undefined),
-    minutes: s.minutes,
-    exercises: s.exercises,
-  });
+  // Real numbers from the published lessons (2026-12-07, user): lectures, measured video length, and the
+  // exercises the app counts on its subject card. Hand-written curriculum numbers only fill a gap.
+  const cards = new Map(catalogue?.courses?.map((c) => [c.slug, c]) ?? []);
+  const statsOf = (s: CurriculumSubject): Stats => {
+    const c = s.course ? cards.get(s.course) : undefined;
+    return {
+      lectures: c?.lessonCount ?? s.lectures,
+      minutes: c?.durationSeconds ? Math.round(c.durationSeconds / 60) : s.minutes,
+      exercises: c?.exerciseCount ?? s.exercises,
+    };
+  };
   // Only semesters that have at least one subject are shown (and counted).
   const semesters = program.semesters.filter((semester) => semester.subjects.length > 0).map((semester) => {
     const rows = semester.subjects.map((subject) => ({ subject, stats: statsOf(subject) }));
@@ -314,46 +366,31 @@ export default function ProgramDetail() {
                   <img src={`${P}/chevron-${isOpen ? 'up' : 'down'}.svg`} width={12} height={6} alt="" aria-hidden className="ml-[6px] shrink-0" />
                 </button>
                 {isOpen ? (
-                  <table className="w-full border-collapse text-left">
-                    <thead>
-                      <tr className="h-[38px] bg-[#fafbff] text-[13px] text-[#5a6485] max-sm:text-[12px]">
-                        <th scope="col" className="pl-[74px] font-normal max-sm:pl-[16px]">Subject</th>
-                        <th scope="col" className="w-[96px] text-center font-normal max-sm:w-[56px]">Lectures</th>
-                        <th scope="col" className="w-[110px] text-center font-normal max-sm:w-[62px]">Video hours</th>
-                        <th scope="col" className="w-[110px] pr-[24px] text-right font-normal max-sm:w-[64px] max-sm:pr-[16px]">Exercises</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map(({ subject, stats: s }, i) => {
-                        const demo = demoOf(subject);
-                        return (
-                          <tr key={`${subject.code}:${subject.title}`} className="h-[64px] border-t border-[#f0f2f7] text-[15px] text-black max-sm:h-[58px] max-sm:text-[14px]">
-                            <th scope="row" className="pl-[74px] font-normal max-sm:pl-[16px]">
-                              <span className="flex items-center gap-[14px] max-sm:gap-[10px]">
-                                <img src={subjectIcon(subject.title, i, subject.icon)} width={40} height={40} alt="" aria-hidden className="h-[40px] w-[40px] shrink-0 rounded-[10px] object-contain max-sm:h-[34px] max-sm:w-[34px]" />
-                                <span className="flex min-w-0 flex-1 items-center gap-[12px] max-sm:flex-col max-sm:items-start max-sm:gap-[4px]">
-                                <span className="min-w-0 flex-1 text-[15px] leading-[20px] max-sm:text-[14px]">{subject.title}</span>
-                                {demo ? (
-                                  <Link
-                                    to={watchHref(demo.lesson!)}
-                                    title={`Free preview: ${demo.id} ${demo.title}`}
-                                    className="mr-[12px] inline-flex shrink-0 items-center gap-[6px] whitespace-nowrap rounded-full border border-[#1a6bf2] px-[12px] py-[4px] text-[13px] font-semibold text-[#1a6bf2] transition hover:bg-[#1a6bf2] hover:text-white max-sm:mr-0 max-sm:px-[10px] max-sm:py-[2px] max-sm:text-[12px]"
-                                  >
-                                    <svg width="10" height="11" viewBox="0 0 10 10" aria-hidden><path d="M2 1.2v7.6L8.6 5z" fill="currentColor" /></svg>
-                                    Preview
-                                  </Link>
-                                ) : null}
-                                </span>
-                              </span>
-                            </th>
-                            <td className="text-center">{num(s.lectures)}</td>
-                            <td className="text-center">{hm(s.minutes)}</td>
-                            <td className="pr-[24px] text-right max-sm:pr-[16px]">{num(s.exercises)}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                  <ul className="m-0 list-none p-0">
+                    {rows.map(({ subject, stats: s }, i) => {
+                      const demo = demoOf(subject);
+                      const facts = summary(s);
+                      return (
+                        <li key={`${subject.code}:${subject.title}`} className="flex min-h-[72px] items-center gap-[14px] border-t border-[#f0f2f7] py-[12px] pl-[74px] pr-[24px] max-sm:gap-[10px] max-sm:pl-[16px] max-sm:pr-[16px]">
+                          <img src={subjectIcon(subject.title, i, subject.icon)} width={40} height={40} alt="" aria-hidden className="h-[40px] w-[40px] shrink-0 rounded-[10px] object-contain max-sm:h-[34px] max-sm:w-[34px]" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[15px] font-medium leading-[20px] text-black max-sm:text-[14px]">{subject.title}</span>
+                            <span className="mt-[2px] block text-[13px] leading-[18px] text-[#5a6485]">{facts || 'Coming soon'}</span>
+                          </span>
+                          {demo ? (
+                            <Link
+                              to={watchHref(demo.lesson!)}
+                              title={`Free preview: ${demo.id} ${demo.title}`}
+                              className="inline-flex shrink-0 items-center gap-[6px] whitespace-nowrap rounded-full border border-[#1a6bf2] px-[12px] py-[4px] text-[13px] font-semibold text-[#1a6bf2] transition hover:bg-[#1a6bf2] hover:text-white max-sm:px-[10px] max-sm:py-[2px] max-sm:text-[12px]"
+                            >
+                              <svg width="10" height="11" viewBox="0 0 10 10" aria-hidden><path d="M2 1.2v7.6L8.6 5z" fill="currentColor" /></svg>
+                              Preview
+                            </Link>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 ) : null}
               </div>
             );

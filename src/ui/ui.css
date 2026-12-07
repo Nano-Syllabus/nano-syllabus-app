@@ -190,3 +190,13 @@ html[data-motion="reduce"] *::after {
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+/* Page transitions (2026-12-07, user: "hard transition between pages"): a new page fades and rises in
+   (components/PageFade.tsx); full page loads cross-fade where the browser supports it. */
+@keyframes ns-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ns-page { animation: ns-page-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .ns-page { animation: none; }
+  @view-transition { navigation: none; }
+}

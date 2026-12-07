@@ -7,7 +7,9 @@
     <!-- Theme before first paint: the sidebar toggle's choice (ns-theme-v2, the
          old app's key), light by default. -->
     <script>(function(){try{var v=localStorage.getItem('ns-theme-v2');if(v==='system')v=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(v!=='dark')v='light';document.documentElement.setAttribute('data-theme',v);document.documentElement.style.colorScheme=v;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
-    <link rel="icon" href="/brand-logo.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <!-- The server replaces everything between the seo markers per route
          (title, description, canonical, Open Graph, JSON-LD). These defaults
