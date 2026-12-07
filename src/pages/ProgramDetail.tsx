@@ -108,13 +108,14 @@ export default function ProgramDetail() {
     minutes: s.minutes,
     exercises: s.exercises,
   });
-  const semesters = program.semesters.map((semester) => {
+  // Only semesters that have at least one subject are shown (and counted).
+  const semesters = program.semesters.filter((semester) => semester.subjects.length > 0).map((semester) => {
     const rows = semester.subjects.map((subject) => ({ subject, stats: statsOf(subject) }));
     return { semester, rows, stats: sum(rows.map((r) => r.stats)) };
   });
   const total = sum(semesters.map((s) => s.stats));
   const subjectCount = semesters.reduce((n, s) => n + s.rows.length, 0);
-  const firstSubject = program.semesters[0]?.subjects[0];
+  const firstSubject = semesters[0]?.rows[0]?.subject;
 
   // Semester 1 starts open, as in the frame.
   const openList = open ?? (semesters[0] ? [semesters[0].semester.no] : []);
@@ -270,7 +271,7 @@ export default function ProgramDetail() {
             <span className="text-[16px] font-semibold text-black">Semesters</span>
             <span className="text-[13.5px] text-[#6b7690]">{plural(semesters.length, 'semester')}</span>
           </div>
-          {semesters.length ? semesters.map(({ semester, rows, stats }, index) => {
+          {semesters.length ? semesters.map(({ semester, rows, stats }) => {
             const isOpen = openList.includes(semester.no);
             const line = summary(stats);
             return (
@@ -281,7 +282,7 @@ export default function ProgramDetail() {
                   onClick={() => toggle(semester.no)}
                   className={'flex h-[71px] w-full cursor-pointer items-center gap-[18px] px-[31px] text-left transition hover:bg-[#f5f8ff] max-sm:h-auto max-sm:min-h-[62px] max-sm:gap-[12px] max-sm:px-[16px] max-sm:py-[10px] ' + (isOpen ? 'bg-[#f5f8ff]' : '')}
                 >
-                  <span className={'flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-[15px] font-semibold ' + (isOpen ? 'bg-[#1a6bf2] text-white' : 'bg-[#e8eeff] text-[#1a6bf2]')}>{index + 1}</span>
+                  <span className={'flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-[15px] font-semibold ' + (isOpen ? 'bg-[#1a6bf2] text-white' : 'bg-[#e8eeff] text-[#1a6bf2]')}>{semester.no}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[16px] font-semibold leading-[20px] text-black">Semester {semester.no}</span>
                     <span className="block text-[13px] leading-[18px] text-[#6b7690]">

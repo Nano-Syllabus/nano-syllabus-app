@@ -271,21 +271,21 @@ export default function Explore() {
           <span className="text-[#070d43] dark:text-white">Explore</span> <span className="text-[#0866ff] dark:text-[#7da8ff]">Courses</span>
         </h1>
 
-        <label className="mt-[15px] flex h-[55.145px] items-center gap-[18.382px] rounded-[28.408px] border border-[#e0e8f9] bg-white pl-[20.888px] pr-[15.875px] shadow-[0_4.178px_11.697px_rgba(80,124,208,0.04)] focus-within:border-[#3b82f6] dark:border-[#2a2a2a] dark:bg-[#0f0f0f] max-sm:mt-[16px] max-sm:h-[48px] max-sm:gap-[10px] max-sm:rounded-[16px] max-sm:pl-[16px] max-sm:pr-[14px]">
-          <img src="/explore-search.svg" alt="" aria-hidden="true" width="19.5182" height="21.5679" className="hidden shrink-0 max-sm:block" />
-          <img src="/explore-search-desktop.svg" alt="" aria-hidden="true" width="23.3947" height="23.3947" className="shrink-0 max-sm:hidden" />
+        {/* Phones: full-width search under the heading. From sm up it sits in the results row, beside "N Courses found". */}
+        <label className="mt-[16px] hidden h-[48px] items-center gap-[10px] rounded-[16px] border border-[#e0e8f9] bg-white pl-[16px] pr-[14px] shadow-[0_4.178px_11.697px_rgba(80,124,208,0.04)] focus-within:border-[#3b82f6] dark:border-[#2a2a2a] dark:bg-[#0f0f0f] max-sm:flex">
+          <img src="/explore-search.svg" alt="" aria-hidden="true" width="19.5182" height="21.5679" className="shrink-0" />
           <input
-            ref={search}
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search for courses..."
             aria-label="Search for courses"
-            className="min-w-0 flex-1 bg-transparent text-[14px] leading-[20px] text-[#4b5f8c] outline-none placeholder:text-[#4b5f8c] dark:text-white dark:placeholder:text-[#8a8a8a] max-sm:placeholder:text-[#5a6b94]"
+            className="min-w-0 flex-1 bg-transparent text-[14px] leading-[20px] text-[#4b5f8c] outline-none placeholder:text-[#5a6b94] dark:text-white dark:placeholder:text-[#8a8a8a]"
           />
         </label>
 
-        <div className="mt-[29.243px] grid items-start gap-[20.053px] lg:grid-cols-[22.8%_minmax(0,1fr)] max-sm:mt-[21px] max-sm:grid-cols-1 max-sm:gap-0">
+        {/* The search used to sit here; keep a clear gap under the heading rather than pulling the grid straight up. */}
+        <div className="mt-[56px] grid items-start gap-[20.053px] lg:grid-cols-[22.8%_minmax(0,1fr)] max-sm:mt-[21px] max-sm:grid-cols-1 max-sm:gap-0">
           <aside className="rounded-[23.395px] border border-[#e0e8f9] bg-white pb-[17.546px] pl-[20.053px] pr-[17.546px] pt-[27.572px] shadow-[0_4.178px_11.697px_rgba(80,124,208,0.04)] dark:border-[#242424] dark:bg-[#111111] lg:sticky lg:top-[16px] max-sm:hidden">
             <div className="flex items-center justify-between lg:hidden">
               <button type="button" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen} className="flex cursor-pointer items-center gap-2 font-semibold text-[#0f1713] dark:text-white">
@@ -302,10 +302,22 @@ export default function Explore() {
 
           <section aria-live="polite">
             <div className="flex h-[36.763px] items-center justify-between gap-4 max-sm:h-[31px]">
-              <p className="text-[16.511px] font-medium text-[#070d43] dark:text-white max-sm:text-[14px] max-sm:tracking-[-0.3012px]">
+              <p className="m-0 shrink-0 whitespace-nowrap text-[16.511px] font-medium text-[#070d43] dark:text-white max-sm:text-[14px] max-sm:tracking-[-0.3012px]">
                 <span className="font-semibold">{programs.length} {programs.length === 1 ? 'Course' : 'Courses'}</span>{' '}
                 <span className="font-normal text-[#3c507d]">found</span>
               </p>
+              <label className="-mr-[6px] ml-auto flex h-[36.763px] w-[min(340px,100%)] min-w-0 items-center gap-[10px] rounded-[19.217px] border border-[#cfdaf0] bg-white pl-[14px] pr-[12px] focus-within:border-[#3b82f6] dark:border-[#2a2a2a] dark:bg-[#0f0f0f] max-sm:hidden">
+                <img src="/explore-search-desktop.svg" alt="" aria-hidden="true" width="16" height="16" className="shrink-0" />
+                <input
+                  ref={search}
+                  type="search"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Search for courses..."
+                  aria-label="Search for courses"
+                  className="min-w-0 flex-1 bg-transparent text-[14px] leading-[20px] text-[#4b5f8c] outline-none placeholder:text-[#4b5f8c] dark:text-white dark:placeholder:text-[#8a8a8a]"
+                />
+              </label>
               <button
                 type="button"
                 onClick={() => setFiltersOpen((o) => !o)}

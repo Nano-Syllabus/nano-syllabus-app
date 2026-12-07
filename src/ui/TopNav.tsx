@@ -42,18 +42,24 @@ const MenuIcon = ({ className = '' }: { className?: string }) => (
   </svg>
 );
 
-type Item = { to: string; label: string; icon: (p: { className?: string }) => ReactNode; match: (p: string) => boolean };
-const items: Item[] = [
-  { to: '/app', label: 'Home', icon: HouseIcon, match: (p) => p === '/app' },
+type Item = { to: string; label: string; icon: (p: { className?: string }) => ReactNode; match: (p: string) => boolean; hidden?: boolean };
+// Home and You are hidden, not removed, while they are redesigned (2026-12-07, user).
+// Drop `hidden: true` to bring a tab back; the routes still work.
+const allItems: Item[] = [
+  { to: '/app', label: 'Home', icon: HouseIcon, match: (p) => p === '/app', hidden: true },
   { to: '/app/topics', label: 'Topics', icon: LayersIcon, match: (p) => p.startsWith('/app/topics') || p.startsWith('/app/courses') || p.startsWith('/courses') },
-  { to: '/app/you', label: 'You', icon: UserIcon, match: (p) => p.startsWith('/app/you') },
+  { to: '/app/you', label: 'You', icon: UserIcon, match: (p) => p.startsWith('/app/you'), hidden: true },
 ];
+const items = allItems.filter((it) => !it.hidden);
 
 /** Points shown in the bar: 10 for every lesson finished. */
 export function usePoints() {
   const { data } = useQuery<Home>('home', '/api/me/home');
   return { points: (data?.completedTotal ?? 0) * 10, streak: data?.streak ?? 0 };
 }
+
+/** Points + streak in the top bar. Hidden for now (2026-12-07, user); set to true to bring them back. */
+const SHOW_NAV_STATS = false;
 
 export function NavStats() {
   const { points, streak } = usePoints();
@@ -182,7 +188,7 @@ export function TopNav() {
           </nav>
         </div>
         <div className="flex items-center gap-[17.87px]">
-          <span className="hidden lg:block"><NavStats /></span>
+          {SHOW_NAV_STATS ? <span className="hidden lg:block"><NavStats /></span> : null}
           <Menu />
         </div>
       </div>
