@@ -21,7 +21,10 @@
   </head>
   <body>
     <!-- #root holds crawlable server HTML until React mounts over it. -->
-    <div id="root"><!--ssr--></div>
+    <!-- The server's crawlable copy of the page: kept for search engines, never shown (2026-12-07, user: a stale
+         "All courses" list flickered before the app painted). React replaces it on mount. -->
+    <style>.ns-ssr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}</style>
+    <div id="root"><div class="ns-ssr"><!--ssr--></div></div>
     <!--data-->
     <script type="module" src="/src/main.tsx"></script>
   </body>

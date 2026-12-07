@@ -85,7 +85,7 @@ export default function CourseDetail() {
     <div className="min-h-[100dvh] bg-[#fefefe] font-sans text-[#0b1230]">
       <header className="h-[83px] border-b border-[#dedede] bg-[#f1f1f1]">
         <div className="mx-auto flex h-full w-[min(1274px,100%-32px)] items-center justify-between">
-          <Link to={user ? '/app/topics' : '/'} aria-label={`${SITE} home`}>
+          <Link to={user ? '/app/topics' : '/'} reloadDocument={!user} aria-label={`${SITE} home`}>
             <img src="/brand-logo.svg" width={184} height={47} alt="" className="h-auto w-[188px] max-sm:w-[120px]" />
           </Link>
           <Link to={user ? '/app/topics' : '/login'} className="flex h-11 items-center gap-4 rounded-[14px] bg-[#141415] px-[22px] font-manrope text-sm font-medium text-white transition hover:bg-black">
@@ -242,7 +242,7 @@ export default function CourseDetail() {
         </section>
 
         <footer className="mt-[100px] flex flex-wrap items-center justify-between gap-4 border-t border-[#e5e8df] pb-[60px] pt-[33px]">
-          <Link to="/" className="flex items-center gap-[10px]">
+          <Link to="/" reloadDocument className="flex items-center gap-[10px]">
             <img src="/landing/mascot.png" width={38} height={38} alt="" />
             <span className="font-manrope text-[22px] font-extrabold tracking-[-0.05em] text-[#1c1e1a]">Nano Syllabus</span>
           </Link>

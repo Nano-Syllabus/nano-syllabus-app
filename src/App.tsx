@@ -68,8 +68,10 @@ export function App() {
           <Route path="preview/:id" element={<Watch />} />
           <Route path="demo" element={<Demo />} />
           <Route path="courses/:slug" element={<CourseDetail />} />
+          {/* Outside Layout: "/" is the static landing (a full page load), so nothing of the app's own header
+              and footer flashes on the way there (2026-12-07, user). */}
+          <Route index element={<Home />} />
           <Route element={<Layout />}>
-            <Route index element={<Home />} />
             <Route path="courses" element={<Explore />} />
             <Route path="app" element={authed(<ComingSoon key="home" title="Home" />)} />
             <Route path="app/you" element={authed(<You />)} />

@@ -118,7 +118,7 @@ function Shell({ children, heading, sub }: { children: ReactNode; heading?: stri
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-white px-4 py-10 text-[#16171b] dark:bg-[#121214] dark:text-white">
       <div className="w-full max-w-[317px] translate-y-[8px]">
-        <Link to="/" aria-label={`${SITE} home`} className="relative mx-auto block h-[30px] w-[260px]">
+        <Link to="/" reloadDocument aria-label={`${SITE} home`} className="relative mx-auto block h-[30px] w-[260px]">
           <img src="/brand-logo.svg" width={184} height={47} alt={SITE} className="absolute left-0 top-[-15.7px] h-[66.775px] w-[260px] max-w-none dark:brightness-0 dark:invert" />
         </Link>
         {heading ? (

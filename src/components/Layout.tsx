@@ -28,7 +28,7 @@ function PublicLayout({ fullScreenExplore = false }: { fullScreenExplore?: boole
     <>
       <header className={'sticky top-0 z-30 h-[60px] border-b border-[#e2ede5] bg-white/95 backdrop-blur dark:border-[#1b2c20] dark:bg-[#141414]/95' + (fullScreenExplore ? ' hidden' : '')}>
         <div className="mx-auto flex h-full w-[min(1384px,100%-32px)] items-center gap-6">
-          <Link to="/" aria-label={`${SITE} home`} className="shrink-0">
+          <Link to="/" reloadDocument aria-label={`${SITE} home`} className="shrink-0">
             <img src="/brand-logo.svg" width={184} height={47} alt="" className="h-auto w-[144px] object-contain dark:brightness-0 dark:invert" />
           </Link>
           <nav className="flex items-center gap-5 text-[15px] font-medium text-[#5d6862] dark:text-[#a3ada8]">

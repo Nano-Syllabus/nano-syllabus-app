@@ -174,7 +174,7 @@ export default function ProgramDetail() {
 
   // One width, one type scale, one rhythm (2026-12-07, user: "bolder or bigger in some places").
   // Section titles 32/24px Clash; body 16px; secondary 14px #5a6485; labels 13px.
-  const W = 'mx-auto w-[min(1128px,calc(100%-32px))]';
+  const W = 'mx-auto w-[min(1128px,calc(100%-32px))] min-[1400px]:w-[min(1251px,calc(100%-32px))]';
   const H2 = 'm-0 font-clash text-[32px] font-medium leading-[40px] text-black max-sm:text-[24px] max-sm:leading-[30px]';
   const EYEBROW = 'm-0 text-[13px] font-bold uppercase leading-5 tracking-[0.08em] text-[#3049ed]';
   const ITEM = 'flex items-start gap-[12px]';
@@ -182,61 +182,61 @@ export default function ProgramDetail() {
 
   return (
     <main className="min-h-[100dvh] bg-[#fefefe] font-sans text-[#0b1230]">
-      <header className="h-[72px] border-b border-[#dedede] bg-[#f1f1f1] max-sm:h-[52px]">
+      <header className="h-[83px] border-b border-[#dedede] bg-[#f1f1f1] max-sm:h-[49px]">
         <div className={`${W} flex h-full items-center justify-between`}>
-          <Link to={user ? '/app/topics' : '/'} aria-label={`${SITE} home`} className="flex items-center">
-            <img src="/brand-logo.svg" width={184} height={47} alt="" className="h-auto w-[184px] max-sm:w-[140px]" />
+          <Link to={user ? '/app/topics' : '/'} reloadDocument={!user} aria-label={`${SITE} home`} className="flex items-center">
+            <img src="/brand-logo.svg" width={184} height={47} alt="" className="h-auto w-[260px] max-sm:w-[150px]" />
           </Link>
         </div>
       </header>
 
-      {/* Hero: the blue band; the card hangs below it. */}
+      {/* Hero: the blue band is 447px; the card hangs below it. */}
       <section className="relative">
         <div aria-hidden className="absolute inset-x-0 top-0 h-[447px] bg-[#166cdb] max-lg:h-[420px] max-sm:h-[330px]" />
-        <div className={`${W} relative flex items-start justify-between gap-10 pt-[56px] max-lg:flex-col max-lg:items-center max-sm:gap-6 max-sm:pt-[32px]`}>
-          <div className="min-w-0 flex-1 pt-[24px] text-white max-lg:pt-0 max-lg:text-center">
-            <h1 className="m-0 font-clash text-[64px] font-semibold leading-[64px] max-sm:text-[38px] max-sm:leading-[40px]">
+        <div className="relative mx-auto flex w-[min(1128px,calc(100%-32px))] min-[1400px]:w-[min(1251px,calc(100%-32px))] items-start justify-between gap-8 pt-[52px] max-lg:flex-col max-lg:items-center max-sm:gap-6 max-sm:pt-[32px]">
+          <div className="w-[646px] max-w-full pt-[31px] text-white max-lg:pt-0 max-lg:text-center max-sm:w-full">
+            <h1 className="m-0 font-clash text-[68.573px] font-semibold leading-[66.361px] max-sm:text-[38px] max-sm:leading-[40px]">
               NanoSyllabus
               <br />
               <span className="text-[#d5ff32]">{title}</span> Course
             </h1>
-            <p className="mb-0 mt-[32px] max-w-[480px] text-[20px] leading-[30px] text-[#e3e3e3] max-lg:mx-auto max-sm:mt-[16px] max-sm:text-[15px] max-sm:leading-[22px]">
+            <p className="mb-0 mt-[53px] max-w-[487px] text-[24px] leading-[32px] tracking-[-0.24px] text-[#e3e3e3] max-lg:mx-auto max-sm:mt-[16px] max-sm:text-[15px] max-sm:leading-[22px]">
               It's for students aiming for higher marks, studying difficult science subjects, struggling with revision or preparing independently.
             </p>
           </div>
 
-          <div className="w-[520px] max-w-full shrink-0 overflow-hidden rounded-[24px] bg-white shadow-[0_8px_24px_rgba(16,24,40,0.12)] max-sm:rounded-[20px]">
-            <div className="relative h-[300px] bg-[linear-gradient(160deg,#2b7ad6_0%,#0a56be_100%)] px-[32px] pt-[40px] text-white max-sm:h-[230px] max-sm:px-[20px] max-sm:pt-[24px]">
-              <p className="m-0 text-[28px] font-semibold leading-none max-sm:text-[22px]">{firstDemo?.d?.id ?? '1.1'}</p>
-              <div className="mt-[20px] h-px bg-white/40 max-sm:mt-[14px]" />
-              <p className="m-0 mt-[20px] truncate text-[18px] leading-tight max-sm:mt-[14px] max-sm:text-[16px]">{firstDemo?.d ? `${firstDemo.s.title} · ${firstDemo.d.title}` : (firstSubject?.title ?? program.name)}</p>
+          <div className="w-[520px] min-[1400px]:w-[600px] max-w-full shrink-0 overflow-hidden rounded-[28px] bg-white shadow-[2px_3px_2px_rgba(0,0,0,0.25)] max-sm:rounded-[20px]">
+            <div className="relative h-[330px] bg-[linear-gradient(160deg,#2b7ad6_0%,#0a56be_100%)] px-[40px] pt-[54px] text-white max-sm:h-[230px] max-sm:px-[24px] max-sm:pt-[28px]">
+              <p className="m-0 text-[29.5px] font-bold leading-none max-sm:text-[22px]">{firstDemo?.d?.id ?? '1.1'}</p>
+              <div className="mt-[22px] h-[1.8px] bg-white/40 max-sm:mt-[16px]" />
+              <p className="m-0 mt-[24px] truncate text-[21.5px] leading-tight max-sm:mt-[14px] max-sm:text-[16px]">{firstDemo?.d ? `${firstDemo.s.title} · ${firstDemo.d.title}` : (firstSubject?.title ?? program.name)}</p>
               <Link
                 to={previewHref}
                 aria-label="Preview this chapter"
-                className="absolute left-1/2 top-[150px] flex h-[55px] w-[55px] -translate-x-1/2 items-center justify-center transition hover:scale-105 max-sm:top-[112px] max-sm:h-[46px] max-sm:w-[46px]"
+                className="absolute left-1/2 top-[173px] flex h-[55px] w-[55px] -translate-x-1/2 items-center justify-center transition hover:scale-105 max-sm:top-[118px] max-sm:h-[46px] max-sm:w-[46px]"
               >
                 <img src={`${P}/play-circle.svg`} width={55} height={55} alt="" aria-hidden className="absolute inset-0 h-full w-full" />
                 <img src={`${P}/play-arrow.svg`} width={17} height={20} alt="" aria-hidden className="relative ml-[4px] h-[20px] w-[17px] max-sm:h-[16px] max-sm:w-[14px]" />
               </Link>
-              <p className="absolute inset-x-0 bottom-[16px] m-0 text-center text-[16px] font-medium text-[#ddd9d9] max-sm:bottom-[12px] max-sm:text-[14px]">Preview this chapter</p>
+              <p className="absolute inset-x-0 bottom-[8px] m-0 text-center text-[18.8px] font-medium text-[#ddd9d9] max-sm:text-[14px]">Preview this chapter</p>
             </div>
-            <p className="m-0 px-[32px] py-[18px] text-[16px] font-semibold leading-snug text-black max-sm:px-[20px] max-sm:text-[15px]">
+            <p className="m-0 px-[32px] pb-[20px] pt-[18px] text-[19px] min-[1400px]:text-[22px] font-semibold leading-tight text-black max-sm:px-[20px] max-sm:text-[15px]">
               Semester-wise · Topic-wise · Nepali &amp; English
             </p>
-            <div className="flex items-center gap-[14px] bg-[#f5f9ff] px-[32px] py-[18px] max-sm:px-[20px] max-sm:py-[14px]">
-              <span aria-hidden className="h-[12px] w-[12px] shrink-0 rounded-full bg-[#1a6bf2]" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-semibold leading-tight text-black max-sm:text-[15px]">Per subject</span>
-                <span className="mt-[2px] block text-[14px] leading-tight text-[#5a6485] max-sm:text-[13px]">Pick any one subject</span>
+            <div className="flex items-center bg-[#f5f9ff] py-[24px] pl-[42px] pr-[80px] max-sm:py-[16px] max-sm:pl-[20px] max-sm:pr-[20px]">
+              <span aria-hidden className="h-[13.4px] w-[13.4px] shrink-0 rounded-full bg-[#1a6bf2]" />
+              <span className="ml-[22px] min-w-0 flex-1 max-sm:ml-[14px]">
+                <span className="block text-[20px] font-semibold leading-tight text-black max-sm:text-[15px]">Per subject</span>
+                <span className="block text-[16.8px] leading-tight text-[#6b7690] max-sm:text-[13px]">Pick any one subject</span>
               </span>
-              <span className="text-[18px] font-semibold text-black max-sm:text-[16px]">NPR {PRICE_PER_SUBJECT.toLocaleString('en-IN')}</span>
+              <span className="text-[21.5px] font-medium text-black max-sm:text-[16px]">NPR {PRICE_PER_SUBJECT.toLocaleString('en-IN')}</span>
             </div>
-            <div className="px-[32px] pb-[28px] pt-[20px] max-sm:px-[20px] max-sm:pb-[20px] max-sm:pt-[16px]">
+            <div className="px-[32px] pb-[29px] pt-[22px] max-sm:px-[20px] max-sm:pb-[20px] max-sm:pt-[16px]">
               <button
                 type="button"
                 onClick={start}
                 disabled={busy}
-                className="flex h-[56px] w-full cursor-pointer items-center justify-center rounded-full bg-[#1a6bf2] text-[17px] font-semibold text-white transition hover:bg-[#0f5ce0] disabled:opacity-60 max-sm:h-[50px] max-sm:text-[16px]"
+                className="flex h-[71px] w-full cursor-pointer items-center justify-center rounded-full bg-[#1a6bf2] text-[20.8px] font-semibold text-white transition hover:bg-[#0f5ce0] disabled:opacity-60 max-sm:h-[52px] max-sm:text-[16px]"
               >
                 {busy ? 'Opening…' : user ? 'Start learning' : 'Log in to start'}
               </button>
@@ -397,7 +397,7 @@ export default function ProgramDetail() {
       </section>
 
       <footer className={`${W} mt-[72px] flex items-center justify-between gap-4 border-t border-[#e5e8df] py-[28px] max-sm:mt-[48px] max-sm:py-[20px]`}>
-        <Link to="/" className="flex items-center">
+        <Link to="/" reloadDocument className="flex items-center">
           <img src="/app/course-detail-footer-logo.svg" width={138} height={22} alt="Nano Syllabus" className="h-[22px] w-[138px] max-sm:h-[18px] max-sm:w-[113px]" />
         </Link>
         <p className="m-0 text-[13px] text-[#5b5e55] max-md:hidden">Small challenges. Shared ambition.</p>
