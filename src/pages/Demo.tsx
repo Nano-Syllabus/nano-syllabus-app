@@ -8,7 +8,8 @@ import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import type { CourseCard, CourseDetail } from '../lib/types';
 
-const DEMO_ORDER: string[] = [];
+// The site-wide 3-minute demo (2026-12-07): Energy stored in a capacitor, from the studio's NanoSyllabus Demo course.
+const DEMO_ORDER: string[] = ['nanosyllabus-demo'];
 
 export default function Demo() {
   const navigate = useNavigate();
