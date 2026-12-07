@@ -9,7 +9,7 @@
 import type React from 'react';
 import { WHATSAPP_URL } from '../lib/contact';
 
-const DEMO_LESSON = '/courses/dc-motor-taster';
+const DEMO_LESSON = '/demo'; // always a demo lesson that is live (src/pages/Demo.tsx)
 // Get Started / Enroll / Start now: browse the programs first (public).
 const START = '/courses';
 // "Book a free session": the same Calendly link the waitlist site uses.
@@ -100,7 +100,7 @@ const rows: [string, string, string, string][] = [
 const C = '/landing/counselor';
 const counselors = [
   {
-    id: 'ramesh', name: 'Ramesh Shrestha', role: 'Designation', photo: `${C}/ramesh-card.webp`, w: 336, h: 420, action: 'call',
+    id: 'ramesh', name: 'Ramesh Shrestha', role: 'Co-Founder, Chairman', photo: `${C}/ramesh-card.webp`, w: 336, h: 420, action: 'call',
     note: 'Many students know the topics but lose marks in how they write the answers. I help you practise the right questions and fix the small mistakes.',
   },
   {

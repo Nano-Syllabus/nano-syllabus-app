@@ -78,7 +78,7 @@ export default function CourseDetail() {
     }
   }
   const cta = canOpen ? 'Start learning' : paid ? 'Enroll Now' : 'Start free';
-  const previewHref = c.slug === DEMO ? null : user ? `/courses/${DEMO}` : `/login?next=${encodeURIComponent(`/courses/${DEMO}`)}`;
+  const previewHref = c.slug === DEMO ? null : '/demo';
   const sessions = c.subjects.reduce((n, s) => n + s.lessonCount, 0);
 
   return (

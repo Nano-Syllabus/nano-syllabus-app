@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-do
 import { Layout } from './components/Layout';
 import { NotFound, RequireAuth } from './components/bits';
 import Landing from './pages/Landing';
+import { noteOrigin } from './lib/lessonOrigin';
 
 // The landing page ships in the main bundle (first paint for most visitors);
 // every other page is its own chunk, fetched on first visit.
@@ -14,6 +15,7 @@ const PaymentResult = lazy(() => import('./pages/PaymentResult'));
 const Subject = lazy(() => import('./pages/Subject'));
 const CoursePath = lazy(() => import('./pages/CoursePath'));
 const Watch = lazy(() => import('./pages/Watch'));
+const Demo = lazy(() => import('./pages/Demo'));
 const Teach = lazy(() => import('./pages/Teach'));
 const TeachPreview = lazy(() => import('./pages/TeachPreview'));
 const Admin = lazy(() => import('./pages/Admin'));
@@ -27,7 +29,8 @@ const Account = lazy(() => import('./pages/Account'));
 const Rewards = lazy(() => import('./pages/Rewards'));
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  useEffect(() => noteOrigin(pathname + search), [pathname, search]);
   // Block body on purpose: Chromium now returns a Promise from scrollTo, and
   // React would treat that as the effect's cleanup function and crash.
   useEffect(() => {
@@ -63,6 +66,7 @@ export function App() {
           <Route path="programs/:slug" element={<ProgramDetail />} />
           {/* A demo lesson for anyone, signed in or not (2026-12-06, user) */}
           <Route path="preview/:id" element={<Watch />} />
+          <Route path="demo" element={<Demo />} />
           <Route path="courses/:slug" element={<CourseDetail />} />
           <Route element={<Layout />}>
             <Route index element={<Home />} />

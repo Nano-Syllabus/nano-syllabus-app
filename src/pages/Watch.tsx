@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { lessonOrigin } from '../lib/lessonOrigin';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
 import { prefetchLesson } from '../content/host';
@@ -105,7 +106,7 @@ export default function Watch() {
 
   const lessons = subject?.lessons ?? [];
   const index = lessons.findIndex((x) => x.id === l.id);
-  const back = guest ? `/courses/${l.course.slug}` : `/app/courses/${l.course.slug}`;
+  const back = lessonOrigin() ?? (guest ? `/courses/${l.course.slug}` : `/app/courses/${l.course.slug}`);
   const kindLabel = (k: string) => (k === 'interactive' ? 'Interactive' : k === 'article' ? 'Reading' : 'Video');
 
   // The Figma lesson player (frame 160:4400): a slim top bar with close,
