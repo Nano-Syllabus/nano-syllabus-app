@@ -49,16 +49,8 @@ const sum = (list: Stats[]): Stats =>
   list.reduce<Stats>((t, s) => ({ lectures: add(t.lectures, s.lectures), minutes: add(t.minutes, s.minutes), exercises: add(t.exercises, s.exercises) }), {});
 
 const num = (n: number | undefined) => (n === undefined ? '—' : n.toLocaleString('en-IN'));
-const hm = (min: number | undefined) => (min === undefined ? '—' : `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m`);
 const hours = (min: number | undefined) => (min === undefined ? '—' : `${Math.round(min / 60)}h`);
 
-function summary(s: Stats) {
-  return [
-    s.lectures !== undefined && plural(s.lectures, 'lecture'),
-    s.minutes !== undefined && hm(s.minutes),
-    s.exercises !== undefined && plural(s.exercises, 'exercise'),
-  ].filter(Boolean).join(' · ');
-}
 
 /** An icon on its tinted rounded square (the frame's stat tiles and subject books). */
 function Tinted({ bg, icon, w, h, iw, ih }: { bg: string; icon: string; w: number; h: number; iw: number; ih: number }) {
@@ -360,9 +352,8 @@ export default function ProgramDetail() {
             <span className="text-[16px] font-semibold text-black">Semesters</span>
             <span className="text-[14px] text-[#5a6485]">{plural(semesters.length, 'semester')}</span>
           </div>
-          {semesters.length ? semesters.map(({ semester, rows, stats }) => {
+          {semesters.length ? semesters.map(({ semester, rows }) => {
             const isOpen = openList.includes(semester.no);
-            const line = summary(stats);
             return (
               <div key={semester.no} className="border-t border-[#edf0f6]">
                 <button
@@ -376,29 +367,23 @@ export default function ProgramDetail() {
                     <span className="block text-[16px] font-semibold leading-[22px] text-black">Semester {semester.no}</span>
                     <span className="block text-[13px] leading-[18px] text-[#5a6485]">
                       {plural(rows.length, 'subject')}
-                      {line ? <span className="sm:hidden"> · {line}</span> : null}
                     </span>
                   </span>
-                  {line ? <span className="whitespace-nowrap text-[14px] text-[#5a6485] max-sm:hidden">{line}</span> : null}
                   <img src={`${P}/chevron-${isOpen ? 'up' : 'down'}.svg`} width={12} height={6} alt="" aria-hidden className="ml-[6px] shrink-0" />
                 </button>
                 {isOpen ? (
                   <ul className="m-0 list-none p-0">
-                    {rows.map(({ subject, stats: s }, i) => {
+                    {rows.map(({ subject }, i) => {
                       const demo = demoOf(subject);
-                      const facts = summary(s);
                       return (
-                        <li key={`${subject.code}:${subject.title}`} className="flex min-h-[72px] items-center gap-[14px] border-t border-[#f0f2f7] py-[12px] pl-[74px] pr-[24px] max-sm:gap-[10px] max-sm:pl-[16px] max-sm:pr-[16px]">
+                        <li key={`${subject.code}:${subject.title}`} className="flex min-h-[76px] items-center gap-[18px] border-t border-[#f0f2f7] py-[14px] pl-[74px] pr-[24px] max-sm:min-h-[64px] max-sm:gap-[12px] max-sm:pl-[16px] max-sm:pr-[16px]">
                           <img src={subjectIcon(subject.title, i, subject.icon)} width={40} height={40} alt="" aria-hidden className="h-[40px] w-[40px] shrink-0 rounded-[10px] object-contain max-sm:h-[34px] max-sm:w-[34px]" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[15px] font-medium leading-[20px] text-black max-sm:text-[14px]">{subject.title}</span>
-                            <span className="mt-[2px] block text-[13px] leading-[18px] text-[#5a6485]">{facts || 'Coming soon'}</span>
-                          </span>
+                          <span className="min-w-0 flex-1 truncate text-[16px] font-medium leading-[22px] text-black max-sm:text-[15px]">{subject.title}</span>
                           {demo ? (
                             <Link
                               to={watchHref(demo.lesson!)}
                               title={`Free preview: ${demo.id} ${demo.title}`}
-                              className="inline-flex shrink-0 items-center gap-[6px] whitespace-nowrap rounded-full border border-[#1a6bf2] px-[12px] py-[4px] text-[13px] font-semibold text-[#1a6bf2] transition hover:bg-[#1a6bf2] hover:text-white max-sm:px-[10px] max-sm:py-[2px] max-sm:text-[12px]"
+                              className="inline-flex shrink-0 items-center gap-[6px] whitespace-nowrap rounded-full border border-[#1a6bf2] px-[14px] py-[6px] text-[13px] font-semibold text-[#1a6bf2] transition hover:bg-[#1a6bf2] hover:text-white max-sm:px-[12px] max-sm:py-[4px] max-sm:text-[12px]"
                             >
                               <svg width="10" height="11" viewBox="0 0 10 10" aria-hidden><path d="M2 1.2v7.6L8.6 5z" fill="currentColor" /></svg>
                               Preview
