@@ -144,6 +144,55 @@ const BIG_PLAY = (
   </svg>
 );
 
+// "Choose your program" 3D carousel (2026-12-07, user: a rotating carousel like a cover-flow reference,
+// in our own look). The page ships no bundle, so this is plain inline JS.
+// - Builds the cards from the real programs (/api/programs), shuffled every visit; the pre-rendered cards are the fallback.
+// - Each card gets data-pos (-2..2 or "far"); the CSS turns that into the 3D placement and animates the move.
+// - Turns every 3s; pauses on mouse hover/keyboard focus, off screen and in a hidden tab. Reduced motion: no auto-turn.
+// - Builds once: the stage stays hidden until /api/programs answers (or 2.5s pass, then the fallback shows), so
+//   the cards never get swapped out under the viewer. No per-card fill-mode animation: it pinned opacity and
+//   left cards invisible or the front card see-through.
+// - Prev/next buttons, dots, click a side card to bring it forward, swipe on touch.
+const FLOW_SCRIPT = `(function(){var root=document.querySelector('[data-flow]');if(!root)return;
+var stage=root.querySelector('.ll-flow-stage'),dots=root.querySelector('.ll-flow-dots'),tpl=stage.querySelector('.ll-flow-card');if(!tpl)return;
+var still=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+var tints=['#eaf3d9','#e8eaf8','#f6ebd7','#e2f0f3','#f5e6ec','#efe9f9'];
+var cards=[],marks=[],cur=0,timer=0,paused=false,seen=true;
+function q(el,s){return el.querySelector(s)}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function layout(){var n=cards.length;cards.forEach(function(el,i){var k=i-cur;if(k>n/2)k-=n;if(k<-n/2)k+=n;if(n%2===0&&k===-n/2)k=n/2;
+el.setAttribute('data-pos',Math.abs(k)>2?'far':String(k));if(k===0){el.tabIndex=0;el.removeAttribute('aria-hidden')}else{el.tabIndex=-1;el.setAttribute('aria-hidden','true')}});
+marks.forEach(function(d,i){if(i===cur)d.setAttribute('aria-current','true');else d.removeAttribute('aria-current')})}
+function go(i,manual){if(!cards.length)return;cur=(i+cards.length)%cards.length;layout();if(manual)restart()}
+function restart(){clearInterval(timer);if(still||cards.length<2)return;timer=setInterval(function(){if(!paused&&seen&&!document.hidden)go(cur+1)},3000)}
+function build(list,start){stage.innerHTML='';dots.innerHTML='';marks=[];
+cards=list.map(function(p,i){var el=tpl.cloneNode(true);el.href=p.href;el.style.setProperty('--tint',p.bg);
+q(el,'.ll-flow-name').textContent=p.short;q(el,'.ll-flow-mark').textContent=p.short;
+var f=q(el,'.ll-flow-full');f.textContent=p.sub;f.title=p.sub;q(el,'.ll-flow-meta').textContent=p.meta||'';
+var t=q(el,'.ll-flow-tag');t.textContent=p.tag;t.classList.toggle('is-open',!p.soon);
+el.setAttribute('aria-label',p.short+': '+p.sub+', '+p.tag);
+el.addEventListener('click',function(e){if(i!==cur){e.preventDefault();go(i,true)}});stage.appendChild(el);
+var d=document.createElement('button');d.type='button';d.className='ll-flow-dot';d.setAttribute('aria-label','Show '+p.short);
+d.addEventListener('click',function(){go(i,true)});dots.appendChild(d);marks.push(d);return el});
+root.classList.toggle('is-single',cards.length<2);cur=start||0;layout();restart();root.classList.remove('is-wait')}
+q(root,'[data-flow-prev]').addEventListener('click',function(){go(cur-1,true)});
+q(root,'[data-flow-next]').addEventListener('click',function(){go(cur+1,true)});
+root.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse')paused=true});root.addEventListener('pointerleave',function(){paused=false});
+root.addEventListener('focusin',function(e){try{if(e.target.matches(':focus-visible'))paused=true}catch(_){}});root.addEventListener('focusout',function(){paused=false});
+root.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'){go(cur-1,true)}else if(e.key==='ArrowRight'){go(cur+1,true)}});
+var sx=null;stage.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse')sx=e.clientX});
+stage.addEventListener('pointerup',function(e){if(sx===null)return;var dx=e.clientX-sx;sx=null;if(Math.abs(dx)>40)go(cur+(dx<0?1:-1),true)});
+if('IntersectionObserver' in window)new IntersectionObserver(function(e){seen=e[0].isIntersecting}).observe(root);
+var all=[].slice.call(stage.querySelectorAll('.ll-flow-card'));
+var fallback=all.map(function(el){return{short:q(el,'.ll-flow-name').textContent,sub:q(el,'.ll-flow-full').textContent,tag:q(el,'.ll-flow-tag').textContent,soon:true,href:el.getAttribute('href'),bg:el.style.getPropertyValue('--tint')}});
+var done=false;root.classList.add('is-wait');
+function useFallback(){if(done)return;done=true;build(fallback,Math.max(0,all.findIndex(function(el){return el.getAttribute('data-pos')==='0'})))}
+var wait=setTimeout(useFallback,2500);
+fetch('/api/programs',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(d){
+if(done)return;var ps=((d&&d.programs)||[]).filter(function(p){return p&&p.slug&&p.short});if(!ps.length)return useFallback();
+done=true;clearTimeout(wait);build(shuffle(ps.map(function(p,i){return{short:p.short,sub:p.name||p.place||p.university||'',meta:[p.place||p.university,p.years?p.years+' years':''].filter(Boolean).join(' · '),tag:p.soon?'Coming soon':'Available now',soon:!!p.soon,href:'/programs/'+encodeURIComponent(p.slug),bg:tints[i%tints.length]}})))
+}).catch(useFallback)})();`;
+
 // The page ships no bundle; this inline script drives the player.
 // - Loads the video when it enters view, but waits for the viewer to play it.
 // - Pauses playback when it scrolls out of view.
@@ -306,18 +355,31 @@ export function LiveLanding() {
           <div className="ll-wrap">
             <h2 className="ll-h2"><span className="ll-only-lg">Choose your program</span><span className="ll-only-sm">We&apos;re building<br />program by program</span></h2>
             <p className="ll-sub">More courses on the way.</p>
-            <div className="ll-course-grid">
-              {courses.map((c) => (
-                <div key={c.name} className="ll-course" style={{ background: c.bg }}>
-                  {icons.book}
-                  <div className="ll-course-copy">
-                    <h4>{c.name}</h4>
-                    <p>Course in development</p>
-                    <span className="ll-tag">Coming soon</span>
-                  </div>
-                  <span className="ll-course-arrow" aria-hidden="true">↗</span>
-                </div>
-              ))}
+            {/* 3D program carousel. FLOW_SCRIPT rebuilds it from the real programs (/api/programs) in random
+                order; these three cards are the no-JS / offline fallback. Positions live in data-pos (CSS). */}
+            <div className="ll-flow" data-flow role="group" aria-roledescription="carousel" aria-label="Programs">
+              <div className="ll-flow-stage">
+                {courses.map((c, i) => (
+                  <a key={c.name} href={START} className="ll-flow-card" data-pos={i - 1} style={{ '--tint': c.bg } as React.CSSProperties} tabIndex={i === 1 ? 0 : -1} aria-hidden={i === 1 ? undefined : true}>
+                    <span className="ll-flow-mark" aria-hidden="true">{c.name}</span>
+                    <span className="ll-flow-top">
+                      {icons.book}
+                      <span className="ll-flow-tag">Coming soon</span>
+                    </span>
+                    <span className="ll-flow-name">{c.name}</span>
+                    <span className="ll-flow-full">Course in development</span>
+                    <span className="ll-flow-meta" />
+                    <span className="ll-flow-go">View program <span aria-hidden="true">↗</span></span>
+                  </a>
+                ))}
+              </div>
+              <div className="ll-flow-nav">
+                <button type="button" className="ll-flow-btn" data-flow-prev aria-label="Previous program">‹</button>
+                <span className="ll-flow-dots">
+                  {courses.map((c, i) => <button key={c.name} type="button" className="ll-flow-dot" aria-label={`Show ${c.name}`} aria-current={i === 1 ? 'true' : undefined} />)}
+                </span>
+                <button type="button" className="ll-flow-btn" data-flow-next aria-label="Next program">›</button>
+              </div>
             </div>
             <div className="ll-center">
               <Btn href={START} className="ll-enroll">Enroll now</Btn>
@@ -442,6 +504,7 @@ export function LiveLanding() {
         </div>
       </footer>
       <script dangerouslySetInnerHTML={{ __html: PLAYER_SCRIPT }} />
+      <script dangerouslySetInnerHTML={{ __html: FLOW_SCRIPT }} />
     </div>
   );
 }

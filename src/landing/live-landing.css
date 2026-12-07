@@ -658,3 +658,90 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 
 /* Sections switched off with the hidden attribute (LiveLanding.tsx) stay off whatever their display rule. */
 .ll section[hidden] { display: none !important; }
+
+/* ── Closing CTA: books illustration 30% smaller (2026-12-07, user) ──
+   413px → 289px, 267px → 187px on phones; desktop keeps the old centre point. */
+.ll-cta-img { width: 289px; }
+@media (min-width: 1100px) {
+  .ll-cta-img { left: 748.75px; top: 61.6px; width: 289px; }
+}
+@media (max-width: 640px) {
+  .ll-cta-img { width: 187px; }
+}
+
+/* ── "Choose your program" 3D carousel (FLOW_SCRIPT in LiveLanding.tsx) ──
+   One card faces you; its neighbours swing back in perspective. data-pos (-2..2, far) sets the place. */
+.ll-flow { --w: 520px; --h: 300px; --side: 74%; --side2: 122%; --depth: -230px; --depth2: -440px; --turn: 34deg; --turn2: 44deg; margin-top: 44px; }
+.ll-flow-stage { position: relative; height: var(--h); perspective: 1600px; perspective-origin: 50% 45%; touch-action: pan-y; }
+.ll-flow-card {
+  position: absolute; left: 50%; top: 0; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2);
+  display: flex; flex-direction: column; overflow: hidden; padding: 30px 34px 28px;
+  border: 1px solid #e2e8f0; border-radius: 24px; background: var(--tint, #eaf3d9); color: #172019; text-decoration: none;
+  box-shadow: 0 30px 60px -32px rgb(23 32 25 / .35), 0 1px 2px rgb(0 0 0 / .04);
+  transform-origin: 50% 50%; backface-visibility: hidden;
+  transition: transform .85s cubic-bezier(.22, .7, .18, 1), opacity .6s ease, filter .6s ease, box-shadow .3s ease;
+}
+.ll-flow-stage { transition: opacity .5s ease; }
+.ll-flow.is-wait .ll-flow-stage { opacity: 0; }
+.ll-flow-card[data-pos="0"] { z-index: 5; transform: none; }
+.ll-flow-card[data-pos="-1"] { z-index: 4; transform: translateX(calc(var(--side) * -1)) translateZ(var(--depth)) rotateY(var(--turn)); filter: saturate(.9); cursor: pointer; }
+.ll-flow-card[data-pos="1"]  { z-index: 4; transform: translateX(var(--side)) translateZ(var(--depth)) rotateY(calc(var(--turn) * -1)); filter: saturate(.9); cursor: pointer; }
+.ll-flow-card[data-pos="-2"] { z-index: 3; transform: translateX(calc(var(--side2) * -1)) translateZ(var(--depth2)) rotateY(var(--turn2)); opacity: .55; filter: saturate(.75); cursor: pointer; }
+.ll-flow-card[data-pos="2"]  { z-index: 3; transform: translateX(var(--side2)) translateZ(var(--depth2)) rotateY(calc(var(--turn2) * -1)); opacity: .55; filter: saturate(.75); cursor: pointer; }
+.ll-flow-card[data-pos="far"] { z-index: 1; transform: translateZ(-700px) scale(.7); opacity: 0; pointer-events: none; }
+.ll-flow-card[data-pos="0"]:hover { box-shadow: 0 36px 70px -30px rgb(23 32 25 / .42), 0 1px 2px rgb(0 0 0 / .04); }
+
+.ll-flow-mark { position: absolute; right: -6px; bottom: -34px; font: 600 150px/1 "Clash Display", "DM Sans", sans-serif; letter-spacing: -2px; color: rgb(23 32 25 / .06); white-space: nowrap; pointer-events: none; }
+.ll-flow-top { position: relative; display: flex; align-items: center; justify-content: space-between; }
+.ll-flow-top svg { width: 40px; height: 33px; }
+.ll-flow-tag { padding: 5px 13px; border-radius: 13px; background: rgb(255 255 255 / .7); font: 500 12.5px/17px Inter, sans-serif; color: #172019; }
+.ll-flow-tag.is-open { background: #c8f169; }
+.ll-flow-name { position: relative; margin-top: 22px; font: 600 40px/1.05 "Clash Display", "DM Sans", sans-serif; letter-spacing: -.4px; }
+.ll-flow-full { position: relative; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 86%; margin-top: 10px; font: 400 15px/22px Inter, sans-serif; color: #444547; }
+.ll-flow-meta { position: relative; margin-top: 6px; font: 500 13px/18px Inter, sans-serif; color: #6b6f66; }
+.ll-flow-meta:empty { display: none; }
+.ll-flow-go { position: relative; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; height: 42px; margin-top: auto; padding: 0 18px; border-radius: 10px; background: #172019; color: #fff; font: 600 14px/1 Inter, sans-serif; transition: transform .15s ease, background-color .15s ease; }
+.ll-flow-card[data-pos="0"]:hover .ll-flow-go { background: #1d57fd; transform: translateY(-1px); }
+
+.ll-flow-nav { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 34px; }
+.ll-flow.is-single .ll-flow-nav { display: none; }
+.ll-flow-btn { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #d9dccf; border-radius: 50%; background: #fff; color: #172019; font: 400 24px/1 Inter, sans-serif; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, transform .12s ease; }
+.ll-flow-btn:hover { border-color: #172019; }
+.ll-flow-btn:active { transform: scale(.94); }
+/* Controls sit back until you reach for them (touch screens have no hover, so they stay full there). */
+@media (hover: hover) {
+  .ll-flow-nav { opacity: .45; transition: opacity .25s ease; }
+  .ll-flow-nav:hover, .ll-flow-nav:focus-within { opacity: 1; }
+}
+.ll-flow-dots { display: flex; align-items: center; gap: 8px; }
+.ll-flow-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: #c9ccc2; cursor: pointer; transition: width .35s ease, background-color .35s ease; }
+.ll-flow-dot[aria-current="true"] { width: 26px; background: #1d57fd; }
+
+@media (max-width: 1099px) {
+  .ll-flow { --w: 440px; --h: 280px; --side: 66%; --side2: 108%; }
+  .ll-flow-mark { font-size: 120px; }
+}
+@media (max-width: 640px) {
+  .ll-flow { --w: 262px; --h: 232px; --side: 58%; --side2: 96%; --depth: -170px; --depth2: -320px; --turn: 32deg; margin-top: 24px; }
+  .ll-flow-card { padding: 20px 20px 18px; border-radius: 18px; }
+  .ll-flow-card[data-pos="-2"], .ll-flow-card[data-pos="2"] { opacity: 0; pointer-events: none; }
+  .ll-flow-top svg { width: 30px; height: 25px; }
+  .ll-flow-tag { padding: 3px 9px; font-size: 10.5px; line-height: 14px; }
+  .ll-flow-name { margin-top: 14px; font-size: 28px; }
+  .ll-flow-full { max-width: 100%; margin-top: 6px; font-size: 12.5px; line-height: 18px; }
+  .ll-flow-meta { font-size: 11px; line-height: 15px; }
+  .ll-flow-go { height: 34px; padding: 0 14px; font-size: 12.5px; }
+  .ll-flow-mark { font-size: 96px; bottom: -24px; }
+  .ll-flow-nav { margin-top: 24px; }
+  .ll-flow-btn { width: 36px; height: 36px; font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ll-flow-card, .ll-flow-go, .ll-flow-dot, .ll-flow-stage, .ll-flow-nav { transition: none; }
+}
+/* Carousel tuning: a steeper fold like the reference, one card each side, quieter watermark. */
+.ll-flow { --side: 62%; --depth: -260px; --turn: 48deg; }
+.ll-flow-card[data-pos="-2"], .ll-flow-card[data-pos="2"] { opacity: 0; pointer-events: none; }
+.ll-flow-card[data-pos="-1"], .ll-flow-card[data-pos="1"] { opacity: .92; }
+.ll-flow-mark { color: rgb(23 32 25 / .045); }
+@media (max-width: 1099px) { .ll-flow { --side: 58%; } }
+@media (max-width: 640px) { .ll-flow { --side: 54%; --depth: -190px; --turn: 44deg; } }
