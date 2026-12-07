@@ -9,7 +9,7 @@ export default function Landing() {
   const { user } = useAuth();
   const { data } = useQuery<{ courses: Card[] }>('courses', '/api/courses');
   useSeo({
-    title: `${SITE} — learn your syllabus, one short lesson at a time`,
+    title: `${SITE} | learn your syllabus, one short lesson at a time`,
     description: SITE_DESCRIPTION,
     path: '/',
     jsonLd: { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE, url: location.origin + '/' },
