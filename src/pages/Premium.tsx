@@ -66,7 +66,7 @@ export default function Premium() {
   // Desktop rows: 43.97 tall with a hairline under each (Figma); phones keep their own rules.
   const rowCls = 'flex h-[43.967px] items-center border-b-[0.814px] border-[rgba(231,233,244,0.5)] dark:border-white/10 max-sm:border-b-0 max-sm:border-t max-sm:border-[#e7e9f4]';
   return (
-    <div className="relative top-0 isolate flex min-h-[100dvh] flex-col items-center justify-center overflow-x-hidden px-4 py-[130px] text-[#0e193b] dark:text-white max-md:pt-24 max-sm:top-[-6px] max-sm:flex max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:gap-[21px] max-sm:px-[19px] max-sm:py-0">
+    <div className="relative top-0 isolate flex min-h-[calc(100dvh/var(--z,1))] flex-col items-center justify-center overflow-x-hidden px-4 py-[130px] text-[#0e193b] dark:text-white max-md:pt-24 max-sm:top-[-6px] max-sm:flex max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:gap-[21px] max-sm:px-[19px] max-sm:py-0">
       <PayBackdrop mobileWave />
       <BrandCorner mobileHidden />
       <h1 className="mx-auto max-w-[684px] text-center font-clash text-[39.082px] font-medium leading-[45.596px] text-[#0e193b] dark:text-white max-sm:mb-0 max-sm:h-[56px] max-sm:w-[319px] max-sm:max-w-full max-sm:font-clash max-sm:text-[24px] max-sm:font-medium max-sm:leading-[24.966px]">

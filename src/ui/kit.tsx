@@ -110,7 +110,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
 /** nano_sylabus components/auth-shell.tsx */
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
-    <div className="relative flex min-h-screen flex-col bg-bg-primary text-text-primary">
+    <div className="relative flex min-h-[calc(100vh/var(--z,1))] flex-col bg-bg-primary text-text-primary">
       <div className="bg-dotgrid absolute inset-0 opacity-40" aria-hidden />
       <header className="relative z-10 flex items-center justify-between px-5 py-5">
         <Logo />

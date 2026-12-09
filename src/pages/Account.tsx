@@ -32,7 +32,7 @@ import { COMBO_PER_SUBJECT } from './Topics';
 export type AccountTab = 'account' | 'premium' | 'history' | 'invoices' | 'invoice' | 'preferences';
 
 const SUPPORT = 'mailto:contact@nanosyllabus.com';
-const npr = (n: number) => `NPR ${n.toLocaleString('en-IN')}`;
+const npr = (n: number) => `Rs. ${n.toLocaleString('en-IN')}`;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const fmtDate = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 
@@ -396,7 +396,7 @@ function usePremium() {
         loading: false,
         bought: MOCK_BOUGHT,
         locked: MOCK_LOCKED,
-        offers: [MOCK_TIHAR, { key: 'semester', title: 'Unlock whole semester together', sub: 'Save NPR 400 in it', tag: 'Semester', applies: 'All semester', to: '' }],
+        offers: [MOCK_TIHAR, { key: 'semester', title: 'Unlock whole semester together', sub: 'Save Rs. 400 in it', tag: 'Semester', applies: 'All semester', to: '' }],
         unlocked: 3,
         total: 40,
       };

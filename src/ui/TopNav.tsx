@@ -198,7 +198,7 @@ export function TopNav() {
 
 export function TopNavShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-white text-[#16171b] dark:bg-[#141414] dark:text-white">
+    <div className="flex min-h-[calc(100dvh/var(--z,1))] flex-col bg-white text-[#16171b] dark:bg-[#141414] dark:text-white">
       <TopNav />
       <main className="flex min-w-0 flex-1 flex-col">{children}</main>
     </div>

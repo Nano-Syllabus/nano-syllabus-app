@@ -226,7 +226,7 @@ export function MainLandingView({ variant = 'waitlist' }: { variant?: LandingVar
       data-corners={design.corners}
       data-spacing={design.spacing}
       style={LANDING_VARS as React.CSSProperties}
-      className={`lp-original font-lp-dm min-h-screen overflow-x-hidden bg-[#fafbf7] text-[#1c1e1a] antialiased selection:bg-[var(--lp-accent)] selection:text-[#1c1e1a]`}
+      className={`lp-original font-lp-dm min-h-[calc(100vh/var(--z,1))] overflow-x-hidden bg-[#fafbf7] text-[#1c1e1a] antialiased selection:bg-[var(--lp-accent)] selection:text-[#1c1e1a]`}
     >
       <a
         href="#main-content"

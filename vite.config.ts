@@ -3,13 +3,14 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 
 // The Go server (nano-syllabus-server) serves the API, media and, in
 // production, this build. In dev, Vite proxies to it.
 // NS_SERVER=https://live.nanosyllabus.com runs this UI against live data;
 // changeOrigin sends the target's Host header, which Cloudflare needs.
-const TARGET = process.env.NS_SERVER ?? 'http://localhost:8090';
+// It can also be set in .env.local (gitignored); the shell variable wins.
+const TARGET = (loadEnv('development', process.cwd(), 'NS_').NS_SERVER ?? 'http://localhost:8090').replace(/\/+$/, '');
 const SERVER = { target: TARGET, changeOrigin: true };
 
 // Dev only: make localhost behave like the app host (live.nanosyllabus.com)
@@ -81,6 +82,10 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), precompress(), liveHost()],
   server: {
     port: 5173,
+    // Lessons run in <iframe sandbox="allow-scripts" src="/lesson-frame.html">, whose origin is "null". Since
+    // Vite 5.4.12 the dev server only answers localhost origins, so the frame's module scripts were refused and
+    // every lesson (and the program page's preview thumbnail) stayed blank in dev. Allow "null" as well.
+    cors: { origin: [/^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/, 'null'] },
     proxy: {
       '/api': SERVER,
       '/media': SERVER,

@@ -392,7 +392,7 @@ export default function Topics() {
     toggleStar(starKey(no));
   };
   return (
-    <div className="min-h-[calc(100dvh_-_48px)] max-sm:bg-[linear-gradient(96.05deg,#fff_16.48%,#fbfcff_61.8%,#e8e1ff_139.37%)] dark:bg-none">
+    <div className="min-h-[calc(100dvh/var(--z,1)_-_48px)] max-sm:bg-[linear-gradient(96.05deg,#fff_16.48%,#fbfcff_61.8%,#e8e1ff_139.37%)] dark:bg-none">
       <div className="relative left-[-2px] mx-auto w-[min(1184px,100%_-_32px)] px-[27px] pb-20 pt-[62.919px] pr-[26.125px] max-sm:left-0 max-sm:ml-[33px] max-sm:mr-0 max-sm:w-[calc(100%_-_59px)] max-sm:px-0 max-sm:pb-[calc(96px_+_env(safe-area-inset-bottom))] max-sm:pt-[21px]">
         <div className="flex h-[55px] items-center justify-between gap-3 max-sm:h-[24px]">
           <h1

@@ -187,7 +187,7 @@ function CoursePicker({ courses }: { courses: Card[] }) {
       ref={ref}
       onCancel={(e) => e.preventDefault()}
       aria-labelledby="course-dialog-title"
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-3xl border border-border bg-bg-primary p-0 text-text-primary shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+      className="m-auto max-h-[calc(90dvh/var(--z,1))] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-3xl border border-border bg-bg-primary p-0 text-text-primary shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
     >
       <div className="border-b border-border bg-bg-secondary p-6 sm:p-8">
         <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-blue-600/10 text-blue-600">

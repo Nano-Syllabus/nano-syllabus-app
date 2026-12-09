@@ -55,7 +55,7 @@ export default function CourseDetail() {
 
   if (error?.status === 404) return <NotFound />;
   if (error) return <main className="wrap page"><ErrorBox message={error.message} retry={() => location.reload()} /></main>;
-  if (!c) return <div className="min-h-[100dvh] bg-[#fefefe]"><div className="h-[83px] bg-[#f1f1f1]" /><div className="h-[560px] animate-pulse bg-[#166cdb]" /></div>;
+  if (!c) return <div className="min-h-[calc(100dvh/var(--z,1))] bg-[#fefefe]"><div className="h-[83px] bg-[#f1f1f1]" /><div className="h-[560px] animate-pulse bg-[#166cdb]" /></div>;
 
   const canOpen = c.owned || user?.role === 'admin';
   const startPath = `/app/courses/${c.slug}`;
@@ -84,7 +84,7 @@ export default function CourseDetail() {
   const sessions = c.subjects.reduce((n, s) => n + s.lessonCount, 0);
 
   return (
-    <div className="min-h-[100dvh] bg-[#fefefe] font-sans text-[#0b1230]">
+    <div className="min-h-[calc(100dvh/var(--z,1))] bg-[#fefefe] font-sans text-[#0b1230]">
       <header className="h-[83px] border-b border-[#dedede] bg-[#f1f1f1]">
         <div className="mx-auto flex h-full w-[min(1274px,100%-32px)] items-center justify-between">
           <Link to={user ? '/app/topics' : '/'} reloadDocument={!user} aria-label={`${SITE} home`}>
@@ -166,7 +166,7 @@ export default function CourseDetail() {
             <hr className="my-[28px] border-[#eef1f5]" />
             <p className="flex items-start gap-4 text-[17px] leading-[22.5px] text-[#304254]">
               <svg width="24" height="26" viewBox="0 0 24 26" aria-hidden className="mt-1 shrink-0"><path d="M12 1 2 5v7c0 6 4.3 11.4 10 13 5.7-1.6 10-7 10-13V5z" fill="#3b69fc" /><path d="m7.5 13 3 3 6-6" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              {paid ? `Pay ${'NPR ' + rupees(c.pricePaisa)} by QR from any bank app, eSewa or Khalti; we confirm it and open your access.` : 'Start straight away; no payment needed.'}
+              {paid ? `Pay ${'Rs. ' + rupees(c.pricePaisa)} by QR from any bank app, eSewa or Khalti; we confirm it and open your access.` : 'Start straight away; no payment needed.'}
             </p>
             {actionError ? <p role="alert" className="mt-4 text-sm text-[#c53030]">{actionError}</p> : null}
             <button type="button" onClick={() => void start()} disabled={busy} className="mt-[22px] h-[68px] w-full cursor-pointer rounded-[16.8px] bg-[#3b69fc] text-[19.7px] font-bold text-white shadow-[0_8px_18px_rgba(59,105,252,0.30)] transition hover:bg-[#2f5bf0] disabled:opacity-60">
@@ -183,7 +183,7 @@ export default function CourseDetail() {
               <h3 className="font-manrope text-[28px] font-bold leading-[33px]">NanoSyllabus</h3>
               <dl className="mt-[45px] grid grid-cols-[199px_1fr] gap-y-[25px] text-lg font-medium max-sm:grid-cols-[140px_1fr]">
                 <dt className="text-[#6d7797]">Course Fee</dt>
-                <dd>{paid ? `NPR ${rupees(c.pricePaisa)}` : 'Free'}</dd>
+                <dd>{paid ? `Rs. ${rupees(c.pricePaisa)}` : 'Free'}</dd>
                 <dt className="text-[#6d7797]">Course Validity</dt>
                 <dd>{paid ? ACCESS : 'Always open'}</dd>
                 <dt className="text-[#6d7797]">Who Should Join?</dt>

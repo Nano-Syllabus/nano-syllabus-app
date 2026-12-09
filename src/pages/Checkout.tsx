@@ -136,7 +136,7 @@ export default function Checkout() {
   const approved = pay?.status === 'approved' || Boolean(c?.owned);
   const pending = pay?.status === 'pending';
   const step: 1 | 2 | 3 = approved || pending ? 3 : params.get('step') === '2' ? 2 : 1;
-  const amount = c ? `NPR ${rupees(c.pricePaisa)}` : '…';
+  const amount = c ? `Rs. ${rupees(c.pricePaisa)}` : '…';
   const remark = status?.remark ?? '…';
   const startHref = `/app/courses/${slug}`;
 
@@ -277,7 +277,7 @@ export default function Checkout() {
   }
 
   return (
-    <div className="relative isolate min-h-[100dvh] overflow-x-hidden px-4 pb-20 text-[#0e193b] dark:text-white max-sm:flex max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:px-[30px] max-sm:py-[60px]">
+    <div className="relative isolate min-h-[calc(100dvh/var(--z,1))] overflow-x-hidden px-4 pb-20 text-[#0e193b] dark:text-white max-sm:flex max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:px-[30px] max-sm:py-[60px]">
       <PayBackdrop mobileWave />
       <BrandCorner mobileHidden />
       {/* Desktop: the frame at 0.869 (see top). Phones (340:8838): no logo, no heading, no card frame. */}

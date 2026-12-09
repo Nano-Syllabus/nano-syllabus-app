@@ -132,7 +132,7 @@
     text-rendering: optimizeLegibility;
   }
   body {
-    min-height: 100vh;
+    min-height: calc(100vh / var(--z, 1));
     background-color: var(--bg-primary);
     color: var(--text-primary);
     font-family: var(--font-sans);
@@ -200,3 +200,8 @@ html[data-motion="reduce"] *::after {
   .ns-page { animation: none; }
   @view-transition { navigation: none; }
 }
+
+/* Whole-site scale (2026-12-08, user): at 100% browser zoom the site looks the way it did at 90%.
+   Tablets and up only; phones keep full-size text. --z lets screen-height sizes (100vh/100dvh)
+   divide it back out, since zoom shrinks viewport units too. Same block in ui.css, live-landing.css, landing.css. */
+@media (min-width: 768px) { :root { zoom: 0.9; --z: 0.9; } }

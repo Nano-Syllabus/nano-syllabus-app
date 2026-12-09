@@ -53,7 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     });
 
   return (
-    <div className="flex h-[100dvh] overflow-hidden bg-bg-primary text-text-primary">
+    <div className="flex h-[calc(100dvh/var(--z,1))] overflow-hidden bg-bg-primary text-text-primary">
       <aside
         className={
           'fixed inset-y-0 left-0 z-30 flex flex-col border-r border-border bg-bg-primary transition-[width,transform] duration-200 ease-in-out motion-reduce:transition-none md:static md:translate-x-0 ' +

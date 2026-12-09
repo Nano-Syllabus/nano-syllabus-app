@@ -37,5 +37,5 @@ export default function Demo() {
       off = true;
     };
   }, [navigate, user]);
-  return <div className="min-h-[100dvh]" />;
+  return <div className="min-h-[calc(100dvh/var(--z,1))]" />;
 }

@@ -28,7 +28,7 @@ export default function Onboarding() {
 
   if (!user && ready) return <Navigate to="/login?next=/onboarding" replace />;
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-white px-4 text-center dark:bg-[#121214] dark:text-white">
+    <div className="flex min-h-[calc(100dvh/var(--z,1))] flex-col items-center justify-center bg-white px-4 text-center dark:bg-[#121214] dark:text-white">
       {error ? (
         <p role="alert" className="text-sm text-[#c53030]">{error}</p>
       ) : (

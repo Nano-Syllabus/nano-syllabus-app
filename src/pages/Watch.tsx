@@ -113,7 +113,7 @@ export default function Watch() {
   // breadcrumb, a segment per lesson, points; the lesson in a bordered panel;
   // the subject's lessons as cards on the right.
   return (
-    <div className="min-h-[100dvh] bg-white text-[#16171b] dark:bg-[#121214] dark:text-white">
+    <div className="min-h-[calc(100dvh/var(--z,1))] bg-white text-[#16171b] dark:bg-[#121214] dark:text-white">
       <header className="flex h-[60px] items-center gap-3 px-[6px] pr-4">
         <Link to={back} aria-label="Close lesson" className="flex h-[48px] w-[37px] shrink-0 items-center justify-center rounded-lg bg-[#f2f3f5] text-[#3a3a3a] transition hover:bg-[#e8e9ec] dark:bg-white/10 dark:text-white">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M2 2l12 12M14 2 2 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>

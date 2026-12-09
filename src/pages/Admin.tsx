@@ -53,7 +53,7 @@ type ManualPayment = {
 
 type Msg = { ok: boolean; text: string } | null;
 
-const npr = (paisa: number) => `NPR ${(paisa / 100).toLocaleString('en-IN')}`;
+const npr = (paisa: number) => `Rs. ${(paisa / 100).toLocaleString('en-IN')}`;
 const initial = (name: string) => (name.trim()[0] || '?').toUpperCase();
 
 function ago(iso: string | null | undefined) {
@@ -689,7 +689,7 @@ function ShotViewer({ p, busy, onClose, onReview }: { p: ManualPayment; busy: bo
     <div role="dialog" aria-modal="true" aria-label={`Payment from ${p.userName}`} className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={onClose}>
       <div className="grid max-h-full w-full max-w-3xl gap-3 overflow-auto rounded-2xl bg-card p-4 text-text-primary sm:grid-cols-[minmax(0,1fr)_240px]" onClick={(e) => e.stopPropagation()}>
         <a href={`/api/admin/payments/${p.id}/screenshot`} target="_blank" rel="noreferrer" className="block min-w-0">
-          <img src={`/api/admin/payments/${p.id}/screenshot`} alt={`Payment screenshot from ${p.userName}`} className="max-h-[70vh] w-full rounded-xl border border-border bg-bg-secondary object-contain" />
+          <img src={`/api/admin/payments/${p.id}/screenshot`} alt={`Payment screenshot from ${p.userName}`} className="max-h-[calc(70vh/var(--z,1))] w-full rounded-xl border border-border bg-bg-secondary object-contain" />
         </a>
         <div className="grid content-start gap-3">
           <div className="flex items-start justify-between gap-2">
