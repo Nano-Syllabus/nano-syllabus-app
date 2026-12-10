@@ -1,13 +1,14 @@
 // /app/admin: what needs an admin today. Count tiles double as the tabs
-// (?tab= in the address): the review queue, QR payments, every push, course
-// versions and the team. Same API as before; only the layout changed.
+// (?tab= in the address): the review queue (subjects asking to go live, then
+// lesson pushes), QR payments, subject prices, every push, versions, the team.
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Check,
   ChevronRight,
   ClipboardCheck,
+  BookOpen,
   Copy,
   History,
   ImageIcon,
@@ -28,10 +29,11 @@ import { useAuth } from '../lib/auth';
 import { SITE, useSeo } from '../lib/seo';
 import type { StaffMember, Submission, VersionedCourse } from '../lib/types';
 
-type Tab = 'review' | 'payments' | 'all' | 'versions' | 'teachers';
+type Tab = 'review' | 'payments' | 'subjects' | 'all' | 'versions' | 'teachers';
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: 'review', label: 'Review queue', icon: <ClipboardCheck size={18} /> },
   { id: 'payments', label: 'Payments', icon: <Wallet size={18} /> },
+  { id: 'subjects', label: 'Subjects', icon: <BookOpen size={18} /> },
   { id: 'all', label: 'All pushes', icon: <Inbox size={18} /> },
   { id: 'versions', label: 'Course versions', icon: <Layers size={18} /> },
   { id: 'teachers', label: 'Team', icon: <Users size={18} /> },
@@ -50,6 +52,20 @@ type ManualPayment = {
   courseSlug: string;
   courseTitle: string;
 };
+
+type PublishRequest = {
+  id: number;
+  slug: string;
+  title: string;
+  code: string;
+  listings: { program: string; short: string; semester: number; part: string }[];
+  requestedBy: string;
+  createdAt: string;
+};
+type SiteSubject = { slug: string; title: string; tagline: string; pricePaisa: number; published: boolean; lessons: number; learners: number };
+type SubjectsData = { requests: PublishRequest[]; subjects: SiteSubject[]; defaultPricePaisa: number };
+const SUBJECTS_KEY = 'admin:subjects';
+const SUBJECTS_URL = '/api/admin/subjects';
 
 type Msg = { ok: boolean; text: string } | null;
 
@@ -83,8 +99,11 @@ function AdminHome() {
   const { data: queue } = useQuery<{ submissions: Submission[] }>('admin:subs:review', '/api/admin/submissions?status=review');
   const { data: pays } = useQuery<{ payments: ManualPayment[] }>('admin:payments', '/api/admin/payments');
   const { data: staff } = useQuery<{ staff: StaffMember[] }>('admin:staff', '/api/admin/staff');
+  const { data: subjects } = useQuery<SubjectsData>(SUBJECTS_KEY, SUBJECTS_URL);
+  const waiting = queue && subjects ? queue.submissions.length + subjects.requests.length : null;
   const count: Partial<Record<Tab, { n: number | null; hint: string; hot?: boolean }>> = {
-    review: { n: queue?.submissions.length ?? null, hint: 'waiting', hot: !!queue?.submissions.length },
+    review: { n: waiting, hint: 'waiting', hot: !!waiting },
+    subjects: { n: subjects?.subjects.length ?? null, hint: 'on the site' },
     payments: { n: pays ? pays.payments.filter((p) => p.status === 'pending').length : null, hint: 'to check', hot: !!pays?.payments.some((p) => p.status === 'pending') },
     teachers: { n: staff?.staff.length ?? null, hint: 'people' },
   };
@@ -98,12 +117,12 @@ function AdminHome() {
             <ShieldCheck size={14} /> Admin
           </span>
           <h1 className="m-0 font-clash text-[2rem] font-semibold leading-tight tracking-tight sm:text-[2.4rem]">
-            {queue && pays ? (todo ? `${todo} thing${todo === 1 ? '' : 's'} need you` : 'All caught up') : 'Admin'}
+            {waiting !== null && pays ? (todo ? `${todo} thing${todo === 1 ? '' : 's'} need you` : 'All caught up') : 'Admin'}
           </h1>
         </div>
       </header>
 
-      <nav role="tablist" className="flex min-w-0 gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-5 sm:overflow-visible">
+      <nav role="tablist" className="flex min-w-0 gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-6">
         {TABS.map((t) => {
           const c = count[t.id];
           const on = tab === t.id;
@@ -136,7 +155,7 @@ function AdminHome() {
       </nav>
 
       <div key={tab} className="animate-fade-in">
-        {tab === 'teachers' ? <Teachers /> : tab === 'versions' ? <CourseVersions /> : tab === 'payments' ? <Payments /> : <Submissions status={tab === 'review' ? 'review' : ''} />}
+        {tab === 'teachers' ? <Teachers /> : tab === 'versions' ? <CourseVersions /> : tab === 'payments' ? <Payments /> : tab === 'subjects' ? <Subjects /> : tab === 'review' ? <ReviewQueue /> : <Submissions status="" />}
       </div>
     </main>
   );
@@ -199,6 +218,7 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
       {options.map((o) => (
         <button
           key={o.id}
+          type="button"
           role="tab"
           aria-selected={value === o.id}
           onClick={() => onChange(o.id)}
@@ -231,13 +251,14 @@ const DOT: Record<string, string> = {
   superseded: 'bg-border',
 };
 
-function Submissions({ status }: { status: string }) {
+function Submissions({ status, quiet }: { status: string; quiet?: boolean }) {
   const { data, error } = useQuery<{ submissions: Submission[] }>(`admin:subs:${status}`, `/api/admin/submissions?status=${status}`);
   if (error) return <ErrorBox message={error.message} retry={() => location.reload()} />;
   if (!data) return <Skeleton />;
+  if (!data.submissions.length && quiet) return null;
   if (!data.submissions.length)
     return status === 'review' ? (
-      <Empty icon={<Check size={22} />} title="Nothing waiting for review" text="New pushes from the studio land here after the site checks them." />
+      <Empty icon={<Check size={22} />} title="Nothing waiting for review" text="Subjects published from the studio and new lesson pushes wait here for you." />
     ) : (
       <Empty icon={<Inbox size={22} />} title="No pushes yet" />
     );
@@ -273,6 +294,199 @@ function Submissions({ status }: { status: string }) {
           </span>
           <ChevronRight size={18} className="flex-none text-text-muted transition group-hover:translate-x-0.5" />
         </Link>
+      ))}
+    </div>
+  );
+}
+
+/* ── subjects: publish requests and prices ───────────────────────────── */
+
+const inputCls =
+  'h-11 w-full rounded-lg border border-border bg-bg-primary px-3 text-text-primary outline-none placeholder:text-text-muted focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20';
+
+async function reloadSubjects() {
+  const next = await api<SubjectsData>(SUBJECTS_URL);
+  setCached(SUBJECTS_KEY, () => next);
+  invalidate('courses', 'course:', 'programs', 'home');
+}
+
+/** The studio's Publish on a subject waits here until an admin sets its price; below it, the lesson pushes. */
+function ReviewQueue() {
+  const { data, error } = useQuery<SubjectsData>(SUBJECTS_KEY, SUBJECTS_URL);
+  const [msg, setMsg] = useState<Msg>(null);
+  return (
+    <div className="grid gap-5">
+      <Banner msg={msg} onClose={() => setMsg(null)} />
+      {error && <ErrorBox message={error.message} retry={() => location.reload()} />}
+      {!!data?.requests.length && (
+        <section className="grid gap-3">
+          <p className="m-0 text-sm text-text-muted">Subjects to publish. Set what each one costs; it goes on the website when you approve.</p>
+          {data.requests.map((q) => (
+            <RequestCard key={q.id} q={q} now={data.subjects.find((s) => s.slug === q.slug)} defaultPaisa={data.defaultPricePaisa} onDone={setMsg} />
+          ))}
+        </section>
+      )}
+      <Submissions status="review" quiet={!!data?.requests.length} />
+    </div>
+  );
+}
+
+function RequestCard({ q, now, defaultPaisa, onDone }: { q: PublishRequest; now?: SiteSubject; defaultPaisa: number; onDone: (m: Msg) => void }) {
+  const decide = async (approve: boolean, body: object) => {
+    await api(`/api/admin/publish-requests/${q.id}/${approve ? 'approve' : 'reject'}`, { method: 'POST', body });
+    onDone({ ok: true, text: approve ? `${q.title} is approved${now?.lessons ? ' and live' : ': it shows as “Coming soon” until its first lessons are approved'}.` : `${q.title} was sent back. The studio shows your note.` });
+    await reloadSubjects();
+  };
+  const where = q.listings.map((l) => `${l.short || l.program} · ${l.part || `Semester ${l.semester}`}`).join(', ');
+  return (
+    <section className="grid gap-4 rounded-2xl border border-amber-500/40 bg-card p-4 sm:p-5">
+      <div className="grid gap-1">
+        <span className="flex flex-wrap items-center gap-2">
+          <b className="type-student-card-title">{q.title}</b>
+          {q.code && <span className="font-mono text-xs text-text-muted">{q.code}</span>}
+          <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-warning">Wants to go live</span>
+        </span>
+        <span className="text-xs text-text-muted" title={when(q.createdAt)}>
+          {where} · {now?.lessons ? `${now.lessons} lessons on the site` : 'no lessons on the site yet'}
+          {q.requestedBy ? ` · ${q.requestedBy}` : ''} · {ago(q.createdAt)}
+        </span>
+      </div>
+      <SubjectForm
+        pricePaisa={now?.pricePaisa || defaultPaisa}
+        tagline={now?.tagline ?? ''}
+        wasFree={now?.pricePaisa === 0 && now.learners > 0}
+        submit="Approve and publish"
+        onSubmit={(v) => decide(true, v)}
+        cancel="Send back"
+        onCancel={async () => {
+          const note = (prompt(`Why is ${q.title} being sent back? The studio shows this.`) || '').trim();
+          if (note) await decide(false, { note });
+        }}
+      />
+    </section>
+  );
+}
+
+/** Paid or free, the price in rupees and the short line shown on the subject's page. */
+function SubjectForm(p: {
+  pricePaisa: number;
+  tagline: string;
+  wasFree: boolean;
+  submit: string;
+  onSubmit: (v: { pricePaisa: number; tagline: string }) => Promise<void>;
+  cancel: string;
+  onCancel: () => void | Promise<void>;
+}) {
+  const id = useId();
+  const [paid, setPaid] = useState<'paid' | 'free'>(p.pricePaisa > 0 ? 'paid' : 'free');
+  const [rupees, setRupees] = useState(String(p.pricePaisa > 0 ? p.pricePaisa / 100 : 800));
+  const [tagline, setTagline] = useState(p.tagline);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const run = async (fn: () => void | Promise<void>) => {
+    setBusy(true);
+    setError('');
+    try {
+      await fn();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form
+      className="grid gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run(() => p.onSubmit({ pricePaisa: paid === 'free' ? 0 : Math.round(Number(rupees) * 100), tagline: tagline.trim() }));
+      }}
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="grid gap-1">
+          <span className="text-sm font-medium">Payment</span>
+          <Segmented
+            value={paid}
+            onChange={setPaid}
+            options={[
+              { id: 'paid', label: 'Paid' },
+              { id: 'free', label: 'Free' },
+            ]}
+          />
+        </div>
+        {paid === 'paid' && (
+          <label className="grid w-36 gap-1 text-sm font-medium" htmlFor={id + 'p'}>
+            Price (Rs)
+            <input id={id + 'p'} className={inputCls} type="number" inputMode="numeric" min={10} max={100000} step={1} required value={rupees} onChange={(e) => setRupees(e.target.value)} />
+          </label>
+        )}
+        <label className="grid min-w-[220px] flex-1 gap-1 text-sm font-medium" htmlFor={id + 't'}>
+          Short line on its page
+          <input id={id + 't'} className={inputCls} maxLength={200} placeholder="Leave empty to keep the studio's" value={tagline} onChange={(e) => setTagline(e.target.value)} />
+        </label>
+      </div>
+      {p.wasFree && paid === 'paid' && <p className="m-0 text-sm text-text-muted">It is free now. Learners already in its lessons keep their access; everyone else pays.</p>}
+      {error && (
+        <p role="alert" className="m-0 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button className={btnPrimary} disabled={busy}>
+          <Check size={15} /> {p.submit}
+        </button>
+        <button type="button" className={btnOutline} disabled={busy} onClick={() => void run(p.onCancel)}>
+          {p.cancel}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Every course on the site with its price. The site keeps these: a push from the studio never changes them. */
+function Subjects() {
+  const { data, error } = useQuery<SubjectsData>(SUBJECTS_KEY, SUBJECTS_URL);
+  const [open, setOpen] = useState('');
+  const [msg, setMsg] = useState<Msg>(null);
+  if (error) return <ErrorBox message={error.message} retry={() => location.reload()} />;
+  if (!data) return <Skeleton />;
+  if (!data.subjects.length) return <Empty icon={<BookOpen size={22} />} title="No subjects yet" text="A subject appears here once its first lessons are approved." />;
+  return (
+    <div className="grid gap-3">
+      <p className="m-0 text-sm text-text-muted">New subjects start at {npr(data.defaultPricePaisa)}. A price you set here stays, whatever the studio pushes.</p>
+      <Banner msg={msg} onClose={() => setMsg(null)} />
+      {data.subjects.map((s) => (
+        <section key={s.slug} className="grid gap-4 rounded-2xl border border-border bg-card p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="grid min-w-0 flex-1 gap-0.5">
+              <b className="type-student-card-title truncate">{s.title}</b>
+              <span className="text-xs text-text-muted">
+                {s.lessons} {s.lessons === 1 ? 'lesson' : 'lessons'} · {s.learners} {s.learners === 1 ? 'learner' : 'learners'}
+                {s.published ? '' : ' · hidden on the site'}
+              </span>
+            </span>
+            <b className={'font-clash text-lg font-semibold ' + (s.pricePaisa ? '' : 'text-green-700 dark:text-green-400')}>{s.pricePaisa ? npr(s.pricePaisa) : 'Free'}</b>
+            <button className={btnOutline} aria-expanded={open === s.slug} onClick={() => setOpen(open === s.slug ? '' : s.slug)}>
+              Edit
+            </button>
+          </div>
+          {open === s.slug && (
+            <SubjectForm
+              pricePaisa={s.pricePaisa}
+              tagline={s.tagline}
+              wasFree={s.pricePaisa === 0}
+              submit="Save"
+              cancel="Cancel"
+              onCancel={() => setOpen('')}
+              onSubmit={async (v) => {
+                await api(`/api/admin/subjects/${encodeURIComponent(s.slug)}`, { method: 'PUT', body: v });
+                setMsg({ ok: true, text: `${s.title} is ${v.pricePaisa ? npr(v.pricePaisa) : 'free'} now.` });
+                await reloadSubjects();
+                setOpen('');
+              }}
+            />
+          )}
+        </section>
       ))}
     </div>
   );

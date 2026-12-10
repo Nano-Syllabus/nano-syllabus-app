@@ -168,6 +168,15 @@ a.list-item:hover { background: var(--bg-soft); }
 .lesson-frame { width: 100%; }
 /* A lesson that asked for the whole screen (lesson frame `layout`). */
 .lesson-frame-full { position: fixed; inset: 0; z-index: 80; margin: 0; background: #f7f7f5; }
+/* The page itself took the screen (full-screen button): the frame fills it, whatever height it had inline. */
+.lesson-frame:fullscreen { background: #000; }
+.lesson-frame:fullscreen:not(.lesson-frame-turned) > iframe { height: 100% !important; }
+/* Full screen on a phone that can't turn itself (iPhone): the frame is laid out sideways and turned a quarter,
+   clear of the notch and the home bar. Inside it the player sees a landscape screen. */
+.lesson-frame-turned { background: #000; }
+.lesson-frame-turned > iframe { --along: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); position: absolute; top: env(safe-area-inset-top); left: 100%;
+  width: var(--along) !important; height: 100vw !important; transform: rotate(90deg); transform-origin: 0 0; }
+@supports (height: 100dvh) { .lesson-frame-turned > iframe { --along: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); } }
 .lesson-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 64px 16px 24px; }
 .lesson-loading-stage { width: min(1394px, 100%); max-height: 100%; aspect-ratio: 16 / 10; border-radius: 12px; }
 .lesson-loading-close { position: absolute; top: 14px; left: 14px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; color: #3a3a3a; cursor: pointer; }

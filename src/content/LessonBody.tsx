@@ -143,9 +143,11 @@ function Interactive({ lesson, onSave, onExit, loader }: { lesson: PlayableLesso
 
 // A video's full-screen button, like a phone's video app: the real screen, on its
 // side. The frame can't take these itself (the sandbox grants it nothing), so it
-// asks and the page does it, within the tap that was just made in the frame. An
-// iPhone has neither: the video fills the page, and the phone is turned by hand.
-function takeScreen(el: HTMLElement | null, on: boolean) {
+// asks and the page does it, within the tap that was just made in the frame.
+// Resolves to true when the phone itself turned sideways. An iPhone has neither
+// call (and some Android browsers refuse the lock): then the page turns the frame
+// instead, see `turned` in SandboxedLesson.
+async function takeScreen(el: HTMLElement | null, on: boolean): Promise<boolean> {
   const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
   // Older iPad Safari (before 16.4) has only the webkit-prefixed calls.
   type WebkitEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
@@ -153,18 +155,44 @@ function takeScreen(el: HTMLElement | null, on: boolean) {
   const doc = document as WebkitDoc;
   if (on) {
     const e = el as WebkitEl | null;
-    const ask = e?.requestFullscreen ? e.requestFullscreen() : e?.webkitRequestFullscreen?.();
-    void Promise.resolve(ask).then(() => orientation?.lock?.('landscape')).catch(() => {});
+    try {
+      await (e?.requestFullscreen ? e.requestFullscreen() : e?.webkitRequestFullscreen?.());
+      if (!orientation?.lock) return false;
+      await orientation.lock('landscape');
+      return true;
+    } catch {
+      return false;
+    }
   } else {
-    orientation?.unlock?.();
+    try { orientation?.unlock?.(); } catch { /* not locked */ }
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     else if (doc.webkitFullscreenElement) void Promise.resolve(doc.webkitExitFullscreen?.()).catch(() => {});
+    return false;
   }
 }
+
+// A phone held upright. Tablets and desktop windows keep the video as it is.
+const UPRIGHT_PHONE = '(orientation: portrait) and (pointer: coarse) and (max-width: 600px)';
 
 /** An interactive lesson in the sealed lesson frame (lesson frame protocol 1). */
 function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableLesson; onSave: OnSave; onExit?: () => void; loader?: ReactNode }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  // Full screen on a phone that would not turn itself: the whole frame is turned
+  // a quarter while the phone is upright, as a video app does, and goes back once
+  // the phone is held sideways. Turning the frame from outside keeps every size
+  // the player measures inside it true (a rotation inside the player would not).
+  const [wantsSide, setWantsSide] = useState(false);
+  const [upright, setUpright] = useState(() => matchMedia(UPRIGHT_PHONE).matches);
+  const turned = wantsSide && upright;
+  const fullAsk = useRef(0);
+  useEffect(() => {
+    const mq = matchMedia(UPRIGHT_PHONE);
+    const onChange = () => setUpright(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
   const [height, setHeight] = useState(0);
   // `layout {full}`: the lesson is a whole player (the topic player) and asks
   // for the screen, as the Electrical Machines app has it. `exit`: its close.
@@ -230,12 +258,24 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
         case 'exit':
           exit.current?.();
           break;
-        case 'fullscreen':
-          takeScreen(frame.current, m.on === true);
+        case 'fullscreen': {
+          const ask = ++fullAsk.current;
+          if (m.on !== true) {
+            setWantsSide(false);
+            void takeScreen(null, false);
+            break;
+          }
+          void takeScreen(box.current, true).then((phoneTurned) => {
+            if (ask !== fullAsk.current) return; // closed again meanwhile
+            // A granted lock turns the phone a moment later; only then is it left alone.
+            window.setTimeout(() => { if (ask === fullAsk.current) setWantsSide(true); }, phoneTurned ? 700 : 0);
+          });
           break;
+        }
         case 'error':
           clearTimeout(timeout);
           setFull(false);
+          setWantsSide(false);
           setError(String(m.message ?? 'This lesson hit a problem.'));
           break;
       }
@@ -256,29 +296,32 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
   useEffect(() => {
     const onChange = () => {
       const d = document as Document & { webkitFullscreenElement?: Element | null };
-      if (!document.fullscreenElement && !d.webkitFullscreenElement) frame.current?.contentWindow?.postMessage({ ns: 1, type: 'fullscreen', on: false }, '*');
+      if (document.fullscreenElement || d.webkitFullscreenElement) return;
+      fullAsk.current++;
+      setWantsSide(false);
+      frame.current?.contentWindow?.postMessage({ ns: 1, type: 'fullscreen', on: false }, '*');
     };
     document.addEventListener('fullscreenchange', onChange);
     document.addEventListener('webkitfullscreenchange', onChange);
     return () => {
       document.removeEventListener('fullscreenchange', onChange);
       document.removeEventListener('webkitfullscreenchange', onChange);
-      takeScreen(null, false);
+      void takeScreen(null, false);
     };
   }, []);
 
   // No page scroll behind a full-screen lesson.
   useEffect(() => {
-    if (!full) return;
+    if (!full && !turned) return;
     const prev = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
     return () => {
       document.documentElement.style.overflow = prev;
     };
-  }, [full]);
+  }, [full, turned]);
 
   return (
-    <div className={full ? 'lesson-frame lesson-frame-full' : 'lesson-frame'}>
+    <div ref={box} className={`lesson-frame${full || turned ? ' lesson-frame-full' : ''}${turned ? ' lesson-frame-turned' : ''}`}>
       {error && <Unavailable message={`This lesson didn't load. ${error}`} retry={() => setAttempt((n) => n + 1)} />}
       {APP_LOADERS && !shown && !error && (loader ?? (full ? (
         <div className="lesson-loading" role="status" aria-label="Loading the lesson">
