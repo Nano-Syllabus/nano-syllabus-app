@@ -95,7 +95,7 @@ const counselors = [
   {
     id: 'prashant', name: 'Prashant Soni', role: 'Co-founder, Nano Syllabus', photo: `${C}/prashant-card.webp`, w: 406, h: 406, action: 'whatsapp',
     title: '“My bachelor took 6 years”',
-    note: ["I always learned by understanding, and I scored excellent marks until Grade 12. In engineering, there wasn't enough time or resources to keep learning that way. So I built NanoSyllabus to help students learn by understanding, in less time, with everything they need."],
+    note: ["I always learned by understanding, and I scored excellent marks until Grade 12. In engineering, there wasn't enough time and resources to keep learning that way. So I built NanoSyllabus to help students learn by understanding, in less time, with everything they need."],
   },
 ];
 
