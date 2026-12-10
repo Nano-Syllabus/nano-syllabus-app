@@ -80,17 +80,22 @@ const rows: [string, string, string, string][] = [
 ];
 
 /* "Not sure where to start? Talk to us." (2026-12-08, replaced "Book a free counselor"):
-   one card per founder with photo, name, role, a first-person note and a button:
+   one card per founder: photo with name and role below it, a first-person note (optional bold title) and a button:
    "Book a call" (Calendly) or "Chat on WhatsApp" (wa.me). Photos in public/landing/counselor/. */
 const C = '/landing/counselor';
 const counselors = [
   {
-    id: 'ramesh', name: 'Ramesh Shrestha', role: 'Co-Founder, Chairman', photo: `${C}/ramesh-card.webp`, w: 336, h: 420, action: 'call',
-    note: 'From the classroom, I see the same thing every year. Students know the topic, then lose marks in how they write the answer. Good marks come from clear concepts and the right practice.',
+    id: 'ramesh', name: 'Ramesh Shrestha', role: 'Co-founder, Nano Syllabus', photo: `${C}/ramesh-card.webp`, w: 336, h: 420, action: 'call',
+    title: '“Tough subjects in small and clear lessons, at your own pace”',
+    note: [
+      "In more than 25 years in engineering and IT education, I have seen capable students lose confidence, not because they lacked ability, but because no one showed them how to turn hard work into real understanding.",
+      "Lost motivation, self-doubt, career questions: I'll listen and help you find your next step.",
+    ],
   },
   {
-    id: 'prashant', name: 'Prashant Soni', role: 'Co-Founder, CEO', photo: `${C}/prashant-card.webp`, w: 406, h: 406, action: 'whatsapp',
-    note: "I always learned by understanding, and I scored excellent marks until Grade 12. In engineering, there wasn't enough time or resources to keep learning that way. So I built NanoSyllabus to help students learn by understanding, in less time, with everything they need.",
+    id: 'prashant', name: 'Prashant Soni', role: 'Co-founder, Nano Syllabus', photo: `${C}/prashant-card.webp`, w: 406, h: 406, action: 'whatsapp',
+    title: '“My bachelor took 6 years”',
+    note: ["I always learned by understanding, and I scored excellent marks until Grade 12. In engineering, there wasn't enough time or resources to keep learning that way. So I built NanoSyllabus to help students learn by understanding, in less time, with everything they need."],
   },
 ];
 
@@ -340,7 +345,10 @@ export function LiveLanding() {
                     <h3>{c.name}</h3>
                     <p>{c.role}</p>
                   </div>
-                  <blockquote className="ll-talk-note">{c.note}</blockquote>
+                  <blockquote className="ll-talk-note">
+                    {c.title && <p className="ll-talk-title">{c.title}</p>}
+                    {c.note.map((t) => <p key={t}>{t}</p>)}
+                  </blockquote>
                   {c.action === 'call' ? (
                     <a href={BOOK_CALL_URL} target="_blank" rel="noopener" className="ll-talk-btn is-call">
                       Book a call <Arrow size={16} />
