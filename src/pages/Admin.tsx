@@ -855,7 +855,7 @@ function Payments() {
                     <b className="font-clash text-xl font-semibold leading-none">{npr(p.amountPaisa)}</b>
                     <span className={'rounded-full px-2 py-0.5 text-xs font-semibold ' + PAY_TONE[p.status]}>{PAY_WORD[p.status]}</span>
                   </div>
-                  <span className="truncate text-sm">
+                  <span className="text-sm">
                     <b className="capitalize">{p.userName}</b> <span className="text-text-muted">· {p.courseTitle || p.courseSlug}</span>
                   </span>
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">

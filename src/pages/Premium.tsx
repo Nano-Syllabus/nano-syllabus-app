@@ -1,12 +1,13 @@
 // /app/premium/:slug, the Figma "Unlock premium" frames (385:2533 desktop,
 // 385:298 mobile): the Clash headline, Benefits / Free / Premium comparison,
 // and Purchase, which opens the QR payment steps (/app/checkout/:slug).
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+// /app/premium/semester/:program/:semester is the same page for a whole semester, one subject free.
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { SITE, useSeo } from '../lib/seo';
 import type { CourseDetail } from '../lib/types';
-import { COMBO_PER_SUBJECT } from './Topics';
+import { comboPath, type Combo } from '../lib/combo';
 
 export const rupees = (paisa: number) => (paisa / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 
@@ -50,16 +51,19 @@ const Check = ({ index }: { index: number }) => (
 );
 
 export default function Premium() {
-  const { slug = '' } = useParams();
+  const { slug = '', program = '', semester = '' } = useParams();
   const { user } = useAuth();
-  // From a semester's "Unlock All": the combo of every subject in it.
-  const [q] = useSearchParams();
-  const subjects = Math.min(20, Math.max(0, Number(q.get('subjects')) || 0));
-  const semester = Number(q.get('semester')) || 0;
-  const combo = subjects > 1 ? subjects * COMBO_PER_SUBJECT : 0;
-  const { data: c, error } = useQuery<CourseDetail>(`course:${slug}`, `/api/courses/${encodeURIComponent(slug)}`);
-  useSeo({ title: `Premium · ${c?.title ?? 'Course'} · ${SITE}`, noindex: true });
+  const path = program ? comboPath(program, Number(semester)) : encodeURIComponent(slug);
+  const { data, error } = useQuery<CourseDetail | Combo>(
+    program ? `combo:${program}/${semester}` : `course:${slug}`,
+    program ? `/api/combos/${encodeURIComponent(program)}/${encodeURIComponent(semester)}` : `/api/courses/${encodeURIComponent(slug)}`,
+  );
+  const combo = program ? (data as Combo | undefined) : undefined;
+  const c = program ? undefined : (data as CourseDetail | undefined);
+  useSeo({ title: `Premium · ${combo?.name ?? c?.title ?? 'Course'} · ${SITE}`, noindex: true });
   if (error) return <Navigate to="/app/topics" replace />;
+  // A payment already on its way shows on the payment page.
+  if (combo && !combo.offered) return <Navigate to={`/app/checkout/${path}`} replace />;
   if (c && (c.owned || c.pricePaisa === 0 || user?.role === 'admin')) {
     return <Navigate to={`/app/courses/${slug}`} replace />;
   }
@@ -70,13 +74,13 @@ export default function Premium() {
       <PayBackdrop mobileWave />
       <BrandCorner mobileHidden />
       <h1 className="mx-auto max-w-[684px] text-center font-clash text-[39.082px] font-medium leading-[45.596px] text-[#0e193b] dark:text-white max-sm:mb-0 max-sm:h-[56px] max-sm:w-[319px] max-sm:max-w-full max-sm:font-clash max-sm:text-[24px] max-sm:font-medium max-sm:leading-[24.966px]">
-        Unlock the full {combo ? 'Semester' : 'Subject'}
+        Unlock the full {program ? 'Semester' : 'Subject'}
         <br />
         experience with <span className="text-[#1870ff] max-sm:bg-[linear-gradient(90deg,#0866ff,#1870ff)] max-sm:bg-clip-text max-sm:text-transparent">Premium</span>
       </h1>
       {combo ? (
-        <p className="mt-3 text-center text-sm text-[#69738e] dark:text-[#a6a6af] max-sm:hidden">
-          Semester {semester} combo · all {subjects} subjects at Rs.{COMBO_PER_SUBJECT.toLocaleString('en-IN')} each
+        <p className="mx-auto mt-3 max-w-[684px] text-center text-sm text-[#69738e] dark:text-[#a6a6af] max-sm:m-0 max-sm:max-w-[319px] max-sm:text-xs">
+          {combo.name}: {combo.courses.map((x) => x.title).join(', ')}. <b className="font-semibold text-[#0e193b] dark:text-white">{combo.courses.find((x) => x.free)?.title} is free.</b>
         </p>
       ) : null}
 
@@ -105,8 +109,8 @@ export default function Premium() {
           <div className="flex h-full flex-col overflow-hidden rounded-[20.355px] bg-[linear-gradient(90deg,#4d76ff,#83d6ff)] max-sm:rounded-[14.391px] max-sm:bg-[linear-gradient(90deg,#4d76ff,#83d6ff)]">
             <div className="flex h-[84.678px] shrink-0 flex-col items-center justify-center gap-[0.814px] text-[19.541px] font-semibold leading-[26.055px] tracking-[-0.2036px] text-[#0e193b] max-sm:h-[59.866px] max-sm:gap-0 max-sm:text-[13.815px] max-sm:leading-[18.42px] max-sm:tracking-normal">
               <span>Premium</span>
-              <span>{combo ? `Rs.${combo.toLocaleString('en-IN')}` : c ? `Rs.${rupees(c.pricePaisa)}` : '…'}</span>
-              {combo ? <span className="mt-0.5 text-xs font-medium leading-4 text-[#0e193b]/70">{subjects} × Rs.{COMBO_PER_SUBJECT.toLocaleString('en-IN')}</span> : null}
+              <span>{data ? `Rs.${rupees(data.pricePaisa)}` : '…'}</span>
+              {combo ? <s className="mt-0.5 text-xs font-medium leading-4 text-[#0e193b]/70">Rs.{rupees(combo.fullPaisa)}</s> : null}
             </div>
             <div className="flex-1 rounded-[19.541px] bg-[rgba(252,252,255,0.95)] pt-[3.257px] dark:bg-[#1c1d24] max-sm:flex-none max-sm:bg-[#fcfcff] max-sm:flex max-sm:flex-col max-sm:gap-[9.038px] max-sm:rounded-[13.815px] max-sm:pt-[2.303px]">
               {BENEFITS.map((b, i) => (
@@ -119,7 +123,7 @@ export default function Premium() {
 
       <div className="mt-[26.869px] flex justify-center max-sm:mt-0">
         <Link
-          to={`/app/checkout/${slug}`}
+          to={`/app/checkout/${path}`}
           className="flex h-[48.852px] w-[210.88px] items-center justify-center gap-[10.585px] rounded-[21.984px] bg-[linear-gradient(180deg,#0874ff_0%,#003ff4_55%,#0016be_100%)] text-[13.027px] font-semibold leading-[19.541px] text-white shadow-[0_10.585px_19.541px_rgba(56,94,255,0.19)] transition hover:brightness-110 max-sm:h-[26.749px] max-sm:w-[115.467px] max-sm:gap-[5.796px] max-sm:rounded-[12.037px] max-sm:bg-[linear-gradient(180deg,#0874ff_0%,#003ff4_55%,#0016be_100%)] max-sm:text-[9px] max-sm:leading-[10.7px] max-sm:shadow-[0_5.796px_10.7px_rgba(56,94,255,0.19)]"
         >
           Purchase

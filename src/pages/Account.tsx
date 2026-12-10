@@ -27,7 +27,7 @@ import type { CourseDetail, User } from '../lib/types';
 import { subjectCourse, type Semester } from '../data/curriculum';
 import { getThemeMode, setThemeMode, type ThemeMode } from '../ui/theme';
 import { setPref, usePrefs } from '../lib/prefs';
-import { COMBO_PER_SUBJECT } from './Topics';
+import { comboOf, comboPath } from '../lib/combo';
 
 export type AccountTab = 'account' | 'premium' | 'history' | 'invoices' | 'invoice' | 'preferences';
 
@@ -375,24 +375,22 @@ function usePremium() {
       const c = subjectCourse(x, study.courses);
       return c && hasAccess(c, admin);
     }).length;
-    // The real offer: a whole semester at COMBO_PER_SUBJECT a subject (Topics' "16% off all").
-    const combo = locked.find((s) => s.subjects.length > 1);
+    // The real offer: a whole semester together, one subject free (Topics' "1 subject free").
+    const combo = locked.find((s) => comboOf(s.subjects.map((x) => x.price)));
     const offers: Offer[] = combo
       ? [{
           key: 'semester',
           title: 'Unlock whole semester together',
-          sub: (() => {
-            const save = combo.subjects.reduce((n, s) => n + s.price, 0) - combo.subjects.length * COMBO_PER_SUBJECT;
-            return save > 0 ? `Save ${npr(save)} in ${semName(combo.sem)}` : `${npr(COMBO_PER_SUBJECT)} a subject`;
-          })(),
+          sub: `One subject free: save ${npr(comboOf(combo.subjects.map((x) => x.price))!.save)} in ${semName(combo.sem)}`,
           tag: 'Semester',
-          applies: 'All semesters',
-          to: `/app/premium/${combo.subjects[0].slug}?semester=${combo.sem.no}&subjects=${combo.subjects.length}`,
+          applies: semName(combo.sem),
+          to: `/app/premium/${comboPath(study.program?.slug ?? '', combo.sem.no)}`,
         }]
       : [];
     if (demo) {
       return {
         demo,
+        program: '',
         loading: false,
         bought: MOCK_BOUGHT,
         locked: MOCK_LOCKED,
@@ -401,8 +399,8 @@ function usePremium() {
         total: 40,
       };
     }
-    return { demo, loading: study.loading, bought, locked, offers, unlocked, total: programSubjects.length };
-  }, [demo, study.semesters, study.courses, study.loading, admin]);
+    return { demo, program: study.program?.slug ?? '', loading: study.loading, bought, locked, offers, unlocked, total: programSubjects.length };
+  }, [demo, study.program, study.semesters, study.courses, study.loading, admin]);
 }
 
 /** The blue stat strip; an item with a link (Invoices → All invoices) is clickable. */
@@ -498,7 +496,7 @@ function PremiumPage() {
         ) : (
           shownLocked.map(({ sem, subjects }) => {
             const isOpen = open.has(sem.no);
-            const sum = subjects.length * COMBO_PER_SUBJECT;
+            const combo = comboOf(subjects.map((s) => s.price));
             return (
               <div key={sem.no} className="flex flex-col border-t-[1.087px] border-solid border-[#eef1f8] pt-[1.087px] max-sm:border-t-[0.6px] max-sm:pt-0 dark:border-white/[0.06]">
                 <button
@@ -533,14 +531,14 @@ function PremiumPage() {
                         </Link>
                       </div>
                     ))}
-                    {subjects.length > 1 ? (
+                    {combo ? (
                       <div className="flex items-center justify-between gap-3 border-t-[1.087px] border-solid border-[#eef1f8] bg-[#fbfcff] pb-[17.393px] pl-[43.482px] pr-[23.915px] pt-[16.306px] max-sm:gap-2 max-sm:border-t-[0.6px] max-sm:py-[9px] max-sm:pl-[24px] max-sm:pr-[13px] dark:border-white/[0.06] dark:bg-white/[0.03]">
-                        <span className="text-[14.675px] text-[#6b7690] max-sm:text-[10.5px]">Unlock all {subjects.length} together</span>
+                        <span className="text-[14.675px] text-[#6b7690] max-sm:text-[10.5px]">All {subjects.length} together, one free</span>
                         <Link
-                          to={subjects[0].slug ? `/app/premium/${subjects[0].slug}?semester=${sem.no}&subjects=${subjects.length}` : '#'}
+                          to={p.program ? `/app/premium/${comboPath(p.program, sem.no)}` : '#'}
                           className="shrink-0 rounded-[107.617px] bg-[#3f5bff] px-[19.567px] py-[9.783px] text-center text-[15.219px] font-semibold text-white transition hover:bg-[#2f4ae6] max-sm:px-[12px] max-sm:py-[5.5px] max-sm:text-[10.5px]"
                         >
-                          Unlock semester · {npr(p.demo ? 1400 : sum)}
+                          Unlock semester · {npr(combo.price)}
                         </Link>
                       </div>
                     ) : null}

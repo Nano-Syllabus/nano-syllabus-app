@@ -15,10 +15,13 @@ import { api, invalidate, prefetch, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { SITE, useSeo } from '../lib/seo';
 import type { CourseDetail } from '../lib/types';
+import { comboPath, type Combo } from '../lib/combo';
 import { BrandCorner, PayBackdrop, rupees } from './Premium';
 
-type Manual = { id: number; status: 'pending' | 'approved' | 'rejected'; note: string; amountPaisa: number; remark: string; createdAt: string };
+type Manual = { id: number; status: 'pending' | 'approved' | 'rejected'; note: string; amountPaisa: number; remark: string; createdAt: string; combo?: string };
 type Status = { remark: string; payment: Manual | null };
+/** What is being bought: one subject, or a whole semester (/app/checkout/semester/:program/:semester). */
+type Item = { title: string; pricePaisa: number; owned: boolean };
 
 const arrow = (
   <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden><path d="M3 11h15M12 5l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -100,11 +103,15 @@ async function compress(file: File): Promise<string> {
 const navyBtn = 'flex h-[51px] cursor-pointer items-center justify-center gap-[13px] rounded-[13px] bg-[#103d83] text-base font-semibold text-white transition hover:bg-[#164b9e] disabled:cursor-default disabled:opacity-60 max-sm:h-[34.1px] max-sm:gap-[8.55px] max-sm:rounded-[8.82px] max-sm:text-[10.68px] [&>svg]:max-sm:h-[15px] [&>svg]:max-sm:w-[15px]';
 
 export default function Checkout() {
-  const { slug = '' } = useParams();
+  const { slug = '', program = '', semester = '' } = useParams();
+  const path = program ? comboPath(program, Number(semester)) : encodeURIComponent(slug);
+  const comboUrl = `/api/combos/${encodeURIComponent(program)}/${encodeURIComponent(semester)}`;
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data: c, error } = useQuery<CourseDetail>(`course:${slug}`, `/api/courses/${encodeURIComponent(slug)}`);
+  const { data, error } = useQuery<CourseDetail | Combo>(program ? `combo:${program}/${semester}` : `course:${slug}`, program ? comboUrl : `/api/courses/${encodeURIComponent(slug)}`);
+  const combo = program ? (data as Combo | undefined) : undefined;
+  const c: Item | undefined = combo ? { title: combo.name, pricePaisa: combo.pricePaisa, owned: false } : program ? undefined : (data as CourseDetail | undefined);
   const [status, setStatus] = useState<Status | null>(null);
   const [shot, setShot] = useState<{ name: string; data: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -113,8 +120,8 @@ export default function Checkout() {
   useSeo({ title: `Payment · ${c?.title ?? 'Course'} · ${SITE}`, noindex: true });
 
   const load = () =>
-    api<Status>(`/api/payments/manual?course=${encodeURIComponent(slug)}`).then(setStatus).catch((e: Error) => setErr(e.message));
-  useEffect(() => { void load(); }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
+    api<Status>(program ? comboUrl : `/api/payments/manual?course=${encodeURIComponent(slug)}`).then(setStatus).catch((e: Error) => setErr(e.message));
+  useEffect(() => { void load(); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pay = status?.payment;
   // While an admin hasn't looked yet, check back every 20 seconds.
@@ -125,20 +132,24 @@ export default function Checkout() {
   }, [pay?.status]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (pay?.status !== 'approved') return;
+    if (program) return invalidate('course:', 'courses', 'home', 'combo:');
     invalidate(`course:${slug}`, 'courses', 'home');
     void prefetch(`course:${slug}`, `/api/courses/${encodeURIComponent(slug)}`).catch(() => {});
-  }, [pay?.status, slug]);
+  }, [pay?.status, slug, program]);
 
   if (error) return <Navigate to="/app/topics" replace />;
-  if (c && c.pricePaisa === 0) return <Navigate to="/app/topics" replace />;
-  if (c && user?.role === 'admin' && !pay) return <Navigate to={`/app/premium/${slug}`} replace />;
+  // A semester with nothing to sell together, and no payment for it to show.
+  if (combo && !combo.offered && status && !pay) return <Navigate to={`/app/topics/${program}`} replace />;
+  if (!program && c && c.pricePaisa === 0) return <Navigate to="/app/topics" replace />;
+  if (!program && c && user?.role === 'admin' && !pay) return <Navigate to={`/app/premium/${slug}`} replace />;
 
   const approved = pay?.status === 'approved' || Boolean(c?.owned);
   const pending = pay?.status === 'pending';
   const step: 1 | 2 | 3 = approved || pending ? 3 : params.get('step') === '2' ? 2 : 1;
-  const amount = c ? `Rs. ${rupees(c.pricePaisa)}` : '…';
+  const paisa = (pending || approved) && pay && (program || !pay.combo) ? pay.amountPaisa : c?.pricePaisa;
+  const amount = paisa != null ? `Rs. ${rupees(paisa)}` : '…';
   const remark = status?.remark ?? '…';
-  const startHref = `/app/courses/${slug}`;
+  const startHref = program ? `/app/topics/${program}` : `/app/courses/${slug}`;
 
   async function choose(f: File | undefined) {
     if (!f) return;
@@ -154,8 +165,9 @@ export default function Checkout() {
     setBusy(true);
     setErr('');
     try {
-      const p = await api<Manual>('/api/payments/manual', { method: 'POST', body: { course: slug, image: shot.data } });
+      const p = await api<Manual>('/api/payments/manual', { method: 'POST', body: { ...(program ? { program, semester: Number(semester) } : { course: slug }), image: shot.data } });
       setStatus((s) => ({ remark: s?.remark ?? remark, payment: p }));
+      invalidate('combo:'); // its subjects wait for this payment now
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -225,7 +237,7 @@ export default function Checkout() {
           </label>
           <div className="flex h-[262px] flex-col items-center justify-center rounded-[20px] border-[1.6px] border-[#e5e5ec] bg-white dark:border-white/15 dark:bg-[#1c1c1f] max-sm:hidden">
             <span className="rounded-[10px] border border-[#eeeef2] bg-white p-[13px]">
-              <PhoneQR url={`${window.location.origin}/app/checkout/${encodeURIComponent(slug)}?step=2`} />
+              <PhoneQR url={`${window.location.origin}/app/checkout/${path}?step=2`} />
             </span>
             <span className="mt-[20px] text-sm font-semibold text-[#16171b] dark:text-white">Scan with phone</span>
           </div>
@@ -252,7 +264,7 @@ export default function Checkout() {
         <div className="flex flex-1 flex-col items-center justify-center pt-[60px] text-center max-sm:pt-0">
           <img src="/app/trophy.webp" width={272} height={180} alt="" className="h-auto w-[272px] max-sm:w-[274px]" />
           <h3 className="mt-[50px] text-2xl font-semibold text-[#0e193b] dark:text-white max-sm:mt-[48.8px] max-sm:text-[24.188px] max-sm:leading-[32.25px] max-sm:tracking-[-0.252px] max-sm:text-[#071a3c]">Congratulations!</h3>
-          <p className="mt-[12px] text-base text-[#69738e] dark:text-[#a6a6af] max-sm:mt-[10.95px] max-sm:text-[16.125px] max-sm:leading-[24.188px] max-sm:text-[#6e7c8e]">Your subject access is now active.</p>
+          <p className="mt-[12px] text-base text-[#69738e] dark:text-[#a6a6af] max-sm:mt-[10.95px] max-sm:text-[16.125px] max-sm:leading-[24.188px] max-sm:text-[#6e7c8e]">{program ? 'Every subject of the semester is open now.' : 'Your subject access is now active.'}</p>
         </div>
         <button type="button" className={navyBtn + ' mt-[76px] w-full max-sm:mt-[48.9px] max-sm:rounded-[11.78px] max-sm:text-[12px]'} onClick={() => navigate(startHref)}>
           Start learning {arrow}

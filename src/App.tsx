@@ -89,10 +89,12 @@ export function App() {
             <Route path="app/topics" element={authed(<Topics />)} />
             <Route path="app/topics/:program" element={authed(<Topics />)} />
             <Route path="app/premium/:slug" element={authed(<Premium />)} />
+            <Route path="app/premium/semester/:program/:semester" element={authed(<Premium />)} />
             <Route path="app/courses" element={<Navigate to="/app/topics" replace />} />
             <Route path="app/courses/:slug" element={authed(<CoursePath />)} />
             <Route path="app/courses/:slug/learn" element={<ToCourse />} />
             <Route path="app/checkout/:slug" element={authed(<Checkout />)} />
+            <Route path="app/checkout/semester/:program/:semester" element={authed(<Checkout />)} />
             <Route path="app/payment/result" element={authed(<PaymentResult />)} />
             <Route path="app/courses/:slug/:subject" element={authed(<Subject />)} />
             <Route path="app/watch/:id" element={authed(<Watch />)} />

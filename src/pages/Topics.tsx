@@ -6,9 +6,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { api, useQueries, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { comboOf, comboPath } from '../lib/combo';
 import { SITE, useSeo } from '../lib/seo';
 import type { CourseCard, CourseDetail, User } from '../lib/types';
 import { subjectCourse, usePrograms, type Semester } from '../data/curriculum';
+import { rupees } from './Premium';
 
 const ICONS: [RegExp, string][] = [
   [/physic|motor|machine|magnet|field|wave|electromag|antenna|propagation|microwave/i, 'ic-physics'],
@@ -259,18 +261,16 @@ function Tray({ children, label, count }: { children: React.ReactNode; label: st
   );
 }
 
-/** Combo price: every subject in the semester at Rs 1,000. */
-export const COMBO_PER_SUBJECT = 1000;
-
-function UnlockPill({ slug, sem, count }: { slug: string; sem: number; count: number }) {
+/** Shown when the semester has a combo: buy its locked subjects together, the cheapest one is free. */
+function UnlockPill({ program, sem, save }: { program: string; sem: number; save: number }) {
   return (
     <Link
-      to={`/app/premium/${slug}?semester=${sem}&subjects=${count}`}
-      className="flex h-[40px] w-[125px] items-center justify-center gap-[7.765px] rounded-full border-[1.5px] border-solid border-[#7e6ef6] bg-white text-[14px] font-semibold leading-[20px] text-black transition hover:bg-[#f6f4ff] max-sm:h-[16.96px] max-sm:w-auto max-sm:gap-[2px] max-sm:border-[1px] max-sm:px-[6px] max-sm:text-[8px] max-sm:leading-none dark:bg-[#141414] dark:text-white"
-      aria-label="16% off all subjects this semester"
+      to={`/app/premium/${comboPath(program, sem)}`}
+      className="flex h-[40px] w-auto items-center whitespace-nowrap px-[14px] justify-center gap-[7.765px] rounded-full border-[1.5px] border-solid border-[#7e6ef6] bg-white text-[14px] font-semibold leading-[20px] text-black transition hover:bg-[#f6f4ff] max-sm:h-[16.96px] max-sm:w-auto max-sm:gap-[2px] max-sm:border-[1px] max-sm:px-[6px] max-sm:text-[8px] max-sm:leading-none dark:bg-[#141414] dark:text-white"
+      aria-label={`Unlock the whole semester, one subject free: save Rs ${rupees(save)}`}
     >
       <Pair desktop="/app/lightning-desktop.svg" mobile="/app/lightning.svg" desktopSize="h-[23.295px] w-[15.53px]" mobileSize="h-[9.877px] w-[6.585px]" />
-      16% off all
+      1 subject free
     </Link>
   );
 }
@@ -280,7 +280,7 @@ const hasAccess = (c: CourseDetail, admin: boolean) => c.owned || admin || c.pri
 /** A whole course opens as its unit path (CoursePath). */
 const courseHref = (c: CourseDetail) => `/app/courses/${c.slug}`;
 
-function SemesterRow({ sem, courses, starred, onStar, first }: { sem: Semester; courses: Map<string, CourseDetail>; starred: boolean; onStar: () => void; first: boolean }) {
+function SemesterRow({ program, sem, courses, starred, onStar, first }: { program: string; sem: Semester; courses: Map<string, CourseDetail>; starred: boolean; onStar: () => void; first: boolean }) {
   const { user } = useAuth();
   const admin = user?.role === 'admin';
   const tiles = sem.subjects.map((x, i) => {
@@ -293,7 +293,7 @@ function SemesterRow({ sem, courses, starred, onStar, first }: { sem: Semester; 
     const pct = lessons ? Math.round((100 * done) / lessons) : 0;
     return { x, i, state, to, pct, started: state === 'open' && done > 0, c };
   });
-  const toUnlock = tiles.find((t) => t.state === 'locked')?.c;
+  const combo = comboOf(tiles.flatMap((t) => (t.state === 'locked' && t.c ? [t.c.pricePaisa] : [])));
   // A licence or entrance programme has no semesters: its one group is just "Subjects" (studio, 2026-11-18).
   const flat = sem.part === 'Subjects';
   const name = flat ? 'Subjects' : `Semester ${sem.no}`;
@@ -321,7 +321,7 @@ function SemesterRow({ sem, courses, starred, onStar, first }: { sem: Semester; 
           >
             {name}
           </h2>
-          {toUnlock ? <UnlockPill slug={toUnlock.slug} sem={sem.no} count={sem.subjects.length} /> : null}
+          {combo ? <UnlockPill program={program} sem={sem.no} save={combo.save} /> : null}
         </div>
         <button
           type="button"
@@ -420,7 +420,7 @@ export default function Topics() {
         ) : ordered.length ? (
           <div ref={flip.list}>
             {ordered.map((sem, index) => (
-              <SemesterRow key={sem.no} sem={sem} courses={byslug} starred={stars.includes(starKey(sem.no))} onStar={() => onStar(sem.no)} first={index === 0} />
+              <SemesterRow key={sem.no} program={p.slug} sem={sem} courses={byslug} starred={stars.includes(starKey(sem.no))} onStar={() => onStar(sem.no)} first={index === 0} />
             ))}
           </div>
         ) : (
