@@ -3,7 +3,7 @@
 // "Unit N" header with its lessons on the winding path, the next lesson marked
 // by the mascot, and the floating Start card. Units without lessons say so.
 import { useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
 import { useQueries, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -11,6 +11,7 @@ import { SITE, useSeo } from '../lib/seo';
 import type { CourseDetail, LessonSummary, SubjectDetail } from '../lib/types';
 import { PathStop, StartCard, Stop, SubjectCard, UnitHeader } from './Subject';
 import { subjectIcon } from './Topics';
+import { courseSubject, usePrograms } from '../data/curriculum';
 
 const unitTitle = (t: string) => t.replace(/^Unit \d+\s*·\s*/, '');
 
@@ -33,6 +34,7 @@ export default function CoursePath() {
 function PlainCoursePath() {
   const { slug = '' } = useParams();
   const { user } = useAuth();
+  const programs = usePrograms();
   const { data: c, error } = useQuery<CourseDetail>(`course:${slug}`, `/api/courses/${encodeURIComponent(slug)}`);
   const withLessons = (c?.subjects ?? []).filter((s) => s.lessonCount > 0);
   const details = useQueries<SubjectDetail>(
@@ -71,12 +73,23 @@ function PlainCoursePath() {
   const exercises = all.filter((l) => l.kind === 'interactive').length;
   const current = all.find((l) => !l.completed && canOpen(l)) ?? null;
   const premium = `/app/premium/${slug}`;
-  const icon = subjectIcon(c.title, 0);
-  const hero = icon.includes('ic-physics') ? '/app/subject-hero.webp' : icon;
+  // The same icon as this course's tile on Topics: the studio's choice for the programme subject, else the guess from its title.
+  const tile = courseSubject(c, programs, user?.program);
+  const hero = subjectIcon(tile?.subject.title ?? c.title, tile?.index ?? 0, tile?.subject.icon);
 
   return (
     <div className="max-sm:min-h-[calc(100dvh-48px)] max-sm:bg-[linear-gradient(96.05deg,#fff_16.48%,#fbfcff_61.8%,#e8e1ff_139.37%)] max-sm:dark:bg-none">
-    <div className="mx-auto grid w-[min(1030px,100%-32px)] items-start gap-x-[62px] gap-y-10 pb-28 pt-[65px] max-md:pt-8 md:grid-cols-[482px_minmax(0,457px)] max-sm:gap-y-[15px] max-sm:pb-6 max-sm:pt-[20px]">
+    <div className="mx-auto grid w-[min(1030px,100%-32px)] items-start gap-x-[62px] gap-y-10 pb-28 pt-[28px] max-md:pt-6 md:grid-cols-[482px_minmax(0,457px)] max-sm:gap-y-[15px] max-sm:pb-6 max-sm:pt-[14px]">
+      <Link
+        to="/app/topics"
+        aria-label="Back to topics"
+        title="Back to topics"
+        className="-mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#e4e9f5] bg-white text-[#18251e] shadow-[0_4px_12px_rgba(0,0,0,0.04)] transition hover:-translate-x-0.5 hover:border-[#7b8bff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#456dff] md:col-span-2 max-sm:mb-0 max-sm:h-8 max-sm:w-8 dark:border-white/15 dark:bg-[#1b1b1b] dark:text-[#dae7e0]"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="max-sm:h-4 max-sm:w-4">
+          <path d="M19 12H5M11 6l-6 6 6 6" />
+        </svg>
+      </Link>
       <SubjectCard hero={hero} title={c.title} pct={pct} summary={c.tagline || c.description} total={total} exercises={exercises} unlock={has ? null : premium} />
 
       {/* Phones (Figma 412:1750): the same column at 0.71, 26px from the edge. */}

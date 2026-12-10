@@ -90,7 +90,7 @@ const counselors = [
   },
   {
     id: 'prashant', name: 'Prashant Soni', role: 'Co-Founder, CEO', photo: `${C}/prashant-card.webp`, w: 406, h: 406, action: 'whatsapp',
-    note: 'I was near the top of my class until Grade 12. In engineering, the pressure and back exams kept piling up, and my degree took six years. NanoSyllabus exists so no student has to figure it out alone.',
+    note: "I always learned by understanding, and I scored excellent marks until Grade 12. In engineering, there wasn't enough time or resources to keep learning that way. So I built NanoSyllabus to help students learn by understanding, in less time, with everything they need.",
   },
 ];
 

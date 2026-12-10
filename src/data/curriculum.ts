@@ -173,6 +173,17 @@ export function subjectCourse<C extends { slug: string; title: string }>(x: Curr
   for (const c of courses.values()) if (norm(c.title) === want || norm(c.slug) === want) return c;
   return undefined;
 }
+/** The programme subject a course teaches (the reverse of subjectCourse), so a course page can show
+ *  the same icon its Topics tile shows. The learner's own programme wins when several link the course. */
+export function courseSubject(course: { slug: string; title: string }, programs: Program[], prefer?: string): { subject: CurriculumSubject; index: number } | undefined {
+  const want = norm(course.title);
+  const ordered = [...programs.filter((p) => p.slug === prefer), ...programs.filter((p) => p.slug !== prefer)];
+  const all = ordered.flatMap((p) => p.semesters.flatMap((s) => s.subjects.map((subject, index) => ({ subject, index }))));
+  return (
+    all.find((t) => t.subject.course === course.slug) ??
+    all.find((t) => !t.subject.course && (norm(t.subject.title) === want || norm(t.subject.title) === norm(course.slug)))
+  );
+}
 export const linkedCourses = (p: Program) => p.semesters.flatMap((s) => s.subjects.flatMap((x) => (x.course ? [x.course] : [])));
 
 /** The programmes to show: the server's (pushed from the toolkit), else the
