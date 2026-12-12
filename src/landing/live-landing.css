@@ -270,8 +270,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 /* Whole photo, not stretched to the card: 4:5 is ramesh-card's own shape; the square one loses only background at its sides. */
 .ll-talk-photo { grid-area: photo; align-self: start; width: 168px; height: auto; aspect-ratio: 4 / 5; border-radius: var(--r-md); object-fit: cover; object-position: 50% 0; background: var(--soft); }
 .ll-talk-who { grid-area: who; margin-top: 16px; }
-.ll-talk-who h3 { font: 600 20px/1.3 var(--display); color: var(--ink); }
-.ll-talk-who p { margin-top: 4px; font: 500 14px/20px var(--sans); color: var(--muted); }
+.ll-talk-who h3 { font: 600 17px/1.3 var(--display); color: var(--ink); white-space: nowrap; }  /* 17px + 13px: name and role each fit on one line under the 168px photo */
+.ll-talk-who p { margin-top: 4px; font: 500 13px/18px var(--sans); color: var(--muted); white-space: nowrap; }
 .ll-talk-note { grid-area: note; font: 400 16px/1.65 var(--sans); color: var(--text); }
 .ll-talk-note p + p { margin-top: 12px; }
 .ll-talk-title { font-weight: 700; color: var(--ink); }

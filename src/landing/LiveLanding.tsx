@@ -85,17 +85,17 @@ const rows: [string, string, string, string][] = [
 const C = '/landing/counselor';
 const counselors = [
   {
-    id: 'ramesh', name: 'Ramesh Shrestha', role: 'Co-founder, Nano Syllabus', photo: `${C}/ramesh-card.webp`, w: 336, h: 420, action: 'call',
+    id: 'ramesh', name: 'Ramesh Shrestha', role: 'Co-founder, Chairman', photo: `${C}/ramesh-card.webp`, w: 336, h: 420, action: 'call',
     title: '“Tough subjects in small and clear lessons, at your own pace”',
     note: [
-      "In more than 25 years in engineering and IT education, I have seen capable students lose confidence, not because they lacked ability, but because no one showed them how to turn hard work into real understanding.",
-      "Lost motivation, self-doubt, career questions: I'll listen and help you find your next step.",
+      "In 25 years in engineering and IT education, I have seen many capable students lose confidence because no one showed them how to turn hard work into real understanding.",
+      "Lost motivation, self-doubt, career questions? Reach out. I'll listen and help you find your next step.",
     ],
   },
   {
-    id: 'prashant', name: 'Prashant Soni', role: 'Co-founder, Nano Syllabus', photo: `${C}/prashant-card.webp`, w: 406, h: 406, action: 'whatsapp',
+    id: 'prashant', name: 'Prashant Soni', role: 'Co-founder, CEO', photo: `${C}/prashant-card.webp`, w: 406, h: 406, action: 'whatsapp',
     title: '“My bachelor took 6 years”',
-    note: ["I always learned by understanding, and I scored excellent marks until Grade 12. In engineering, there wasn't enough time and resources to keep learning that way. So I built NanoSyllabus to help students learn by understanding, in less time, with everything they need."],
+    note: ["I always learned by understanding, and I scored excellent marks until Grade 12. In engineering, I got many back because there wasn't enough time and resources to keep learning that way.", "So we built NanoSyllabus to help students learn by understanding, in less time, with everything they need."],
   },
 ];
 
@@ -198,18 +198,20 @@ export function LiveLanding() {
         </section>
 
         {/* Second section (2026-12-08): one quiet statement, in place of the demo video. */}
-        <section className="ll-quote" aria-label="Why we built NanoSyllabus">
+        <section className="ll-quote" aria-label="What you get with NanoSyllabus">
           <div className="ll-quote-in">
-            <h2 className="ll-quote-title">Why we built <em>NanoSyllabus</em></h2>
+            <h2 className="ll-quote-title">What you get with <em>NanoSyllabus</em></h2>
             <blockquote>
               <p>
-                <strong>Nearly half of Nepali undergraduates live with anxiety.</strong> In a study of 681 students in Pokhara,
-                46.9% showed anxiety symptoms, 38.2% showed depression and 24.1% showed stress. Most say studies are the main
-                source of that pressure.
+                <strong>Everything you need to learn, in one place.</strong> Lectures built on proven teaching methods, videos
+                that follow your syllabus unit by unit, and past question mock-ups that get you exam-ready. You learn more and
+                stress less, and you build the deep understanding that top universities around the world look for, not just for
+                an A+.
               </p>
               <p>
-                A student shouldn&apos;t have to feel this alone. NanoSyllabus gives every student <mark>a clear place to
-                start</mark> and steady help until the subject makes sense.
+                You also join a community of students and career experts, to guide you through higher studies and best
+                career path. NanoSyllabus isn&apos;t just a learning platform. It&apos;s <mark>your partner throughout your learning journey</mark>, from
+                scoring excellent in exams to building the foundation for higher studies at top global universities.
               </p>
             </blockquote>
           </div>
