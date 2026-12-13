@@ -29,6 +29,8 @@ const Premium = lazy(() => import('./pages/Premium'));
 const You = lazy(() => import('./pages/You'));
 const Account = lazy(() => import('./pages/Account'));
 const Rewards = lazy(() => import('./pages/Rewards'));
+const Games = lazy(() => import('./pages/Games'));
+const RedPen = lazy(() => import('./pages/RedPen'));
 
 function ScrollToTop() {
   const { pathname, search } = useLocation();
@@ -70,12 +72,16 @@ export function App() {
           {/* A demo lesson for anyone, signed in or not (2026-12-06, user) */}
           <Route path="preview/:id" element={<PageFade><Watch /></PageFade>} />
           <Route path="demo" element={<Demo />} />
+          {/* Red Pen: full screen, public (the landing and shared links send anyone straight in). */}
+          <Route path="games/red-pen" element={<RedPen />} />
           <Route path="courses/:slug" element={<PageFade><CourseDetail /></PageFade>} />
           {/* Outside Layout: "/" is the static landing (a full page load), so nothing of the app's own header
               and footer flashes on the way there (2026-12-07, user). */}
           <Route index element={<Home />} />
           <Route element={<Layout />}>
             <Route path="courses" element={<Explore />} />
+            <Route path="games" element={<Games />} />
+            <Route path="app/games" element={<Navigate to="/games" replace />} />
             <Route path="app" element={authed(<ComingSoon key="home" title="Home" />)} />
             <Route path="app/you" element={authed(<You />)} />
             <Route path="app/account" element={authed(<Account tab="account" />)} />

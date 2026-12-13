@@ -325,7 +325,8 @@ export default function ProgramDetail() {
                   onClick={() => toggle(semester.no)}
                   className={'flex min-h-[68px] w-full cursor-pointer items-center gap-[16px] px-[24px] py-[12px] text-left transition hover:bg-[#f7f8fb] max-sm:gap-[12px] max-sm:px-[16px] ' + (isOpen ? 'bg-[#f7f8fb]' : '')}
                 >
-                  <span className={'flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-[15px] font-semibold ' + (isOpen ? 'bg-[#1d57fd] text-white' : 'bg-[#eef2ff] text-[#1d57fd]')}>{semester.no}</span>
+                  {/* No numbered circle (2026-12-13, user): the semester name sits at the left edge and its
+                      subjects are indented under it, so the nesting reads at a glance. */}
                   <span className="min-w-0 flex-1">
                     <span className="block text-[16px] font-semibold leading-[22px] text-[#0f1713]">Semester {semester.no}</span>
                     <span className="block text-[13px] leading-[18px] text-[#6b6e65]">
@@ -347,7 +348,7 @@ export default function ProgramDetail() {
                       return (
                         // One line (2026-12-09, user): icon · name · Preview, with the counts as small pills on
                         // the right. Narrow screens wrap the pills under the name.
-                        <li key={`${subject.code}:${subject.title}`} className="flex min-h-[68px] flex-wrap items-center gap-x-[16px] gap-y-2 border-t border-[#ecede8] py-[12px] pl-[24px] pr-[24px] max-sm:gap-x-[12px] max-sm:pl-[16px] max-sm:pr-[16px]">
+                        <li key={`${subject.code}:${subject.title}`} className="flex min-h-[68px] flex-wrap items-center gap-x-[16px] gap-y-2 border-t border-[#ecede8] py-[12px] pl-[56px] pr-[24px] max-sm:gap-x-[12px] max-sm:pl-[36px] max-sm:pr-[16px]">
                           <img src={subjectIcon(subject.title, i, subject.icon)} width={36} height={36} alt="" aria-hidden className="h-[36px] w-[36px] shrink-0 rounded-[10px] object-contain max-sm:h-[32px] max-sm:w-[32px]" />
                           <span className="min-w-0 text-[16px] font-medium leading-[22px] text-[#0f1713] max-sm:text-[15px]">{subject.title}</span>
                           {demo ? (
