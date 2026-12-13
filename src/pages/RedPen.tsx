@@ -264,12 +264,16 @@ function Play({ round, onDone, topic = false }: { round: RedPenQuestion[]; onDon
     <main className="rp-play">
       <header className="rp-bar">
         <Back />
-        <div className="rp-score"><small>Score</small><b>{String(score).padStart(4, '0')}</b></div>
-        <div className="rp-time" aria-label={`${Math.ceil(left)} seconds left`}>
+        <span className="rp-count">Q <b>{i + 1}</b>/{round.length}</span>
+        <span className="rp-grow" />
+        <div className="rp-score"><small>Score</small><b>{score}</b></div>
+      </header>
+      <div className={`rp-clock${step !== 'find' ? ' is-stopped' : ''}`} aria-label={`${Math.ceil(left)} seconds left`}>
+        <span className="rp-clock-n" aria-hidden="true">⏱ {Math.ceil(left)}s</span>
+        <div className="rp-time">
           <i style={{ width: `${(left / limit) * 100}%` }} className={left / limit < 0.3 ? 'is-low' : left / limit < 0.6 ? 'is-mid' : ''} />
         </div>
-        <span className="rp-count">{i + 1}/{round.length}</span>
-      </header>
+      </div>
       <div className="rp-tags">
         {rapid && <span className="rp-rapid">Rapid fire</span>}
         {combo >= 1 && step === 'find' && <span className="rp-combo">Combo x{mult}</span>}
@@ -294,6 +298,7 @@ function Play({ round, onDone, topic = false }: { round: RedPenQuestion[]; onDon
               <li key={k} role="option" aria-selected={pick === k}>
                 <button type="button" className={cls} disabled={step !== 'find'} onClick={() => setPick(k)}>
                   <span className="rp-ink">{line}</span>
+                  {step === 'find' && pick === k && <span className="rp-flagmark" aria-hidden="true"><Flag /></span>}
                   {reveal && isWrong && <svg className="rp-ring" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 22 C 6 8, 40 3, 70 5 S 98 14, 94 26 S 60 39, 30 36 S 2 30, 12 16" /></svg>}
                 </button>
                 {step === 'review' && isWrong && (
@@ -310,7 +315,7 @@ function Play({ round, onDone, topic = false }: { round: RedPenQuestion[]; onDon
       <footer className={`rp-dock is-${step}${step === 'review' ? (found && fixedOk ? ' is-good' : ' is-bad') : ''}`}>
         {step === 'find' && (
           <>
-            <p className="rp-hint">{written ? 'Spot the first wrong line. Tap it.' : 'Watch the answer being written…'}</p>
+            <p className="rp-hint">{!written ? 'Watch the answer being written…' : pick == null ? 'Tap the first line that is wrong.' : `Line ${pick + 1} marked. Sure? Flag it, or tap another line.`}</p>
             <button type="button" className="rp-cta" disabled={pick == null} onClick={() => pick != null && flag(pick)}><Flag /> Flag it</button>
           </>
         )}

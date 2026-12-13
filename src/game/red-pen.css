@@ -128,3 +128,13 @@ button.rp-line:not(:disabled):hover { background: rgb(35 49 138 / .05); }
 /* A topic's game with program code (studio "code": true): fixed-width, indentation kept. */
 .rp-code .rp-ink, .rp-chips.rp-code .rp-chip { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86em; white-space: pre-wrap; letter-spacing: 0; }
 .rp-cta.rp-cta-gap { margin-top: 26px; }
+.rp-grow { flex: 1; }
+.rp-count { font-size: 15px; font-weight: 600; color: rgb(255 255 255 / .7); }
+.rp-count b { color: #fff; }
+.rp-clock { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.rp-clock-n { min-width: 52px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / .85); }
+.rp-clock.is-stopped { opacity: .45; }
+.rp-line.is-picked { background: rgb(239 68 35 / .14); box-shadow: inset 4px 0 0 var(--red); }
+.rp-flagmark { margin-left: auto; padding-left: 10px; color: var(--red); display: inline-flex; }
+.rp-score b { font: 700 20px/1 Inter, ui-sans-serif, system-ui, sans-serif; }
+.rp, .rp-play { min-height: calc(100dvh / var(--z, 1)); }
