@@ -4,10 +4,15 @@
 // three choices (Duolingo-style: tap a chip, press CHECK). Nothing is typed.
 // Public on purpose (no sign-in), so the landing page and shared links can send
 // anyone straight into a round. Best score stays in this browser only.
+// /games/red-pen?lesson=<id> (2026-12-13): that topic's own game, made in the studio from its lecture and shipped
+// with the lesson (gameUrl). It opens exactly when the lecture does (the server sends gameUrl only then).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { pickRound, shuffle, type RedPenQuestion } from '../game/questions';
 import { SITE, useSeo } from '../lib/seo';
+import { useQuery } from '../lib/api';
+import { useAuth } from '../lib/auth';
+import type { Lesson } from '../lib/types';
 import '../game/red-pen.css';
 
 const ROUND = 10;
@@ -23,22 +28,82 @@ type Result = { found: boolean; fixed: boolean; points: number };
 // Played inside the landing page's phone frame (/games/red-pen?embed=1): no back button, links leave the frame.
 const EMBED = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('embed');
 
-const readBest = () => {
-  try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch { return 0; }
+const readBest = (key: string) => {
+  try { return Number(localStorage.getItem(key)) || 0; } catch { return 0; }
 };
 
+/** A topic's game: who it is for (title, course) and its rounds. */
+export type TopicGame = { lessonId: number; title: string; topic?: string; course: { slug: string; title: string }; rounds: RedPenQuestion[] };
+type GameFile = { format?: number; rounds?: { q: string; lines: string[]; wrong: number; fix: string[]; why: string; marks?: number; code?: boolean }[] };
+
 export default function RedPen() {
-  useSeo({
+  const [params] = useSearchParams();
+  const lessonId = params.get('lesson');
+  if (lessonId && /^\d+$/.test(lessonId)) return <TopicRedPen id={lessonId} />;
+  return <RedPenGame />;
+}
+
+/** /games/red-pen?lesson=<id>: load the lesson (access is the server's), then its game file. */
+function TopicRedPen({ id }: { id: string }) {
+  const { user } = useAuth();
+  const { data: l, error } = useQuery<Lesson>(`lesson:${id}`, `/api/lessons/${encodeURIComponent(id)}`);
+  const [game, setGame] = useState<TopicGame | null>(null);
+  const [failed, setFailed] = useState(false);
+  useSeo({ title: `Red Pen · ${l?.title ?? 'Topic game'} · ${SITE}`, description: 'Spot the wrong line in a worked answer from this lecture, then pick the fix.' });
+  useEffect(() => {
+    if (!l?.gameUrl) return;
+    let on = true;
+    fetch(l.gameUrl, { credentials: 'same-origin' })
+      .then((r) => (r.ok ? (r.json() as Promise<GameFile>) : Promise.reject(new Error(String(r.status)))))
+      .then((g) => {
+        if (!on) return;
+        const head = `${l.topic ? `${l.topic} · ` : ''}${l.title}`;
+        const rounds: RedPenQuestion[] = (g.rounds ?? [])
+          .filter((r) => Array.isArray(r.lines) && Array.isArray(r.fix) && r.fix.length === 3 && r.wrong >= 0 && r.wrong < r.lines.length)
+          .map((r, k) => ({ id: `${l.id}-${k}`, subject: l.course.title, head, marks: r.marks, code: r.code, q: r.q, lines: r.lines, wrong: r.wrong, fix: [r.fix[0], r.fix[1], r.fix[2]], why: r.why }));
+        if (!rounds.length) setFailed(true);
+        else setGame({ lessonId: l.id, title: l.title, topic: l.topic, course: l.course, rounds });
+      })
+      .catch(() => on && setFailed(true));
+    return () => { on = false; };
+  }, [l]);
+  if (game) return <RedPenGame topic={game} />;
+  const course = l?.course.slug ? `/app/courses/${l.course.slug}` : '/courses';
+  // locked, no game, or not found: say so plainly, with the way in
+  const msg = error ? 'This game could not be found.' : failed || (l && !l.locked && !l.gameUrl) ? 'This topic has no Red Pen game yet.' : l?.locked ? 'This game opens with its lecture.' : null;
+  return (
+    <div className="rp">
+      <main className="rp-intro">
+        <div className="rp-intro-top"><Back /></div>
+        <h1 className="rp-logo">Red Pen</h1>
+        {l ? <span className="rp-badge">{l.topic ? `${l.topic} · ` : ''}{l.title}</span> : null}
+        {msg ? (
+          <>
+            <p className="rp-hand rp-tag">{msg}</p>
+            {l?.locked ? (user ? <Link className="rp-cta rp-cta-gap" to={`/app/premium/${l.course.slug}`}>Unlock to play</Link> : <Link className="rp-cta rp-cta-gap" to={`/login?next=${encodeURIComponent(`/games/red-pen?lesson=${id}`)}`}>Sign in to play</Link>) : null}
+            <Link to={course} className="rp-learn">Back to the lectures →</Link>
+          </>
+        ) : (
+          <p className="rp-fine">Loading the game…</p>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function RedPenGame({ topic }: { topic?: TopicGame }) {
+  useSeo(topic ? { title: `Red Pen · ${topic.title} · ${SITE}`, description: 'Spot the wrong line in a worked answer from this lecture, then pick the fix.' } : {
     title: `Red Pen · IOE Edition · ${SITE}`,
     description: 'Catch the mistake before the examiner does. Spot the wrong line in real IOE-style answers, then pick the fix. Free to play.',
   });
+  const bestKey = topic ? `${BEST_KEY}:${topic.lessonId}` : BEST_KEY;
   const [screen, setScreen] = useState<'intro' | 'play' | 'done'>('intro');
   const [round, setRound] = useState<RedPenQuestion[]>([]);
   const [results, setResults] = useState<Result[]>([]);
-  const [best, setBest] = useState(readBest);
+  const [best, setBest] = useState(() => readBest(bestKey));
 
   const start = () => {
-    setRound(pickRound(ROUND));
+    setRound(topic ? shuffle(topic.rounds.slice()) : pickRound(ROUND));
     setResults([]);
     setScreen('play');
     window.scrollTo(0, 0);
@@ -48,7 +113,7 @@ export default function RedPen() {
     const score = all.reduce((s, r) => s + r.points, 0);
     if (score > best) {
       setBest(score);
-      try { localStorage.setItem(BEST_KEY, String(score)); } catch { /* private mode */ }
+      try { localStorage.setItem(bestKey, String(score)); } catch { /* private mode */ }
     }
     setScreen('done');
     window.scrollTo(0, 0);
@@ -56,9 +121,9 @@ export default function RedPen() {
 
   return (
     <div className={EMBED ? 'rp rp-embed' : 'rp'}>
-      {screen === 'intro' && <Intro best={best} onPlay={start} />}
-      {screen === 'play' && <Play round={round} onDone={finish} />}
-      {screen === 'done' && <Done results={results} best={best} onAgain={start} />}
+      {screen === 'intro' && <Intro best={best} onPlay={start} topic={topic} />}
+      {screen === 'play' && <Play round={round} onDone={finish} topic={!!topic} />}
+      {screen === 'done' && <Done results={results} best={best} onAgain={start} topic={topic} />}
     </div>
   );
 }
@@ -77,7 +142,25 @@ const Flag = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5 2h2v20H5zM8 3h11l-2.5 4.5L19 12H8z" /></svg>
 );
 
-function Intro({ best, onPlay }: { best: number; onPlay: () => void }) {
+function Intro({ best, onPlay, topic }: { best: number; onPlay: () => void; topic?: TopicGame }) {
+  if (topic) {
+    return (
+      <main className="rp-intro">
+        <div className="rp-intro-top"><Back /></div>
+        <p className="rp-kicker">This answer looks right.<br /><b>It&apos;s not.</b></p>
+        <h1 className="rp-logo">Red Pen</h1>
+        <span className="rp-badge">{topic.topic ? `${topic.topic} · ` : ''}{topic.title}</span>
+        <p className="rp-hand rp-tag">Catch the mistake<br />before the examiner does.</p>
+        <ol className="rp-how">
+          <li><span>1</span><div><b>Read an exam question</b><small>From this lecture</small></div></li>
+          <li><span>2</span><div><b>Tap the line that&apos;s wrong</b><small>The first line that goes wrong</small></div></li>
+          <li><span>3</span><div><b>Pick the right fix</b><small>Three choices, no typing</small></div></li>
+        </ol>
+        <button type="button" className="rp-cta" onClick={onPlay}><Flag /> Play now</button>
+        <p className="rp-fine">{best > 0 ? <>Your best: <b>{best}</b> · </> : null}{topic.rounds.length} questions · {topic.course.title}</p>
+      </main>
+    );
+  }
   return (
     <main className="rp-intro">
       <div className="rp-intro-top"><Back /></div>
@@ -96,13 +179,14 @@ function Intro({ best, onPlay }: { best: number; onPlay: () => void }) {
   );
 }
 
-function Play({ round, onDone }: { round: RedPenQuestion[]; onDone: (r: Result[]) => void }) {
+function Play({ round, onDone, topic = false }: { round: RedPenQuestion[]; onDone: (r: Result[]) => void; topic?: boolean }) {
   const [i, setI] = useState(0);
   const [results, setResults] = useState<Result[]>([]);
   const [combo, setCombo] = useState(0);
   const q = round[i];
-  const rapid = i >= RAPID_FROM;
-  const limit = rapid ? TIME_RAPID : TIME;
+  // a topic's game is study, not a race: no rapid fire, and longer answers (code) get more time
+  const rapid = !topic && i >= RAPID_FROM;
+  const limit = rapid ? TIME_RAPID : topic ? Math.max(TIME, 20 + q.lines.length * 6) : TIME;
 
   const [shown, setShown] = useState(0); // lines written so far
   const [step, setStep] = useState<Step>('find');
@@ -191,8 +275,8 @@ function Play({ round, onDone }: { round: RedPenQuestion[]; onDone: (r: Result[]
         {combo >= 1 && step === 'find' && <span className="rp-combo">Combo x{mult}</span>}
       </div>
 
-      <article className={`rp-sheet${shake ? ' is-shake' : ''}`} key={q.id}>
-        <div className="rp-sheet-head"><span>IOE · {q.subject}</span><span>[{q.marks}]</span></div>
+      <article className={`rp-sheet${shake ? ' is-shake' : ''}${q.code ? ' rp-code' : ''}`} key={q.id}>
+        <div className="rp-sheet-head"><span>{q.head ?? `IOE · ${q.subject}`}</span>{q.marks ? <span>[{q.marks}]</span> : null}</div>
         <p className="rp-q">{q.q}</p>
         <p className="rp-hand rp-soln">Soln:</p>
         <ul className="rp-lines" role="listbox" aria-label="Answer lines. Tap the wrong one.">
@@ -235,7 +319,7 @@ function Play({ round, onDone }: { round: RedPenQuestion[]; onDone: (r: Result[]
             <p className="rp-verdict">
               {found ? <><b>Caught it!</b> Now fix that line.</> : flagged === -1 ? <><b>Time&apos;s up.</b> This is the wrong line. Fix it.</> : <><b>Not that one.</b> The circled line is wrong. Fix it.</>}
             </p>
-            <div className="rp-chips" role="radiogroup" aria-label="Pick the right line">
+            <div className={`rp-chips${q.code ? ' rp-code' : ''}`} role="radiogroup" aria-label="Pick the right line">
               {options.map((o, k) => (
                 <button key={o.text} type="button" role="radio" aria-checked={opt === k} className={`rp-chip rp-hand${opt === k ? ' is-on' : ''}`} onClick={() => setOpt(k)}>{o.text}</button>
               ))}
@@ -254,14 +338,15 @@ function Play({ round, onDone }: { round: RedPenQuestion[]; onDone: (r: Result[]
   );
 }
 
-function rankFor(found: number) {
-  if (found >= 9) return 'Examiner’s Eye';
-  if (found >= 7) return 'Sharp Checker';
-  if (found >= 5) return 'Careful Student';
+function rankFor(found: number, of: number) {
+  const f = of ? found / of : 0;
+  if (f >= 0.9) return 'Examiner’s Eye';
+  if (f >= 0.7) return 'Sharp Checker';
+  if (f >= 0.5) return 'Careful Student';
   return 'Getting There';
 }
 
-function Done({ results, best, onAgain }: { results: Result[]; best: number; onAgain: () => void }) {
+function Done({ results, best, onAgain, topic }: { results: Result[]; best: number; onAgain: () => void; topic?: TopicGame }) {
   const score = results.reduce((s, r) => s + r.points, 0);
   const found = results.filter((r) => r.found).length;
   const fixed = results.filter((r) => r.fixed).length;
@@ -281,7 +366,7 @@ function Done({ results, best, onAgain }: { results: Result[]; best: number; onA
       <div className="rp-intro-top"><Back /></div>
       <p className="rp-kicker">Round over</p>
       <h1 className="rp-logo rp-big">{score}</h1>
-      <span className="rp-badge">{rankFor(found)}</span>
+      <span className="rp-badge">{rankFor(found, results.length)}</span>
       <dl className="rp-stats">
         <div><dt>Mistakes caught</dt><dd>{found}/{results.length}</dd></div>
         <div><dt>Lines fixed</dt><dd>{fixed}/{results.length}</dd></div>
@@ -292,9 +377,11 @@ function Done({ results, best, onAgain }: { results: Result[]; best: number; onA
         <button type="button" className="rp-ghost" onClick={share}>{copied ? 'Link copied' : 'Challenge a friend'}</button>
       </div>
       <p className="rp-hand rp-tag">Every slip here costs marks in the exam.</p>
-      {EMBED
-        ? <a href="/courses" target="_top" className="rp-learn">Learn these topics step by step on NanoSyllabus →</a>
-        : <Link to="/courses" className="rp-learn">Learn these topics step by step on NanoSyllabus →</Link>}
+      {topic
+        ? <Link to={`/app/courses/${topic.course.slug}`} className="rp-learn">Back to the lectures →</Link>
+        : EMBED
+          ? <a href="/courses" target="_top" className="rp-learn">Learn these topics step by step on NanoSyllabus →</a>
+          : <Link to="/courses" className="rp-learn">Learn these topics step by step on NanoSyllabus →</Link>}
     </main>
   );
 }

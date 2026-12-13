@@ -23,13 +23,36 @@ function Bars({ filled, active }: { filled: number; active: boolean }) {
   );
 }
 
-export function Stop({ l, i, current, open, href }: { l: LessonSummary; i: number; current: boolean; open: boolean; href: string }) {
+export function Stop({ l, i, current, open, href, actions }: { l: LessonSummary; i: number; current: boolean; open: boolean; href: string; actions?: React.ReactNode }) {
   const filled = l.completed ? 3 : current && l.durationSeconds ? Math.min(2, Math.floor((3 * l.positionSeconds) / l.durationSeconds)) : current ? 1 : 0;
-  return <PathStop title={l.title} i={i} filled={filled} done={l.completed} current={current} open={open} href={href} />;
+  return <PathStop title={l.title} i={i} filled={filled} done={l.completed} current={current} open={open} href={href} actions={actions} />;
+}
+
+/**
+ * Under a topic on the path (2026-12-13, user's mock-up "Topics · C Programming"): "Lectures" and, when the studio
+ * made one, "Play Red Pen" (the topic's own game). Both follow the lecture's access: locked → the buy link.
+ */
+export function TopicActions({ l, current, open, href }: { l: LessonSummary; current: boolean; open: boolean; href: string }) {
+  const pill = 'inline-flex h-[30px] items-center gap-[6px] whitespace-nowrap rounded-full border px-[12px] text-[12.5px] font-medium leading-none transition hover:-translate-y-px max-sm:h-[44px] max-sm:px-[18px] max-sm:text-[18px]';
+  const idle = 'border-[#d9d9d9] bg-white text-[#6b6b6b] hover:border-[#b4b4b4] dark:border-white/15 dark:bg-white/[0.03] dark:text-[#a3a3a3]';
+  return (
+    <span className="mt-[6px] flex flex-wrap gap-[6px] max-sm:gap-[10px]">
+      <Link to={href} className={pill + ' ' + (current ? 'border-[#c9d3ff] bg-white text-[#2e4ec3] dark:border-[#8ea4ff]/40 dark:bg-transparent dark:text-[#8ea4ff]' : idle)} aria-label={`Lectures: ${l.title}${open ? '' : ', locked'}`}>
+        <svg width="9" height="10" viewBox="0 0 9 11" aria-hidden className="max-sm:h-[12px] max-sm:w-[11px]"><path d="M0 0v11l9-5.5z" fill="currentColor" /></svg>
+        Lectures
+      </Link>
+      {l.hasGame ? (
+        <Link to={open ? `/games/red-pen?lesson=${l.id}` : href} className={pill + ' ' + (current ? 'border-[#f3b4b4] bg-white text-[#c62828] dark:border-[#ff8a8a]/40 dark:bg-transparent dark:text-[#ff8a8a]' : idle)} aria-label={`Play Red Pen: ${l.title}${open ? '' : ', locked'}`}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="max-sm:h-[17px] max-sm:w-[17px]"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+          Play Red Pen
+        </Link>
+      ) : null}
+    </span>
+  );
 }
 
 /** One stop on the winding path. `external` links leave the SPA (e.g. /em/). */
-export function PathStop({ title, i, filled, done, current, open, href, external, note, soon }: { title: string; i: number; filled: number; done: boolean; current: boolean; open: boolean; href: string | null; external?: boolean; note?: string; soon?: boolean }) {
+export function PathStop({ title, i, filled, done, current, open, href, external, note, soon, actions }: { title: string; i: number; filled: number; done: boolean; current: boolean; open: boolean; href: string | null; external?: boolean; note?: string; soon?: boolean; actions?: React.ReactNode }) {
   const x = ZIG[i % ZIG.length];
   const label = (
     <span className="flex min-w-0 flex-col gap-[5px]">
@@ -42,7 +65,7 @@ export function PathStop({ title, i, filled, done, current, open, href, external
       {soon ? <span className="w-max rounded-full bg-[#f1f2f4] px-2 py-[1px] text-[11px] font-medium text-[#8a8a8a] dark:bg-white/[0.06] dark:text-[#7a7a7a]">Coming soon</span> : null}
     </span>
   );
-  const body = (
+  const node = (
     <>
       {current ? (
         <img src="/app/node-active.webp" width={123} height={101} alt="" className="h-[101px] w-[123px] shrink-0 transition group-hover:scale-105" />
@@ -57,6 +80,11 @@ export function PathStop({ title, i, filled, done, current, open, href, external
           />
         </span>
       )}
+    </>
+  );
+  const body = (
+    <>
+      {node}
       {label}
     </>
   );
@@ -65,6 +93,20 @@ export function PathStop({ title, i, filled, done, current, open, href, external
     'aria-current': current ? ('step' as const) : undefined,
     'aria-label': `${title}${soon ? ', coming soon' : done ? ', done' : current ? ', up next' : ''}${open || soon ? '' : ', locked'}`,
   };
+  // With actions (Lectures · Play Red Pen) the buttons sit under the title, outside the stop's own link.
+  if (actions && href && !external) {
+    return (
+      <li className="relative pl-[min(var(--zig),22vw)] max-sm:pl-[var(--zig)]" style={{ '--zig': `${x}px` } as React.CSSProperties}>
+        <div className="group flex w-max max-w-full items-center gap-[21px]" aria-current={props['aria-current']}>
+          <Link to={href} tabIndex={-1} aria-hidden className="shrink-0">{node}</Link>
+          <span className="flex min-w-0 flex-col">
+            <Link to={href} aria-label={props['aria-label']} className="min-w-0">{label}</Link>
+            {actions}
+          </span>
+        </div>
+      </li>
+    );
+  }
   return (
     <li className="relative pl-[min(var(--zig),22vw)] max-sm:pl-[var(--zig)]" style={{ '--zig': `${x}px` } as React.CSSProperties}>
       {!href ? <div {...props}>{body}</div> : external ? <a href={href} {...props}>{body}</a> : <Link to={href} {...props}>{body}</Link>}

@@ -8,8 +8,12 @@ export type Subject = 'Physics' | 'Chemistry' | 'Mathematics';
 
 export type RedPenQuestion = {
   id: string;
-  subject: Subject;
-  marks: number;
+  subject: Subject | string;
+  marks?: number;
+  /** Sheet heading; default "IOE · <subject>". A topic's game shows the topic instead. */
+  head?: string;
+  /** Program code: kept in a fixed-width font with its indentation. */
+  code?: boolean;
   q: string;
   lines: string[];
   wrong: number;

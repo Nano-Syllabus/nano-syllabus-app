@@ -124,3 +124,7 @@ button.rp-line:not(:disabled):hover { background: rgb(35 49 138 / .05); }
 /* Inside the landing page's phone frame */
 .rp-embed .rp-intro-top { display: none; }
 .rp-embed .rp-intro, .rp-embed .rp-done { padding-top: 22px; }
+
+/* A topic's game with program code (studio "code": true): fixed-width, indentation kept. */
+.rp-code .rp-ink, .rp-chips.rp-code .rp-chip { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86em; white-space: pre-wrap; letter-spacing: 0; }
+.rp-cta.rp-cta-gap { margin-top: 26px; }

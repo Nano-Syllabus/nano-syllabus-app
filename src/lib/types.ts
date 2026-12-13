@@ -52,6 +52,8 @@ export type LessonSummary = {
   positionSeconds: number;
   /** The syllabus topic it covers ("4.1"), for courses made in the toolkit. */
   topic?: string;
+  /** The studio made a Red Pen game for it (the URL comes with the lesson, to whoever can open it). */
+  hasGame?: boolean;
 };
 
 export type Ref = { slug: string; title: string };
@@ -75,6 +77,8 @@ export type Lesson = LessonSummary & {
   /** Article lesson: pre-rendered HTML. */
   htmlUrl?: string;
   cssUrls?: string[];
+  /** Its Red Pen game (JSON: { format, title, rounds }); only when the viewer may open the lesson. */
+  gameUrl?: string;
   locked: boolean;
   course: Ref;
   subject: Ref;

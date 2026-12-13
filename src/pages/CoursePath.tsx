@@ -9,7 +9,7 @@ import { useQueries, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { SITE, useSeo } from '../lib/seo';
 import type { CourseDetail, LessonSummary, SubjectDetail } from '../lib/types';
-import { PathStop, StartCard, Stop, SubjectCard, UnitHeader } from './Subject';
+import { PathStop, StartCard, Stop, SubjectCard, TopicActions, UnitHeader } from './Subject';
 import { subjectIcon } from './Topics';
 import { courseSubject, usePrograms } from '../data/curriculum';
 
@@ -117,7 +117,8 @@ function PlainCoursePath() {
                 <ol className="mt-[64px] space-y-[64px] pl-[42px] max-md:mt-10 max-md:space-y-10 max-sm:mt-[93px] max-sm:space-y-[60px] max-sm:pl-[42px]">
                   {stops.map((x, i) =>
                     'lesson' in x ? (
-                      <Stop key={x.lesson.id} l={x.lesson} i={i} current={current?.id === x.lesson.id} open={canOpen(x.lesson)} href={canOpen(x.lesson) ? `/app/watch/${x.lesson.id}` : premium} />
+                      <Stop key={x.lesson.id} l={x.lesson} i={i} current={current?.id === x.lesson.id} open={canOpen(x.lesson)} href={canOpen(x.lesson) ? `/app/watch/${x.lesson.id}` : premium}
+                        actions={x.lesson.topic ? <TopicActions l={x.lesson} current={current?.id === x.lesson.id} open={canOpen(x.lesson)} href={canOpen(x.lesson) ? `/app/watch/${x.lesson.id}` : premium} /> : undefined} />
                     ) : (
                       <PathStop key={x.key} title={x.soon} i={i} filled={0} done={false} current={false} open={false} href={null} soon />
                     ),
