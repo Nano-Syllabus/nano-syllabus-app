@@ -161,9 +161,10 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
     return <Navigate to={user.onboarded === false ? `/onboarding?next=${encodeURIComponent(next)}` : next} replace />;
   }
 
+  // A brand-new account answers two quick questions first (programme, semester): /onboarding.
   async function arrive(u: User) {
-    await completeProfile(u, setUser);
-    navigate(next, { replace: true });
+    setUser(u);
+    navigate(u.onboarded === false ? `/onboarding?next=${encodeURIComponent(next)}` : next, { replace: true });
   }
 
   async function run(fn: () => Promise<void>) {

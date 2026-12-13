@@ -197,35 +197,6 @@ export function LiveLanding() {
           </div>
         </section>
 
-        {/* Red Pen (2026-12-13, user): the game is the hook. Promote it, bring good students in, then show
-            their results. The promo video loops muted; Play now opens /games/red-pen (no sign-in). */}
-        <section className="ll-game" id="game" aria-labelledby="ll-game-h">
-          <div className="ll-game-in">
-            <div className="ll-game-phone">
-              {/* The game itself, playable right here (loaded when the section comes near the screen). */}
-              <iframe src="/games/red-pen?embed=1" title="Red Pen: play a round" loading="lazy" allow="clipboard-write; web-share" />
-            </div>
-            <div className="ll-game-copy">
-              <p className="ll-game-kicker">New · Free game</p>
-              <h2 id="ll-game-h" className="ll-game-title">This answer looks right. <em>It&apos;s not.</em></h2>
-              <p className="ll-game-lead">
-                <strong>Red Pen · IOE Edition.</strong> A real IOE-style question, solved by hand, with one hidden mistake.
-                Tap the wrong line, pick the right fix, and beat the clock. No typing, two minutes a round. Play it right here.
-              </p>
-              <ul className="ll-game-steps">
-                <li><span>1</span>Read an IOE-style question</li>
-                <li><span>2</span>Tap the line that&apos;s wrong</li>
-                <li><span>3</span>Pick the right fix</li>
-              </ul>
-              <a href="/games/red-pen" className="ll-game-btn">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5 2h2v20H5zM8 3h11l-2.5 4.5L19 12H8z" /></svg>
-                Play full screen
-              </a>
-              <p className="ll-game-fine">Physics · Chemistry · Maths · Free to play</p>
-            </div>
-          </div>
-        </section>
-
         {/* Second section (2026-12-08): one quiet statement, in place of the demo video. */}
         <section className="ll-quote" aria-label="What you get with NanoSyllabus">
           <div className="ll-quote-in">

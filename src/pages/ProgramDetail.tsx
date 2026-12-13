@@ -92,6 +92,9 @@ function StillFrame({ moduleUrl, cssUrls, id, title }: { moduleUrl: string; cssU
   );
 }
 
+/** A semester's lectures, summed over its subjects (for the semester row's meta line). */
+const semLectures = (rows: { stats: { lectures?: number } }[]) => rows.reduce((n, r) => n + (r.stats.lectures ?? 0), 0);
+
 export default function ProgramDetail() {
   const { slug = '' } = useParams();
   const { user, setUser } = useAuth();
@@ -330,44 +333,46 @@ export default function ProgramDetail() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-[16px] font-semibold leading-[22px] text-[#0f1713]">Semester {semester.no}</span>
                     <span className="block text-[13px] leading-[18px] text-[#6b6e65]">
-                      {plural(rows.length, 'subject')}
+                      {[plural(rows.length, 'subject'), semLectures(rows) ? plural(semLectures(rows), 'lecture') : ''].filter(Boolean).join(' · ')}
                     </span>
                   </span>
-                  <img src={`${P}/chevron-${isOpen ? 'up' : 'down'}.svg`} width={12} height={6} alt="" aria-hidden className="ml-[6px] shrink-0" />
+                  <img src={`${P}/chevron-down.svg`} width={12} height={6} alt="" aria-hidden className={'ml-[6px] shrink-0 transition-transform duration-200 ' + (isOpen ? 'rotate-180' : '')} />
                 </button>
                 {isOpen ? (
                   <ul className="m-0 list-none p-0">
                     {rows.map(({ subject, stats }, i) => {
                       const demo = demoOf(subject);
-                      // Per-subject counts (2026-12-08, user): lectures and solved past questions (the app's
-                      // exercise count) under the name; Preview sits right after the name, not at the far edge.
+                      // Per-subject counts (2026-12-08, user): lectures and solved past questions.
                       const counts = [
                         stats.lectures ? plural(stats.lectures, 'lecture') : '',
                         stats.exercises ? `${plural(stats.exercises, 'past question')} solved` : '',
                       ].filter(Boolean);
                       return (
-                        // One line (2026-12-09, user): icon · name · Preview, with the counts as small pills on
-                        // the right. Narrow screens wrap the pills under the name.
-                        <li key={`${subject.code}:${subject.title}`} className="flex min-h-[68px] flex-wrap items-center gap-x-[16px] gap-y-2 border-t border-[#ecede8] py-[12px] pl-[56px] pr-[24px] max-sm:gap-x-[12px] max-sm:pl-[36px] max-sm:pr-[16px]">
-                          <img src={subjectIcon(subject.title, i, subject.icon)} width={36} height={36} alt="" aria-hidden className="h-[36px] w-[36px] shrink-0 rounded-[10px] object-contain max-sm:h-[32px] max-sm:w-[32px]" />
-                          <span className="min-w-0 text-[16px] font-medium leading-[22px] text-[#0f1713] max-sm:text-[15px]">{subject.title}</span>
-                          {demo ? (
-                            <Link
-                              to={watchHref(demo.lesson!)}
-                              title={`Free preview: ${demo.id} ${demo.title}`}
-                              className="inline-flex shrink-0 items-center gap-[5px] whitespace-nowrap rounded-full border border-[#1d57fd] px-[10px] py-[3px] text-[12px] font-semibold text-[#1d57fd] transition hover:bg-[#1d57fd] hover:text-white"
-                            >
-                              <svg width="9" height="10" viewBox="0 0 10 10" aria-hidden><path d="M2 1.2v7.6L8.6 5z" fill="currentColor" /></svg>
-                              Preview
-                            </Link>
-                          ) : null}
-                          {counts.length ? (
-                            <span className="ml-auto flex flex-wrap items-center gap-1.5 max-sm:ml-[44px] max-sm:w-full">
-                              {counts.map((c) => (
-                                <span key={c} className="whitespace-nowrap rounded-full bg-[#f3f4ef] px-2.5 py-1 text-[12.5px] font-medium leading-none text-[#4b4e46]">{c}</span>
-                              ))}
+                        // 2026-12-13 (user: "make this the best UI"): icon in a soft tile · name · Preview right
+                        // after the name (2026-12-09), and the counts as one quiet line UNDER the name, so they
+                        // stay with their subject at any width (as pills on the right they wrapped away from it).
+                        <li key={`${subject.code}:${subject.title}`} className="flex items-center gap-[14px] border-t border-[#ecede8] py-[14px] pl-[40px] pr-[24px] transition-colors hover:bg-[#fafbf8] max-sm:gap-[12px] max-sm:pl-[24px] max-sm:pr-[16px]">
+                          <span className="grid h-[44px] w-[44px] shrink-0 place-items-center rounded-[12px] border border-[#eceee6] bg-[#f6f7f3] max-sm:h-[40px] max-sm:w-[40px]">
+                            <img src={subjectIcon(subject.title, i, subject.icon)} width={26} height={26} alt="" aria-hidden className="h-[26px] w-[26px] object-contain max-sm:h-[24px] max-sm:w-[24px]" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex flex-wrap items-center gap-x-[10px] gap-y-1">
+                              <span className="min-w-0 text-[16px] font-semibold leading-[22px] text-[#0f1713] max-sm:text-[15px]">{subject.title}</span>
+                              {demo ? (
+                                <Link
+                                  to={watchHref(demo.lesson!)}
+                                  title={`Free preview: ${demo.id} ${demo.title}`}
+                                  className="inline-flex shrink-0 items-center gap-[5px] whitespace-nowrap rounded-full border border-[#1d57fd] px-[10px] py-[3px] text-[12px] font-semibold leading-[16px] text-[#1d57fd] transition hover:bg-[#1d57fd] hover:text-white"
+                                >
+                                  <svg width="9" height="10" viewBox="0 0 10 10" aria-hidden><path d="M2 1.2v7.6L8.6 5z" fill="currentColor" /></svg>
+                                  Preview
+                                </Link>
+                              ) : null}
                             </span>
-                          ) : null}
+                            {counts.length ? (
+                              <span className="mt-[3px] block text-[13px] leading-[18px] text-[#6b6e65]">{counts.join(' · ')}</span>
+                            ) : null}
+                          </span>
                         </li>
                       );
                     })}
