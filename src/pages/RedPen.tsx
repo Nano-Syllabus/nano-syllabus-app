@@ -6,9 +6,13 @@
 // anyone straight into a round. Best score stays in this browser only.
 // /games/red-pen?lesson=<id> (2026-12-13): that topic's own game, made in the studio from its lecture and shipped
 // with the lesson (gameUrl). It opens exactly when the lecture does (the server sends gameUrl only then).
+// 2026-12-14 (user: "games always clear all things that need to be cleared by solving the model questions"): a topic's
+// game lists its model questions (`models`) and each round clears one step of one of them (`mq`, `skill`). Rounds play
+// model question by model question in the answer's order (the last one is the question itself); the result says which
+// model questions are cleared (every round of it caught AND fixed) and offers to practise the rest again.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { pickRound, shuffle, type RedPenQuestion } from '../game/questions';
+import { pickRound, shuffle, type ModelQuestion, type RedPenQuestion } from '../game/questions';
 import { SITE, useSeo } from '../lib/seo';
 import { useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -33,8 +37,8 @@ const readBest = (key: string) => {
 };
 
 /** A topic's game: who it is for (title, course) and its rounds. */
-export type TopicGame = { lessonId: number; title: string; topic?: string; course: { slug: string; title: string }; rounds: RedPenQuestion[] };
-type GameFile = { format?: number; rounds?: { q: string; lines: string[]; wrong: number; fix: string[]; why: string; marks?: number; code?: boolean }[] };
+export type TopicGame = { lessonId: number; title: string; topic?: string; course: { slug: string; title: string }; rounds: RedPenQuestion[]; models: ModelQuestion[] };
+type GameFile = { format?: number; models?: ModelQuestion[]; rounds?: { q: string; lines: string[]; wrong: number; fix: string[]; why: string; marks?: number; code?: boolean; mq?: string; skill?: string }[] };
 
 export default function RedPen() {
   const [params] = useSearchParams();
@@ -60,9 +64,10 @@ function TopicRedPen({ id }: { id: string }) {
         const head = `${l.topic ? `${l.topic} · ` : ''}${l.title}`;
         const rounds: RedPenQuestion[] = (g.rounds ?? [])
           .filter((r) => Array.isArray(r.lines) && Array.isArray(r.fix) && r.fix.length === 3 && r.wrong >= 0 && r.wrong < r.lines.length)
-          .map((r, k) => ({ id: `${l.id}-${k}`, subject: l.course.title, head, marks: r.marks, code: r.code, q: r.q, lines: r.lines, wrong: r.wrong, fix: [r.fix[0], r.fix[1], r.fix[2]], why: r.why }));
+          .map((r, k) => ({ id: `${l.id}-${k}`, subject: l.course.title, head, marks: r.marks, code: r.code, q: r.q, lines: r.lines, wrong: r.wrong, fix: [r.fix[0], r.fix[1], r.fix[2]], why: r.why, mq: r.mq, skill: r.skill }));
+        const models = (g.models ?? []).filter((m) => m && typeof m.id === 'string' && typeof m.q === 'string' && rounds.some((r) => r.mq === m.id));
         if (!rounds.length) setFailed(true);
-        else setGame({ lessonId: l.id, title: l.title, topic: l.topic, course: l.course, rounds });
+        else setGame({ lessonId: l.id, title: l.title, topic: l.topic, course: l.course, rounds, models });
       })
       .catch(() => on && setFailed(true));
     return () => { on = false; };
@@ -102,8 +107,10 @@ function RedPenGame({ topic }: { topic?: TopicGame }) {
   const [results, setResults] = useState<Result[]>([]);
   const [best, setBest] = useState(() => readBest(bestKey));
 
-  const start = () => {
-    setRound(topic ? shuffle(topic.rounds.slice()) : pickRound(ROUND));
+  // A game with model questions plays them in order, each one's steps in the answer's order; `only` = just these
+  // model questions (Practise what's not cleared). Older games (no models) shuffle as before.
+  const start = (only?: string[]) => {
+    setRound(topic ? (topic.models.length ? playOrder(topic, only) : shuffle(topic.rounds.slice())) : pickRound(ROUND));
     setResults([]);
     setScreen('play');
     window.scrollTo(0, 0);
@@ -121,11 +128,29 @@ function RedPenGame({ topic }: { topic?: TopicGame }) {
 
   return (
     <div className={EMBED ? 'rp rp-embed' : 'rp'}>
-      {screen === 'intro' && <Intro best={best} onPlay={start} topic={topic} />}
-      {screen === 'play' && <Play round={round} onDone={finish} topic={!!topic} />}
-      {screen === 'done' && <Done results={results} best={best} onAgain={start} topic={topic} />}
+      {screen === 'intro' && <Intro best={best} onPlay={() => start()} topic={topic} />}
+      {screen === 'play' && <Play round={round} onDone={finish} topic={topic} />}
+      {screen === 'done' && <Done results={results} round={round} best={best} onAgain={start} topic={topic} />}
     </div>
   );
+}
+
+/** Rounds of the model questions in order (rounds with no model question last). */
+function playOrder(topic: TopicGame, only?: string[]) {
+  const ids = topic.models.map((m) => m.id).filter((id) => !only || only.includes(id));
+  return [...ids.flatMap((id) => topic.rounds.filter((r) => r.mq === id)), ...(only ? [] : topic.rounds.filter((r) => !r.mq || !topic.models.some((m) => m.id === r.mq)))];
+}
+
+/** Which model questions a play cleared: every one of its rounds caught AND fixed. */
+function clearedOf(topic: TopicGame | undefined, round: RedPenQuestion[], results: Result[]) {
+  if (!topic?.models.length) return null;
+  const played = topic.models.filter((m) => round.some((r) => r.mq === m.id));
+  return played.map((m) => {
+    const ks = round.map((r, k) => (r.mq === m.id ? k : -1)).filter((k) => k >= 0);
+    const ok = ks.filter((k) => results[k]?.found && results[k]?.fixed).length;
+    const miss = ks.filter((k) => !(results[k]?.found && results[k]?.fixed)).map((k) => round[k].skill).filter((x): x is string => !!x);
+    return { m, of: ks.length, ok, cleared: ok === ks.length, miss };
+  });
 }
 
 function Back() {
@@ -151,13 +176,21 @@ function Intro({ best, onPlay, topic }: { best: number; onPlay: () => void; topi
         <h1 className="rp-logo">Red Pen</h1>
         <span className="rp-badge">{topic.topic ? `${topic.topic} · ` : ''}{topic.title}</span>
         <p className="rp-hand rp-tag">Catch the mistake<br />before the examiner does.</p>
+        {topic.models.length ? (
+          <ol className="rp-how">
+            <li><span>1</span><div><b>{topic.models.length} model question{topic.models.length === 1 ? '' : 's'}, step by step</b><small>Each step is a worked answer with one wrong line</small></div></li>
+            <li><span>2</span><div><b>Tap the line that&apos;s wrong, pick the fix</b><small>Three choices, no typing</small></div></li>
+            <li><span>3</span><div><b>Clear every step</b><small>Then you can solve the model question in the exam</small></div></li>
+          </ol>
+        ) : (
         <ol className="rp-how">
           <li><span>1</span><div><b>Read an exam question</b><small>From this lecture</small></div></li>
           <li><span>2</span><div><b>Tap the line that&apos;s wrong</b><small>The first line that goes wrong</small></div></li>
           <li><span>3</span><div><b>Pick the right fix</b><small>Three choices, no typing</small></div></li>
         </ol>
+        )}
         <button type="button" className="rp-cta" onClick={onPlay}><Flag /> Play now</button>
-        <p className="rp-fine">{best > 0 ? <>Your best: <b>{best}</b> · </> : null}{topic.rounds.length} questions · {topic.course.title}</p>
+        <p className="rp-fine">{best > 0 ? <>Your best: <b>{best}</b> · </> : null}{topic.models.length ? `${topic.models.length} model question${topic.models.length === 1 ? '' : 's'} · ${topic.rounds.length} steps` : `${topic.rounds.length} questions`} · {topic.course.title}</p>
       </main>
     );
   }
@@ -179,7 +212,8 @@ function Intro({ best, onPlay, topic }: { best: number; onPlay: () => void; topi
   );
 }
 
-function Play({ round, onDone, topic = false }: { round: RedPenQuestion[]; onDone: (r: Result[]) => void; topic?: boolean }) {
+function Play({ round, onDone, topic: game }: { round: RedPenQuestion[]; onDone: (r: Result[]) => void; topic?: TopicGame }) {
+  const topic = !!game;
   const [i, setI] = useState(0);
   const [results, setResults] = useState<Result[]>([]);
   const [combo, setCombo] = useState(0);
@@ -259,6 +293,10 @@ function Play({ round, onDone, topic = false }: { round: RedPenQuestion[]; onDon
   const found = flagged === q.wrong;
   const mult = Math.min(combo + 1, 3);
   const written = shown >= q.lines.length;
+  // where this round sits in its model question: "Model Q1 · step 2 of 3" (the last step is the question itself)
+  const mqi = q.mq && game ? game.models.findIndex((m) => m.id === q.mq) : -1;
+  const steps = mqi >= 0 ? round.filter((r) => r.mq === q.mq) : [];
+  const stepAt = steps.indexOf(q) + 1;
 
   return (
     <main className="rp-play">
@@ -275,12 +313,13 @@ function Play({ round, onDone, topic = false }: { round: RedPenQuestion[]; onDon
         </div>
       </div>
       <div className="rp-tags">
+        {mqi >= 0 && <span className="rp-mqtag">Model Q{mqi + 1} · step {stepAt}/{steps.length}</span>}
         {rapid && <span className="rp-rapid">Rapid fire</span>}
         {combo >= 1 && step === 'find' && <span className="rp-combo">Combo x{mult}</span>}
       </div>
 
       <article className={`rp-sheet${shake ? ' is-shake' : ''}${q.code ? ' rp-code' : ''}`} key={q.id}>
-        <div className="rp-sheet-head"><span>{q.head ?? `IOE · ${q.subject}`}</span>{q.marks ? <span>[{q.marks}]</span> : null}</div>
+        <div className="rp-sheet-head"><span>{q.skill ?? q.head ?? `IOE · ${q.subject}`}</span>{q.marks ? <span>[{q.marks}]</span> : null}</div>
         <p className="rp-q">{q.q}</p>
         <p className="rp-hand rp-soln">Soln:</p>
         <ul className="rp-lines" role="listbox" aria-label="Answer lines. Tap the wrong one.">
@@ -334,8 +373,8 @@ function Play({ round, onDone, topic = false }: { round: RedPenQuestion[]; onDon
         )}
         {step === 'review' && (
           <>
-            <p className="rp-verdict"><b>{found && fixedOk ? 'Perfect! Full marks.' : fixedOk ? 'Good fix.' : 'Not quite.'}</b> {q.why}</p>
-            <button type="button" className="rp-cta" onClick={next}>{i + 1 >= round.length ? 'See results' : 'Next'}</button>
+            <p className="rp-verdict"><b>{found && fixedOk ? (q.skill ? `Cleared: ${q.skill}.` : 'Perfect! Full marks.') : fixedOk ? 'Good fix.' : 'Not quite.'}</b> {q.why}</p>
+            <button type="button" className="rp-cta" onClick={next}>{i + 1 >= round.length ? 'See results' : mqi >= 0 && round[i + 1]?.mq !== q.mq ? `Next model question` : 'Next'}</button>
           </>
         )}
       </footer>
@@ -351,8 +390,10 @@ function rankFor(found: number, of: number) {
   return 'Getting There';
 }
 
-function Done({ results, best, onAgain, topic }: { results: Result[]; best: number; onAgain: () => void; topic?: TopicGame }) {
+function Done({ results, round, best, onAgain, topic }: { results: Result[]; round: RedPenQuestion[]; best: number; onAgain: (only?: string[]) => void; topic?: TopicGame }) {
   const score = results.reduce((s, r) => s + r.points, 0);
+  const cleared = clearedOf(topic, round, results);
+  const left = cleared?.filter((c) => !c.cleared).map((c) => c.m.id) ?? [];
   const found = results.filter((r) => r.found).length;
   const fixed = results.filter((r) => r.fixed).length;
   const [copied, setCopied] = useState(false);
@@ -372,13 +413,30 @@ function Done({ results, best, onAgain, topic }: { results: Result[]; best: numb
       <p className="rp-kicker">Round over</p>
       <h1 className="rp-logo rp-big">{score}</h1>
       <span className="rp-badge">{rankFor(found, results.length)}</span>
+      {cleared ? (
+        <section className="rp-mqs" aria-label="Model questions">
+          <p className="rp-mqs-head">Model questions cleared <b>{cleared.filter((c) => c.cleared).length}/{cleared.length}</b></p>
+          <ul>
+            {cleared.map((c) => (
+              <li key={c.m.id} className={c.cleared ? 'is-ok' : 'is-left'}>
+                <span className="rp-mqs-mark" aria-hidden="true">{c.cleared ? '✓' : `${c.ok}/${c.of}`}</span>
+                <div>
+                  <p>{c.m.q}{c.m.marks ? <small> [{c.m.marks}]</small> : null}</p>
+                  {c.cleared ? <small>Every step cleared: you can solve this one.</small> : <small>Practise again: {c.miss.length ? c.miss.join(', ') : `${c.of - c.ok} step${c.of - c.ok === 1 ? '' : 's'}`}</small>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <dl className="rp-stats">
         <div><dt>Mistakes caught</dt><dd>{found}/{results.length}</dd></div>
         <div><dt>Lines fixed</dt><dd>{fixed}/{results.length}</dd></div>
         <div><dt>Your best</dt><dd>{Math.max(best, score)}</dd></div>
       </dl>
       <div className="rp-done-btns">
-        <button type="button" className="rp-cta" onClick={onAgain}><Flag /> Play again</button>
+        {left.length ? <button type="button" className="rp-cta" onClick={() => onAgain(left)}><Flag /> Practise what&apos;s left</button> : null}
+        <button type="button" className={left.length ? 'rp-ghost' : 'rp-cta'} onClick={() => onAgain()}>{left.length ? null : <Flag />} Play {left.length ? 'all ' : ''}again</button>
         <button type="button" className="rp-ghost" onClick={share}>{copied ? 'Link copied' : 'Challenge a friend'}</button>
       </div>
       <p className="rp-hand rp-tag">Every slip here costs marks in the exam.</p>

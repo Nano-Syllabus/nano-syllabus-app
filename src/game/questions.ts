@@ -19,7 +19,13 @@ export type RedPenQuestion = {
   wrong: number;
   fix: [string, string, string];
   why: string;
+  /** A topic's game (2026-12-14): the model question this round clears (M1, M2 …) and the step of its answer. */
+  mq?: string;
+  skill?: string;
 };
+
+/** A model question a topic's game is built to clear. */
+export type ModelQuestion = { id: string; q: string; marks?: number; paper?: string; past?: boolean };
 
 export const QUESTIONS: RedPenQuestion[] = [
   {
