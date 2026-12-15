@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
 import { prefetchLesson } from '../content/host';
 import { APP_LOADERS, LessonBody } from '../content/LessonBody';
-import { api, invalidate, prefetch, setCached, useQuery } from '../lib/api';
+import { api, prefetch, refreshLater, setCached, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { duration } from '../lib/format';
 import { SITE, useSeo } from '../lib/seo';
@@ -54,6 +54,7 @@ export default function Watch() {
   const { id = '' } = useParams();
   const routeLocation = useLocation();
   const navigate = useNavigate();
+  const part = new URLSearchParams(routeLocation.search).get('part') ?? undefined;
   // Signed out: only demo (preview) lessons play; everything else asks to sign up, and no progress is saved.
   const { user } = useAuth();
   const guest = !user;
@@ -93,7 +94,7 @@ export default function Watch() {
               prev ? { ...prev, lessons: prev.lessons.map((x) => (x.id === l.id ? { ...x, positionSeconds: pos, completed: x.completed || completed } : x)) } : prev!,
             );
           }
-          invalidate('home', `course:${l.course.slug}`);
+          refreshLater('home', `course:${l.course.slug}`); // keep painting it; revalidate when it is opened
         })
         .catch(() => {});
     },
@@ -148,7 +149,7 @@ export default function Watch() {
               </div>
             ) : (
               <LessonBody
-                lesson={l}
+                lesson={part ? { ...l, part, partTitle: l.parts?.find((x) => x.id === part)?.title } : l}
                 onSave={save}
                 onEnded={() => l.nextId && !guest && navigate(`/app/watch/${l.nextId}`)}
                 onExit={() => navigate(back)}

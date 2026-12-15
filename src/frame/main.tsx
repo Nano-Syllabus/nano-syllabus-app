@@ -28,7 +28,96 @@ globalThis.__NS_HOST__ = {
   modules: { react: React, 'react/jsx-runtime': jsxRuntime, 'react-dom': ReactDOM, 'react-dom/client': ReactDOMClient },
 };
 
+// Leaving the page pauses the lesson (2026-12-14, user on iPhone: "if i go out of app the sound is coming and
+// sometimes not"). Every <audio>/<video> the lesson plays is remembered (the player makes them with `new Audio()`,
+// outside the DOM). When the page is hidden (app switch, lock screen, another tab) and one is playing, the frame
+// presses the player's own Space (its play/pause key), so the player's state stays true, then stops anything still
+// playing. Lessons already built work as they are; nothing resumes by itself.
+const media = new Set<HTMLMediaElement>();
+let seeking = false; // on the way to the segment picked in the course's search: nothing is heard yet
+const play = HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+  media.add(this);
+  if (seeking) this.muted = true;
+  return play.call(this);
+};
+const sounding = () => [...media].filter((m) => !m.paused && !m.ended);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'hidden' || !sounding().length) return;
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+  window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+  for (const m of sounding()) m.pause(); // at once: iOS freezes a hidden page within moments
+});
+
+/**
+ * Start at the segment picked in the course page's search (2026-12-15, user: "directly start from that segment").
+ * Players built since then start there by themselves (lesson.part). Lessons already live have an older player: it is
+ * moved by its own controls, the playlist for a model question and the progress bar for a segment of the video. The
+ * picture is hidden and silent meanwhile, at most 6 s; if the segment is not found the lesson plays from its start.
+ */
+async function startAtSegment(title: string) {
+  const plain = (s?: string | null) => (s ?? '').replace(/\s*[-–—(]?\s*\b(contd|cont'?d|continued|cont)\b\.?\)?\s*$/i, '').replace(/[$\s]+/g, ' ').trim().toLowerCase();
+  const want = plain(title);
+  const text = (q: string) => plain(document.querySelector(q)?.textContent);
+  const here = () => text('.scene-chap') === want || text('.pl-item.on .pl-title') === want;
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const capture = Element.prototype.setPointerCapture;
+  seeking = true;
+  root.style.opacity = '0';
+  try {
+    for (const end = Date.now() + 6000; Date.now() < end && !here(); await wait(60)) {
+      const item = [...document.querySelectorAll<HTMLElement>('.pl-item')].find((b) => plain(b.querySelector('.pl-title')?.textContent) === want);
+      if (item) { item.click(); await wait(150); continue; }
+      const bar = document.querySelector<HTMLElement>('.scene-progress');
+      const breaks = bar ? [...bar.querySelectorAll<HTMLElement>('.sp-chap')] : [];
+      if (!bar || !breaks.length) continue; // the clip lengths are not in yet
+      const box = bar.getBoundingClientRect();
+      const point = (type: string, x: number) => {
+        const e = new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, clientY: box.top + box.height / 2 });
+        Object.defineProperty(e, 'clientX', { value: x }); // not rounded to a whole pixel (a pixel is 1-2 s on a phone)
+        bar.dispatchEvent(e);
+      };
+      for (const b of breaks) {
+        const x = box.left + (parseFloat(b.style.left) / 100) * box.width + 0.02;
+        point('pointermove', x); // the bar names the segment under the pointer
+        await wait(40);
+        const tip = bar.querySelector('.sp-tip')?.cloneNode(true) as HTMLElement | undefined;
+        tip?.querySelector('small')?.remove();
+        if (plain(tip?.textContent) !== want) continue;
+        Element.prototype.setPointerCapture = () => {}; // refuses a pointer that is not a real one
+        point('pointerdown', x);
+        await wait(40);
+        point('pointerup', x);
+        await wait(150);
+        break;
+      }
+      bar.dispatchEvent(new PointerEvent('pointerout', { bubbles: true })); // takes the name bubble away
+      if (!here()) break;
+    }
+  } finally {
+    Element.prototype.setPointerCapture = capture;
+    seeking = false;
+    for (const m of media) m.muted = false;
+    root.style.opacity = '';
+  }
+}
+
 type Msg = { ns: 1; type: string; [k: string]: unknown };
+// The frame's size changing a lot (the page turns it a quarter on an upright iPhone, or the phone itself turns)
+// re-fits the slide (2026-12-14, user: "full screen mode is like clipping things"). The player re-frames on
+// window `resize`, but the turn's own resize can land before the player has laid out its full-screen view, so the
+// slide stayed laid out for the old shape: narrow and tiny. Repeat the resize once things have settled. A synthetic
+// event reaches only listeners and never resizes anything, so it cannot loop.
+let lastSize = `${innerWidth}x${innerHeight}`;
+let nudges: number[] = [];
+new ResizeObserver(() => {
+  const size = `${innerWidth}x${innerHeight}`;
+  if (size === lastSize) return;
+  lastSize = size;
+  nudges.forEach(clearTimeout);
+  nudges = [150, 600].map((ms) => window.setTimeout(() => window.dispatchEvent(new Event('resize')), ms));
+}).observe(document.documentElement);
+
 const send = (msg: Omit<Msg, 'ns'>) => window.parent.postMessage({ ns: 1, ...msg }, '*');
 
 class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -98,6 +187,8 @@ window.addEventListener('message', async (e: MessageEvent<Msg>) => {
       </Boundary>,
     );
     requestAnimationFrame(() => send({ type: 'shown' }));
+    const picked = (m.lesson as { partTitle?: unknown } | undefined)?.partTitle;
+    if (typeof picked === 'string' && picked) void startAtSegment(picked);
   } catch (err) {
     const message = String((err as Error)?.message ?? err);
     send({ type: 'error', message });

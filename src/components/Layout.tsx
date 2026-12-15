@@ -3,6 +3,7 @@ import { useAuth } from '../lib/auth';
 import { SiteFooter, SiteHeader } from './SiteChrome';
 import { TopNavShell } from '../ui/TopNav';
 import { PageFade } from './PageFade';
+import { InstallBanner } from './InstallApp';
 
 // Signed in: the Figma top bar (Home · Topics · You) around every page,
 // except the full-screen ones (lesson player, premium, payment), which draw
@@ -16,6 +17,7 @@ export function Layout() {
     if (FULL_SCREEN.test(pathname)) return <PageFade><Outlet /></PageFade>;
     return (
       <TopNavShell>
+        <InstallBanner />
         <PageFade>
           <Outlet />
         </PageFade>

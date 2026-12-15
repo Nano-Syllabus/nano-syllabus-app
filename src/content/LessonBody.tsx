@@ -7,6 +7,7 @@
 // lesson code can never touch the learner's account. Lessons compiled into
 // this app (contentRef) are our own code and render in the page.
 
+import { IosSteps, isIOS, isStandalone } from '../components/InstallApp';
 import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { loadArticle } from './host';
 import { getTheme, onTheme } from '../ui/theme';
@@ -25,6 +26,9 @@ export type PlayableLesson = {
   moduleUrl?: string;
   htmlUrl?: string;
   cssUrls?: string[];
+  /** Open the player at this segment (its first slide's id), from the course page's search. */
+  part?: string;
+  partTitle?: string;
 };
 
 export type OnSave = (position: number, done: boolean) => void;
@@ -183,6 +187,9 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
   // the phone is held sideways. Turning the frame from outside keeps every size
   // the player measures inside it true (a rotation inside the player would not).
   const [wantsSide, setWantsSide] = useState(false);
+  // iPhone Safari keeps its own bars around any page (only the installed app has none): say so once a day.
+  const [tip, setTip] = useState(false);
+  const [steps, setSteps] = useState(false);
   const [upright, setUpright] = useState(() => matchMedia(UPRIGHT_PHONE).matches);
   const turned = wantsSide && upright;
   const fullAsk = useRef(0);
@@ -230,7 +237,7 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
               type: 'init',
               moduleUrl: abs(lesson.moduleUrl!),
               cssUrls: (lesson.cssUrls ?? []).map(abs),
-              lesson: { id: lesson.id, title: lesson.title, durationSeconds: lesson.durationSeconds },
+              lesson: { id: lesson.id, title: lesson.title, durationSeconds: lesson.durationSeconds, ...(lesson.part ? { part: lesson.part, partTitle: lesson.partTitle } : {}) },
               theme: getTheme(),
             },
             '*',
@@ -262,8 +269,17 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
           const ask = ++fullAsk.current;
           if (m.on !== true) {
             setWantsSide(false);
+            setTip(false);
             void takeScreen(null, false);
             break;
+          }
+          if (isIOS() && !isStandalone()) {
+            let last = 0;
+            try { last = Number(localStorage.getItem('ns-fs-tip')) || 0; } catch { /* private mode */ }
+            if (Date.now() - last > 24 * 3600 * 1000) {
+              try { localStorage.setItem('ns-fs-tip', String(Date.now())); } catch { /* private mode */ }
+              setTip(true);
+            }
           }
           void takeScreen(box.current, true).then((phoneTurned) => {
             if (ask !== fullAsk.current) return; // closed again meanwhile
@@ -331,6 +347,22 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
           <div className="skeleton lesson-loading-stage" />
         </div>
       ) : <div className="skeleton" style={{ aspectRatio: '16 / 9' }} />))}
+      {tip && (turned || full) ? (
+        <div className={`lesson-tip${turned ? ' lesson-tip-turned' : ''}`} role="status">
+          <span>For the real full screen, add Nano Syllabus to your Home Screen</span>
+          <button type="button" onClick={() => {
+            // leave full screen first: the steps read upright, the way the phone is then held
+            fullAsk.current++;
+            setTip(false);
+            setWantsSide(false);
+            void takeScreen(null, false);
+            frame.current?.contentWindow?.postMessage({ ns: 1, type: 'fullscreen', on: false }, '*');
+            setSteps(true);
+          }}>How</button>
+          <button type="button" aria-label="Close" onClick={() => setTip(false)}>×</button>
+        </div>
+      ) : null}
+      {steps ? <IosSteps onClose={() => setSteps(false)} /> : null}
       <iframe
         key={attempt}
         ref={frame}

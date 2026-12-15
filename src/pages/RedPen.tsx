@@ -12,21 +12,22 @@
 // model questions are cleared (every round of it caught AND fixed) and offers to practise the rest again.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { pickRound, shuffle, type ModelQuestion, type RedPenQuestion } from '../game/questions';
+import { pickRound, shuffle, type ModelQuestion, type RedPenQuestion, type RoundKind } from '../game/questions';
+import { FigureView, type Area, type Figure } from '../game/figure';
 import { SITE, useSeo } from '../lib/seo';
 import { useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import type { Lesson } from '../lib/types';
+import { STAR_AT, bestStars, percentOf, saveStars, starsFor } from '../game/stars';
 import '../game/red-pen.css';
 
 const ROUND = 10;
 const RAPID_FROM = 5; // question index (0-based) where Rapid Fire starts
 const TIME = 30; // seconds to find the mistake
 const TIME_RAPID = 18;
-const LINE_MS = 520; // one handwritten line every LINE_MS
 const BEST_KEY = 'ns-redpen-best';
 
-type Step = 'find' | 'fix' | 'review';
+type Step = 'find' | 'fix' | 'order' | 'review';
 type Result = { found: boolean; fixed: boolean; points: number };
 
 // Played inside the landing page's phone frame (/games/red-pen?embed=1): no back button, links leave the frame.
@@ -38,7 +39,43 @@ const readBest = (key: string) => {
 
 /** A topic's game: who it is for (title, course) and its rounds. */
 export type TopicGame = { lessonId: number; title: string; topic?: string; course: { slug: string; title: string }; rounds: RedPenQuestion[]; models: ModelQuestion[] };
-type GameFile = { format?: number; models?: ModelQuestion[]; rounds?: { q: string; lines: string[]; wrong: number; fix: string[]; why: string; marks?: number; code?: boolean; mq?: string; skill?: string }[] };
+type RawRound = { kind?: RoundKind; q: string; lines?: string[]; wrong?: number; fix?: string[]; why: string; marks?: number; code?: boolean; mq?: string; skill?: string; figure?: Figure; areas?: Area[]; answer?: string | number; options?: string[]; steps?: string[] };
+type GameFile = { format?: number; models?: ModelQuestion[]; rounds?: RawRound[] };
+
+const isStrs = (x: unknown, min: number, max: number): x is string[] => Array.isArray(x) && x.length >= min && x.length <= max && x.every((s) => typeof s === 'string' && s.trim() !== '');
+function okFigure(f: unknown): f is Figure {
+  const g = f as Figure | undefined;
+  if (!g || typeof g !== 'object') return false;
+  if (g.type === 'flow') return Array.isArray(g.nodes) && g.nodes.length >= 2 && g.nodes.every((n) => n && typeof n.id === 'string' && typeof n.text === 'string') && Array.isArray(g.edges);
+  if (g.type === 'svg') return typeof g.svg === 'string' && /^\s*<svg[\s>]/i.test(g.svg);
+  if (g.type === 'table') return Array.isArray(g.rows) && g.rows.every((r) => Array.isArray(r));
+  if (g.type === 'code') return typeof g.code === 'string';
+  return false;
+}
+
+/** One round of a game file, made playable (a flow answer becomes its node's index); null = skip it. */
+function toRound(r: RawRound): Omit<RedPenQuestion, 'id' | 'subject' | 'head'> | null {
+  if (!r || typeof r.q !== 'string' || typeof r.why !== 'string') return null;
+  const kind: RoundKind = r.kind === 'choice' || r.kind === 'tap' || r.kind === 'order' ? r.kind : 'spot';
+  const figure = r.figure && okFigure(r.figure) ? r.figure : undefined;
+  const base = { kind, q: r.q, why: r.why, marks: r.marks, code: r.code, mq: r.mq, skill: r.skill, figure, lines: [] as string[], wrong: 0, fix: [] as string[] };
+  if (kind === 'spot') {
+    if (!isStrs(r.lines, 1, 20) || !isStrs(r.fix, 3, 3) || typeof r.wrong !== 'number' || r.wrong < 0 || r.wrong >= r.lines.length) return null;
+    return { ...base, lines: r.lines, wrong: r.wrong, fix: r.fix };
+  }
+  if (kind === 'choice') return isStrs(r.options, 2, 5) ? { ...base, options: r.options } : null;
+  if (kind === 'order') return isStrs(r.steps, 3, 8) ? { ...base, steps: r.steps } : null;
+  // tap: on a flowchart box or an svg area
+  if (!figure || (figure.type !== 'flow' && figure.type !== 'svg')) return null;
+  const fix = isStrs(r.fix, 3, 3) ? r.fix : [];
+  if (figure.type === 'flow') {
+    const k = typeof r.answer === 'number' ? r.answer : figure.nodes.findIndex((n) => n.id === r.answer);
+    return k >= 0 && k < figure.nodes.length ? { ...base, wrong: k, fix } : null;
+  }
+  const areas = Array.isArray(r.areas) ? r.areas.filter((a) => a && [a.x, a.y, a.w, a.h].every((n) => typeof n === 'number')) : [];
+  const k = Number(r.answer);
+  return areas.length >= 2 && Number.isInteger(k) && k >= 0 && k < areas.length ? { ...base, areas, wrong: k, fix } : null;
+}
 
 export default function RedPen() {
   const [params] = useSearchParams();
@@ -62,9 +99,10 @@ function TopicRedPen({ id }: { id: string }) {
       .then((g) => {
         if (!on) return;
         const head = `${l.topic ? `${l.topic} · ` : ''}${l.title}`;
-        const rounds: RedPenQuestion[] = (g.rounds ?? [])
-          .filter((r) => Array.isArray(r.lines) && Array.isArray(r.fix) && r.fix.length === 3 && r.wrong >= 0 && r.wrong < r.lines.length)
-          .map((r, k) => ({ id: `${l.id}-${k}`, subject: l.course.title, head, marks: r.marks, code: r.code, q: r.q, lines: r.lines, wrong: r.wrong, fix: [r.fix[0], r.fix[1], r.fix[2]], why: r.why, mq: r.mq, skill: r.skill }));
+        const rounds: RedPenQuestion[] = (g.rounds ?? []).flatMap((r, k) => {
+          const x = toRound(r);
+          return x ? [{ ...x, id: `${l.id}-${k}`, subject: l.course.title, head }] : [];
+        });
         const models = (g.models ?? []).filter((m) => m && typeof m.id === 'string' && typeof m.q === 'string' && rounds.some((r) => r.mq === m.id));
         if (!rounds.length) setFailed(true);
         else setGame({ lessonId: l.id, title: l.title, topic: l.topic, course: l.course, rounds, models });
@@ -157,7 +195,7 @@ function Back() {
   const nav = useNavigate();
   if (EMBED) return null;
   return (
-    <button type="button" className="rp-back" aria-label="Back to games" onClick={() => (window.history.length > 1 ? nav(-1) : nav('/games'))}>
+    <button type="button" className="rp-back" aria-label="Back" onClick={() => (window.history.length > 1 ? nav(-1) : nav('/app/topics'))}>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
     </button>
   );
@@ -168,46 +206,18 @@ const Flag = () => (
 );
 
 function Intro({ best, onPlay, topic }: { best: number; onPlay: () => void; topic?: TopicGame }) {
-  if (topic) {
-    return (
-      <main className="rp-intro">
-        <div className="rp-intro-top"><Back /></div>
-        <p className="rp-kicker">This answer looks right.<br /><b>It&apos;s not.</b></p>
-        <h1 className="rp-logo">Red Pen</h1>
-        <span className="rp-badge">{topic.topic ? `${topic.topic} · ` : ''}{topic.title}</span>
-        <p className="rp-hand rp-tag">Catch the mistake<br />before the examiner does.</p>
-        {topic.models.length ? (
-          <ol className="rp-how">
-            <li><span>1</span><div><b>{topic.models.length} model question{topic.models.length === 1 ? '' : 's'}, step by step</b><small>Each step is a worked answer with one wrong line</small></div></li>
-            <li><span>2</span><div><b>Tap the line that&apos;s wrong, pick the fix</b><small>Three choices, no typing</small></div></li>
-            <li><span>3</span><div><b>Clear every step</b><small>Then you can solve the model question in the exam</small></div></li>
-          </ol>
-        ) : (
-        <ol className="rp-how">
-          <li><span>1</span><div><b>Read an exam question</b><small>From this lecture</small></div></li>
-          <li><span>2</span><div><b>Tap the line that&apos;s wrong</b><small>The first line that goes wrong</small></div></li>
-          <li><span>3</span><div><b>Pick the right fix</b><small>Three choices, no typing</small></div></li>
-        </ol>
-        )}
-        <button type="button" className="rp-cta" onClick={onPlay}><Flag /> Play now</button>
-        <p className="rp-fine">{best > 0 ? <>Your best: <b>{best}</b> · </> : null}{topic.models.length ? `${topic.models.length} model question${topic.models.length === 1 ? '' : 's'} · ${topic.rounds.length} steps` : `${topic.rounds.length} questions`} · {topic.course.title}</p>
-      </main>
-    );
-  }
+  const topicBest = topic ? bestStars(topic.lessonId) : null;
+  const meta = topic
+    ? [topic.models.length ? `${topic.models.length} model Q${topic.models.length === 1 ? '' : 's'}` : '', `${topic.rounds.length} rounds`].filter(Boolean)
+    : [`${ROUND} rounds`, 'Free'];
   return (
     <main className="rp-intro">
       <div className="rp-intro-top"><Back /></div>
-      <p className="rp-kicker">This answer looks right.<br /><b>It&apos;s not.</b></p>
       <h1 className="rp-logo">Red Pen</h1>
-      <span className="rp-badge">IOE Edition</span>
-      <p className="rp-hand rp-tag">Catch the mistake<br />before the examiner does.</p>
-      <ol className="rp-how">
-        <li><span>1</span><div><b>Read an IOE-style question</b><small>Physics, Chemistry, Maths</small></div></li>
-        <li><span>2</span><div><b>Tap the line that&apos;s wrong</b><small>Sign slips, unit errors, wrong steps</small></div></li>
-        <li><span>3</span><div><b>Pick the right fix</b><small>Three choices, no typing</small></div></li>
-      </ol>
-      <button type="button" className="rp-cta" onClick={onPlay}><Flag /> Play now</button>
-      <p className="rp-fine">{best > 0 ? <>Your best: <b>{best}</b> · </> : null}{ROUND} questions · Free to play</p>
+      <span className="rp-badge">{topic ? `${topic.topic ? `${topic.topic} · ` : ''}${topic.title}` : 'IOE Edition'}</span>
+      {topicBest ? <div className="rp-best"><Stars n={topicBest.stars} /><span>{topicBest.pct}%</span></div> : <p className="rp-hand rp-tag">Catch the mistake.</p>}
+      <button type="button" className="rp-cta rp-cta-gap" onClick={onPlay}><Flag /> {topicBest && topicBest.stars < 3 ? 'Go for 3 stars' : 'Play'}</button>
+      <p className="rp-fine">{meta.join(' · ')}{!topic && best > 0 ? <> · Best <b>{best}</b></> : null}</p>
     </main>
   );
 }
@@ -218,71 +228,107 @@ function Play({ round, onDone, topic: game }: { round: RedPenQuestion[]; onDone:
   const [results, setResults] = useState<Result[]>([]);
   const [combo, setCombo] = useState(0);
   const q = round[i];
-  // a topic's game is study, not a race: no rapid fire, and longer answers (code) get more time
+  const kind: RoundKind = q.kind ?? 'spot';
+  // the round's first step: find (spot, tap), the options (choice) or ordering (order); the clock runs only then
+  const first: Step = kind === 'choice' ? 'fix' : kind === 'order' ? 'order' : 'find';
+  // a topic's game is study, not a race: no rapid fire, and bigger rounds get more time
   const rapid = !topic && i >= RAPID_FROM;
-  const limit = rapid ? TIME_RAPID : topic ? Math.max(TIME, 20 + q.lines.length * 6) : TIME;
+  const size = kind === 'spot' ? q.lines.length : kind === 'order' ? (q.steps?.length ?? 4) + 2 : kind === 'tap' ? 5 : 3;
+  const limit = rapid ? TIME_RAPID : topic ? Math.max(TIME, 20 + size * 6) : TIME;
 
-  const [shown, setShown] = useState(0); // lines written so far
-  const [step, setStep] = useState<Step>('find');
-  const [pick, setPick] = useState<number | null>(null); // line tapped
-  const [flagged, setFlagged] = useState<number | null>(null); // line committed (-1 = time ran out)
-  const [opt, setOpt] = useState<number | null>(null); // chip tapped
-  const [fixedOk, setFixedOk] = useState<boolean | null>(null);
+  const [step, setStep] = useState<Step>(first);
+  const [pick, setPick] = useState<number | null>(null); // line / part tapped
+  const [flagged, setFlagged] = useState<number | null>(null); // committed (-1 = time ran out)
+  const [opt, setOpt] = useState<number | null>(null); // option tapped
+  const [placed, setPlaced] = useState<number[]>([]); // order: pool indexes, in the learner's order
+  const [ok, setOk] = useState<boolean | null>(null); // the fix / option / order was right
   const [left, setLeft] = useState(limit);
   const [pop, setPop] = useState<{ n: number; key: number } | null>(null);
   const [shake, setShake] = useState(false);
+  const [help, setHelp] = useState(false);
   const pointsRef = useRef(0);
-  const options = useMemo(() => shuffle(q.fix.map((text, k) => ({ text, right: k === 0 }))), [q]);
-  const score = results.reduce((s, r) => s + r.points, 0) + (step !== 'find' ? pointsRef.current : 0);
+  const options = useMemo(() => shuffle((kind === 'choice' ? q.options ?? [] : q.fix).map((text, k) => ({ text, right: k === 0 }))), [q, kind]);
+  const pool = useMemo(() => {
+    if (kind !== 'order') return [];
+    const steps = (q.steps ?? []).map((text, k) => ({ text, k }));
+    let s = shuffle(steps.slice());
+    for (let n = 0; n < 5 && s.every((x, j) => x.k === j); n++) s = shuffle(steps.slice());
+    return s;
+  }, [q, kind]);
+  const score = results.reduce((s, r) => s + r.points, 0) + (step !== first ? pointsRef.current : 0);
 
-  // New question: reset and write the lines out one by one.
+  // New question: everything at once (no writing out), clock reset.
   useEffect(() => {
-    setShown(0); setStep('find'); setPick(null); setFlagged(null); setOpt(null); setFixedOk(null); setLeft(limit);
+    setStep(first); setPick(null); setFlagged(null); setOpt(null); setPlaced([]); setOk(null); setLeft(limit); setPop(null);
     pointsRef.current = 0;
-    let n = 0;
-    const t = window.setInterval(() => { n += 1; setShown(n); if (n >= q.lines.length) window.clearInterval(t); }, LINE_MS);
-    return () => window.clearInterval(t);
-  }, [q, limit]);
+  }, [q, limit, first]);
 
-  // The clock runs only while finding.
   useEffect(() => {
-    if (step !== 'find') return;
+    if (step !== first || help) return; // the clock waits while How to play is open
     const t = window.setInterval(() => setLeft((s) => Math.max(0, s - 0.1)), 100);
     return () => window.clearInterval(t);
-  }, [step, q]);
+  }, [step, first, q, help]);
 
-  const flag = useCallback((line: number) => {
-    const found = line === q.wrong;
-    const mult = found ? Math.min(combo + 1, 3) : 1;
-    const pts = found ? (100 + Math.round((left / limit) * 50)) * mult : 0;
-    pointsRef.current = pts;
-    setFlagged(line);
-    setStep('fix');
-    if (found) setPop({ n: pts, key: Date.now() });
-    else {
-      setShake(true);
-      window.setTimeout(() => setShake(false), 450);
-      try { navigator.vibrate?.(120); } catch { /* not supported */ }
-    }
-  }, [q, combo, left, limit]);
-
-  useEffect(() => { if (step === 'find' && left <= 0) flag(-1); }, [left, step, flag]);
-
-  const check = () => {
-    if (opt == null) return;
-    const ok = options[opt].right;
-    setFixedOk(ok);
-    if (ok) {
-      pointsRef.current += 50;
-      setPop({ n: 50, key: Date.now() });
-    }
-    const found = flagged === q.wrong;
-    setCombo(found && ok ? combo + 1 : 0);
-    setStep('review');
+  const mult = Math.min(combo + 1, 3);
+  const bonus = () => Math.round((left / limit) * 50);
+  const hit = (pts: number) => { pointsRef.current += pts; setPop({ n: pts, key: Date.now() }); };
+  const miss = () => {
+    setShake(true);
+    window.setTimeout(() => setShake(false), 450);
+    try { navigator.vibrate?.(120); } catch { /* not supported */ }
   };
 
+  // spot / tap: commit the tapped line or part
+  const flag = useCallback((k: number) => {
+    const found = k === q.wrong;
+    pointsRef.current = 0;
+    setFlagged(k);
+    if (found) hit((100 + bonus()) * mult); else miss();
+    if (q.fix.length) setStep('fix');
+    else { setOk(found); setCombo(found ? combo + 1 : 0); setStep('review'); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, combo, left, limit]);
+
+  // the options: the fix of a spot/tap round, or a choice round's answer
+  const check = useCallback(() => {
+    const right = opt != null && options[opt].right;
+    setOk(right);
+    if (kind === 'choice') {
+      pointsRef.current = 0;
+      if (right) hit((150 + bonus()) * mult); else miss();
+      setCombo(right ? combo + 1 : 0);
+    } else {
+      if (right) hit(50);
+      setCombo(flagged === q.wrong && right ? combo + 1 : 0);
+    }
+    setStep('review');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opt, options, kind, combo, flagged, q, left, limit]);
+
+  const checkOrder = useCallback(() => {
+    const right = placed.length === pool.length && placed.every((p, j) => pool[p].k === j);
+    pointsRef.current = 0;
+    setOk(right);
+    if (right) hit((150 + bonus()) * mult); else miss();
+    setCombo(right ? combo + 1 : 0);
+    setStep('review');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placed, pool, combo, left, limit]);
+
+  // time's up in the first step
+  useEffect(() => {
+    if (step !== first || left > 0) return;
+    if (first === 'find') flag(-1);
+    else if (first === 'fix') check();
+    else checkOrder();
+  }, [left, step, first, flag, check, checkOrder]);
+
+  const spotLike = kind === 'spot' || kind === 'tap';
+  const found = spotLike ? flagged === q.wrong : !!ok;
+  const good = found && !!ok;
+
   const next = () => {
-    const r: Result = { found: flagged === q.wrong, fixed: !!fixedOk, points: pointsRef.current };
+    const r: Result = { found, fixed: !!ok, points: pointsRef.current };
     const all = [...results, r];
     if (i + 1 >= round.length) { onDone(all); return; }
     setResults(all);
@@ -290,95 +336,248 @@ function Play({ round, onDone, topic: game }: { round: RedPenQuestion[]; onDone:
     window.scrollTo(0, 0);
   };
 
-  const found = flagged === q.wrong;
-  const mult = Math.min(combo + 1, 3);
-  const written = shown >= q.lines.length;
-  // where this round sits in its model question: "Model Q1 · step 2 of 3" (the last step is the question itself)
+  const place = (p: number) => setPlaced((x) => (x.includes(p) ? x : [...x, p]));
+  const unplace = (p: number) => setPlaced((x) => x.filter((y) => y !== p));
+
+  // Keyboard (desktop): 1–9 / ↑↓ pick, A–D an option, Backspace takes an ordered step back, Enter goes on.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.classList.contains('rp-back'))) return;
+      if (help) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); setHelp(false); } return; }
+      if (e.key === '?') { e.preventDefault(); setHelp(true); return; }
+      const n = Number(e.key);
+      if (step === 'find') {
+        const count = kind === 'spot' ? q.lines.length : q.figure?.type === 'flow' ? q.figure.nodes.length : q.areas?.length ?? 0;
+        if (n >= 1 && n <= Math.min(9, count)) { e.preventDefault(); setPick(n - 1); }
+        else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && count) { e.preventDefault(); setPick((p) => (p == null ? 0 : Math.max(0, Math.min(count - 1, p + (e.key === 'ArrowDown' ? 1 : -1))))); }
+        else if (e.key === 'Enter') { e.preventDefault(); if (pick != null) flag(pick); }
+      } else if (step === 'fix') {
+        const k = 'abcde'.indexOf(e.key.toLowerCase());
+        const idx = k >= 0 ? k : n >= 1 ? n - 1 : -1;
+        if (idx >= 0 && idx < options.length) { e.preventDefault(); setOpt(idx); }
+        else if (e.key === 'Enter') { e.preventDefault(); if (opt != null) check(); }
+      } else if (step === 'order') {
+        const rest = pool.map((_, p) => p).filter((p) => !placed.includes(p));
+        if (n >= 1 && n <= rest.length) { e.preventDefault(); place(rest[n - 1]); }
+        else if (e.key === 'Backspace' && placed.length) { e.preventDefault(); setPlaced((x) => x.slice(0, -1)); }
+        else if (e.key === 'Enter') { e.preventDefault(); if (placed.length === pool.length) checkOrder(); }
+      } else if (e.key === 'Enter') { e.preventDefault(); next(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   const mqi = q.mq && game ? game.models.findIndex((m) => m.id === q.mq) : -1;
   const steps = mqi >= 0 ? round.filter((r) => r.mq === q.mq) : [];
   const stepAt = steps.indexOf(q) + 1;
+  const frac = Math.max(0, left / limit);
 
   return (
     <main className="rp-play">
-      <header className="rp-bar">
-        <Back />
-        <span className="rp-count">Q <b>{i + 1}</b>/{round.length}</span>
-        <span className="rp-grow" />
-        <div className="rp-score"><small>Score</small><b>{score}</b></div>
-      </header>
-      <div className={`rp-clock${step !== 'find' ? ' is-stopped' : ''}`} aria-label={`${Math.ceil(left)} seconds left`}>
-        <span className="rp-clock-n" aria-hidden="true">⏱ {Math.ceil(left)}s</span>
-        <div className="rp-time">
-          <i style={{ width: `${(left / limit) * 100}%` }} className={left / limit < 0.3 ? 'is-low' : left / limit < 0.6 ? 'is-mid' : ''} />
+      <div className="rp-stage">
+        <header className="rp-bar">
+          <Back />
+          <div className="rp-pips" role="progressbar" aria-valuemin={1} aria-valuemax={round.length} aria-valuenow={i + 1} aria-label={`Question ${i + 1} of ${round.length}`}>
+            {round.map((r, k) => {
+              const res = k < i ? results[k] : k === i && step === 'review' ? { found, fixed: !!ok } : null;
+              const c = res ? (res.found && res.fixed ? 'is-good' : 'is-bad') : k === i ? 'is-now' : '';
+              return <i key={r.id} className={c} data-gap={k > 0 && game?.models.length && r.mq !== round[k - 1].mq ? '' : undefined} />;
+            })}
+          </div>
+          <div className="rp-score"><small>Score</small><b key={score}>{score}</b></div>
+          <button type="button" className="rp-help-btn" aria-label="How to play" onClick={() => setHelp(true)}>?</button>
+        </header>
+
+        <div className="rp-sub">
+          <div className="rp-where">
+            {mqi >= 0 ? (
+              <>
+                <span className="rp-mqtag">Q{mqi + 1}</span>
+                <span className="rp-steps" aria-label={`Step ${stepAt} of ${steps.length}`}>{steps.map((s, k) => <i key={s.id} className={k < stepAt - 1 ? 'is-done' : k === stepAt - 1 ? 'is-now' : ''} />)}</span>
+              </>
+            ) : (
+              <span className="rp-count"><b>{i + 1}</b>/{round.length}</span>
+            )}
+            {rapid && <span className="rp-rapid">Rapid fire</span>}
+            {combo >= 1 && <span className="rp-combo" key={combo}>🔥 x{mult}</span>}
+          </div>
+          <div className={`rp-clock${step !== first ? ' is-stopped' : frac < 0.3 ? ' is-low' : frac < 0.6 ? ' is-mid' : ''}`} role="timer" aria-label={`${Math.ceil(left)} seconds left`}>
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <circle className="rp-clock-bg" cx="20" cy="20" r="16" />
+              <circle className="rp-clock-fg" cx="20" cy="20" r="16" style={{ strokeDashoffset: 100.53 * (1 - frac) }} />
+            </svg>
+            <span aria-hidden="true">{Math.ceil(left)}</span>
+          </div>
         </div>
-      </div>
-      <div className="rp-tags">
-        {mqi >= 0 && <span className="rp-mqtag">Model Q{mqi + 1} · step {stepAt}/{steps.length}</span>}
-        {rapid && <span className="rp-rapid">Rapid fire</span>}
-        {combo >= 1 && step === 'find' && <span className="rp-combo">Combo x{mult}</span>}
-      </div>
 
-      <article className={`rp-sheet${shake ? ' is-shake' : ''}${q.code ? ' rp-code' : ''}`} key={q.id}>
-        <div className="rp-sheet-head"><span>{q.skill ?? q.head ?? `IOE · ${q.subject}`}</span>{q.marks ? <span>[{q.marks}]</span> : null}</div>
-        <p className="rp-q">{q.q}</p>
-        <p className="rp-hand rp-soln">Soln:</p>
-        <ul className="rp-lines" role="listbox" aria-label="Answer lines. Tap the wrong one.">
-          {q.lines.map((line, k) => {
-            if (k >= shown) return <li key={k} className="rp-line is-blank" aria-hidden="true" />;
-            const isWrong = k === q.wrong;
-            const reveal = step !== 'find';
-            const cls = [
-              'rp-line',
-              step === 'find' && pick === k ? 'is-picked' : '',
-              reveal && isWrong ? 'is-wrong' : '',
-              reveal && flagged === k && !isWrong ? 'is-miss' : '',
-            ].join(' ');
-            return (
-              <li key={k} role="option" aria-selected={pick === k}>
-                <button type="button" className={cls} disabled={step !== 'find'} onClick={() => setPick(k)}>
-                  <span className="rp-ink">{line}</span>
-                  {step === 'find' && pick === k && <span className="rp-flagmark" aria-hidden="true"><Flag /></span>}
-                  {reveal && isWrong && <svg className="rp-ring" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 22 C 6 8, 40 3, 70 5 S 98 14, 94 26 S 60 39, 30 36 S 2 30, 12 16" /></svg>}
-                </button>
-                {step === 'review' && isWrong && (
-                  <div className="rp-line rp-fixline"><span className="rp-ink">{q.fix[0]}</span><span className="rp-tick" aria-hidden="true">✓</span></div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {step !== 'find' && found && <span className="rp-stamp">Mistake found</span>}
-        {pop && <span className="rp-pop" key={pop.key}>+{pop.n}</span>}
-      </article>
-
-      <footer className={`rp-dock is-${step}${step === 'review' ? (found && fixedOk ? ' is-good' : ' is-bad') : ''}`}>
-        {step === 'find' && (
-          <>
-            <p className="rp-hint">{!written ? 'Watch the answer being written…' : pick == null ? 'Tap the first line that is wrong.' : `Line ${pick + 1} marked. Sure? Flag it, or tap another line.`}</p>
-            <button type="button" className="rp-cta" disabled={pick == null} onClick={() => pick != null && flag(pick)}><Flag /> Flag it</button>
-          </>
-        )}
-        {step === 'fix' && (
-          <>
-            <p className="rp-verdict">
-              {found ? <><b>Caught it!</b> Now fix that line.</> : flagged === -1 ? <><b>Time&apos;s up.</b> This is the wrong line. Fix it.</> : <><b>Not that one.</b> The circled line is wrong. Fix it.</>}
-            </p>
-            <div className={`rp-chips${q.code ? ' rp-code' : ''}`} role="radiogroup" aria-label="Pick the right line">
-              {options.map((o, k) => (
-                <button key={o.text} type="button" role="radio" aria-checked={opt === k} className={`rp-chip rp-hand${opt === k ? ' is-on' : ''}`} onClick={() => setOpt(k)}>{o.text}</button>
-              ))}
+        {step !== 'review' ? (
+          <p className="rp-do" key={`${q.id}-${step}`}>
+            <span aria-hidden="true">{step === 'find' ? '👆' : step === 'order' ? '🔢' : '✅'}</span>
+            <span>{step === 'find'
+              ? kind === 'spot' ? <>Tap the line that is <b>wrong</b>, then <b>Flag it</b></> : <>Tap the <b>{q.fix.length ? 'wrong' : 'right'} part</b> on the figure, then <b>{q.fix.length ? 'Flag it' : 'Check'}</b></>
+              : step === 'order' ? <>Tap the steps <b>in order</b>, first to last</>
+              : kind === 'choice' ? <>Pick the <b>right answer</b> below</> : <>Pick what the {kind === 'spot' ? 'line' : 'part'} <b>should say</b></>}</span>
+          </p>
+        ) : null}
+        <article className={`rp-sheet${shake ? ' is-shake' : ''}${q.code ? ' rp-code' : ''}${step === 'find' ? ' is-finding' : ''}`} key={q.id}>
+          {(q.skill ?? q.head) || q.marks ? (
+            <div className="rp-sheet-head">
+              <span className="rp-sheet-skill">{q.skill ?? q.head}</span>
+              {q.marks ? <span className="rp-marks">{q.marks}m</span> : null}
             </div>
-            <button type="button" className="rp-cta" disabled={opt == null} onClick={check}>Check</button>
-          </>
-        )}
-        {step === 'review' && (
-          <>
-            <p className="rp-verdict"><b>{found && fixedOk ? (q.skill ? `Cleared: ${q.skill}.` : 'Perfect! Full marks.') : fixedOk ? 'Good fix.' : 'Not quite.'}</b> {q.why}</p>
-            <button type="button" className="rp-cta" onClick={next}>{i + 1 >= round.length ? 'See results' : mqi >= 0 && round[i + 1]?.mq !== q.mq ? `Next model question` : 'Next'}</button>
-          </>
-        )}
+          ) : null}
+          <p className="rp-q">{q.q}</p>
+          {q.figure ? (
+            <FigureView
+              fig={q.figure}
+              areas={q.areas}
+              tap={kind === 'tap' ? { pick: step === 'find' ? pick : flagged, wrong: q.wrong, reveal: step !== 'find', onPick: step === 'find' ? setPick : undefined } : undefined}
+            />
+          ) : null}
+          {kind === 'spot' && (
+            <ul className="rp-lines" role="listbox" aria-label="Answer lines. Tap the wrong one.">
+              {q.lines.map((line, k) => {
+                const isWrong = k === q.wrong;
+                const reveal = step !== 'find';
+                const c = [
+                  'rp-line',
+                  step === 'find' && pick === k ? 'is-picked' : '',
+                  reveal && isWrong ? 'is-wrong' : '',
+                  reveal && flagged === k && !isWrong ? 'is-miss' : '',
+                  reveal && !isWrong && flagged !== k ? 'is-dim' : '',
+                ].join(' ');
+                return (
+                  <li key={k} role="option" aria-selected={pick === k}>
+                    <button type="button" className={c} data-n={k + 1} disabled={step !== 'find'} onClick={() => setPick(k)}>
+                      <span className="rp-ink">{line}</span>
+                      {reveal && isWrong && <svg className="rp-ring" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 22 C 6 8, 40 3, 70 5 S 98 14, 94 26 S 60 39, 30 36 S 2 30, 12 16" /></svg>}
+                    </button>
+                    {step === 'review' && isWrong && (
+                      <div className="rp-line rp-fixline"><span className="rp-ink">{q.fix[0]}</span><span className="rp-tick" aria-hidden="true">✓</span></div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {kind === 'tap' && step === 'review' && q.fix.length ? (
+            <div className="rp-line rp-fixline"><span className="rp-ink">{q.fix[0]}</span><span className="rp-tick" aria-hidden="true">✓</span></div>
+          ) : null}
+          {kind === 'order' && (
+            <ol className="rp-order">
+              {step === 'review'
+                ? (q.steps ?? []).map((t, j) => (
+                    <li key={j} className={pool[placed[j]]?.k === j ? 'is-ok' : 'is-fix'}><span className="rp-order-n">{j + 1}</span><span className="rp-ink">{t}</span></li>
+                  ))
+                : pool.map((_, j) => {
+                    const p = placed[j];
+                    return p == null ? (
+                      <li key={j} className="is-empty"><span className="rp-order-n">{j + 1}</span></li>
+                    ) : (
+                      <li key={j}><button type="button" onClick={() => unplace(p)}><span className="rp-order-n">{j + 1}</span><span className="rp-ink">{pool[p].text}</span><span className="rp-x" aria-label="Take back">×</span></button></li>
+                    );
+                  })}
+            </ol>
+          )}
+          {step !== first && found && spotLike && <span className="rp-stamp">Caught</span>}
+          {pop && <span className="rp-pop" key={pop.key}>+{pop.n}</span>}
+        </article>
+      </div>
+
+      <footer className={`rp-dock is-${step}${step === 'review' ? (good ? ' is-good' : ' is-bad') : ''}`}>
+        <div className="rp-dock-in">
+          {step === 'find' && (
+            <>
+              <div className="rp-msg"><p><b className="rp-marked">{pick == null ? '' : kind === 'spot' ? `Line ${pick + 1} marked` : 'Part marked'}</b></p></div>
+              <div className="rp-act">
+                <button type="button" className="rp-cta" disabled={pick == null} onClick={() => pick != null && flag(pick)}><Flag /> {q.fix.length ? 'Flag it' : 'Check'}</button>
+              </div>
+            </>
+          )}
+          {step === 'fix' && (
+            <>
+              {kind !== 'choice' && (
+                <div className={`rp-msg ${found ? 'is-good' : 'is-bad'}`}>
+                  <span className="rp-msg-ico" aria-hidden="true">{found ? '✓' : '✗'}</span>
+                  <p><b>{found ? 'Caught it! Now fix it' : flagged === -1 ? 'Time’s up. Fix the circled one' : 'Not that one. Fix the circled one'}</b></p>
+                </div>
+              )}
+              <div className={`rp-chips${q.code ? ' rp-code' : ''}`} role="radiogroup" aria-label="Pick one">
+                {options.map((o, k) => (
+                  <button key={o.text} type="button" role="radio" aria-checked={opt === k} className={`rp-chip${opt === k ? ' is-on' : ''}`} onClick={() => setOpt(k)}>
+                    <span className="rp-chip-k" aria-hidden="true">{'ABCDE'[k]}</span>
+                    <span className={`rp-chip-t${kind === 'choice' ? '' : ' rp-hand'}`}>{o.text}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="rp-act">
+                <button type="button" className="rp-cta" disabled={opt == null} onClick={check}>Check</button>
+              </div>
+            </>
+          )}
+          {step === 'order' && (
+            <>
+              <div className="rp-chips rp-pool">
+                {pool.map((s, p) => (placed.includes(p) ? null : (
+                  <button key={p} type="button" className="rp-chip" onClick={() => place(p)}>
+                    <span className="rp-chip-t">{s.text}</span>
+                  </button>
+                )))}
+              </div>
+              <div className="rp-act">
+                {placed.length ? <button type="button" className="rp-ghost" onClick={() => setPlaced([])}>Reset</button> : null}
+                <button type="button" className="rp-cta" disabled={placed.length !== pool.length} onClick={checkOrder}>Check</button>
+              </div>
+            </>
+          )}
+          {step === 'review' && (
+            <>
+              <div className={`rp-msg ${good ? 'is-good' : 'is-bad'}`}>
+                <span className="rp-msg-ico" aria-hidden="true">{good ? '✓' : spotLike && ok ? '½' : '✗'}</span>
+                <p>
+                  {good ? null : <b>{spotLike && ok ? 'Good fix' : kind === 'choice' ? `Answer: ${q.options?.[0] ?? ''}` : 'Not quite'}</b>}
+                  <small>{q.why}</small>
+                </p>
+              </div>
+              <div className="rp-act">
+                <button type="button" className={`rp-cta${good ? ' is-go' : ''}`} onClick={next}>{i + 1 >= round.length ? 'Results' : 'Next'}</button>
+              </div>
+            </>
+          )}
+        </div>
       </footer>
+      {help && <HowToPlay kind={kind} onClose={() => setHelp(false)} />}
     </main>
+  );
+}
+
+/** "?" in the play bar: the four kinds of round, the one being played first; the clock waits while it is open. */
+function HowToPlay({ kind, onClose }: { kind: RoundKind; onClose: () => void }) {
+  const all: { k: RoundKind; icon: string; title: string; how: string }[] = [
+    { k: 'spot', icon: '✍️', title: 'Find the wrong line', how: 'One line of the answer is wrong. Tap it, press Flag it, then pick what it should say.' },
+    { k: 'choice', icon: '🅰️', title: 'Exam question', how: 'Read the question (and any figure), pick the right answer, press Check.' },
+    { k: 'tap', icon: '👆', title: 'Tap the figure', how: 'Tap the part of the flowchart or diagram the question asks for, then press the button.' },
+    { k: 'order', icon: '🔢', title: 'Put in order', how: 'Tap the steps from first to last. Tap a placed step to take it back.' },
+  ];
+  const list = [...all.filter((x) => x.k === kind), ...all.filter((x) => x.k !== kind)];
+  return (
+    <div className="rp-help" role="dialog" aria-modal="true" aria-label="How to play" onClick={onClose}>
+      <div className="rp-help-card" onClick={(e) => e.stopPropagation()}>
+        <h2>How to play</h2>
+        <ul>
+          {list.map((x) => (
+            <li key={x.k} className={x.k === kind ? 'is-now' : ''}>
+              <span className="rp-help-ico" aria-hidden="true">{x.icon}</span>
+              <div><b>{x.title}{x.k === kind ? <em>This round</em> : null}</b><small>{x.how}</small></div>
+            </li>
+          ))}
+        </ul>
+        <p className="rp-help-foot">Faster = more points · right in a row = combo · 40% ★ · 70% ★★ · 90% ★★★</p>
+        <button type="button" className="rp-cta" onClick={onClose} autoFocus>Got it</button>
+      </div>
+    </div>
   );
 }
 
@@ -390,16 +589,34 @@ function rankFor(found: number, of: number) {
   return 'Getting There';
 }
 
+function Stars({ n, big }: { n: number; big?: boolean }) {
+  return (
+    <span className={`rp-stars${big ? ' is-big' : ''}`} role="img" aria-label={`${n} of 3 stars`}>
+      {[0, 1, 2].map((k) => (
+        <svg key={k} viewBox="0 0 24 24" className={k < n ? 'is-on' : ''} style={{ '--k': k } as React.CSSProperties} aria-hidden="true">
+          <path d="M12 2.6l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z" />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
 function Done({ results, round, best, onAgain, topic }: { results: Result[]; round: RedPenQuestion[]; best: number; onAgain: (only?: string[]) => void; topic?: TopicGame }) {
   const score = results.reduce((s, r) => s + r.points, 0);
   const cleared = clearedOf(topic, round, results);
   const left = cleared?.filter((c) => !c.cleared).map((c) => c.m.id) ?? [];
   const found = results.filter((r) => r.found).length;
   const fixed = results.filter((r) => r.fixed).length;
+  const pct = percentOf(results);
+  const stars = starsFor(pct);
+  // a practice of only what was left is not a whole play: it doesn't set the topic's stars
+  const whole = !topic || round.length >= topic.rounds.length;
+  const [top] = useState(() => (topic && whole ? saveStars(topic.lessonId, pct) : topic ? bestStars(topic.lessonId) : null));
+  const next = STAR_AT.find((at) => at > pct);
   const [copied, setCopied] = useState(false);
   const share = async () => {
     const url = `${window.location.origin}/games/red-pen`;
-    const text = `I scored ${score} on Red Pen (IOE Edition) and caught ${found}/${results.length} hidden mistakes. Can you beat me?`;
+    const text = `I scored ${pct}% (${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}) on Red Pen and caught ${found}/${results.length} hidden mistakes. Can you beat me?`;
     try {
       if (navigator.share) { await navigator.share({ title: 'Red Pen · IOE Edition', text, url }); return; }
       await navigator.clipboard.writeText(`${text} ${url}`);
@@ -407,41 +624,52 @@ function Done({ results, round, best, onAgain, topic }: { results: Result[]; rou
       window.setTimeout(() => setCopied(false), 2000);
     } catch { /* cancelled */ }
   };
+  const head = stars === 3 ? 'Flawless!' : stars === 2 ? 'Great job!' : stars === 1 ? 'Topic passed' : 'Keep going';
   return (
     <main className="rp-done">
       <div className="rp-intro-top"><Back /></div>
-      <p className="rp-kicker">Round over</p>
-      <h1 className="rp-logo rp-big">{score}</h1>
-      <span className="rp-badge">{rankFor(found, results.length)}</span>
+      <section className={`rp-win s${stars}`}>
+        <Stars n={stars} big />
+        <h1 className="rp-win-head">{head}</h1>
+        {topic ? <p className="rp-win-sub">{topic.topic ? `${topic.topic} · ` : ''}{topic.title}</p> : <p className="rp-win-sub">{rankFor(found, results.length)}</p>}
+        <div className="rp-pct" style={{ '--p': pct } as React.CSSProperties}>
+          <b>{pct}<small>%</small></b>
+          <span>scored</span>
+        </div>
+        <p className="rp-win-next">
+          {next != null ? <><b>{next}%</b> for {starsFor(next)}★</> : null}
+          {top && top.pct > pct ? <>{next != null ? ' · ' : ''}Best {top.pct}%</> : null}
+          {!whole ? <> · Practice</> : null}
+        </p>
+      </section>
+      <dl className="rp-stats">
+        <div><dt>Caught</dt><dd>{found}/{results.length}</dd></div>
+        <div><dt>Fixed</dt><dd>{fixed}/{results.length}</dd></div>
+        <div><dt>Points</dt><dd>{score}{Math.max(best, score) > score ? <small> · best {best}</small> : null}</dd></div>
+      </dl>
       {cleared ? (
         <section className="rp-mqs" aria-label="Model questions">
-          <p className="rp-mqs-head">Model questions cleared <b>{cleared.filter((c) => c.cleared).length}/{cleared.length}</b></p>
+          <p className="rp-mqs-head">Model questions <b>{cleared.filter((c) => c.cleared).length}/{cleared.length}</b></p>
           <ul>
             {cleared.map((c) => (
               <li key={c.m.id} className={c.cleared ? 'is-ok' : 'is-left'}>
                 <span className="rp-mqs-mark" aria-hidden="true">{c.cleared ? '✓' : `${c.ok}/${c.of}`}</span>
                 <div>
                   <p>{c.m.q}{c.m.marks ? <small> [{c.m.marks}]</small> : null}</p>
-                  {c.cleared ? <small>Every step cleared: you can solve this one.</small> : <small>Practise again: {c.miss.length ? c.miss.join(', ') : `${c.of - c.ok} step${c.of - c.ok === 1 ? '' : 's'}`}</small>}
+                  {c.cleared ? null : <small>{c.miss.length ? c.miss.join(', ') : `${c.of - c.ok} step${c.of - c.ok === 1 ? '' : 's'} left`}</small>}
                 </div>
               </li>
             ))}
           </ul>
         </section>
       ) : null}
-      <dl className="rp-stats">
-        <div><dt>Mistakes caught</dt><dd>{found}/{results.length}</dd></div>
-        <div><dt>Lines fixed</dt><dd>{fixed}/{results.length}</dd></div>
-        <div><dt>Your best</dt><dd>{Math.max(best, score)}</dd></div>
-      </dl>
       <div className="rp-done-btns">
-        {left.length ? <button type="button" className="rp-cta" onClick={() => onAgain(left)}><Flag /> Practise what&apos;s left</button> : null}
-        <button type="button" className={left.length ? 'rp-ghost' : 'rp-cta'} onClick={() => onAgain()}>{left.length ? null : <Flag />} Play {left.length ? 'all ' : ''}again</button>
+        {left.length ? <button type="button" className="rp-cta" onClick={() => onAgain(left)}><Flag /> Practise the rest</button> : null}
+        <button type="button" className={left.length ? 'rp-ghost' : 'rp-cta'} onClick={() => onAgain()}>{left.length ? null : <Flag />} {stars < 3 ? 'Go for 3 stars' : 'Play again'}</button>
         <button type="button" className="rp-ghost" onClick={share}>{copied ? 'Link copied' : 'Challenge a friend'}</button>
       </div>
-      <p className="rp-hand rp-tag">Every slip here costs marks in the exam.</p>
       {topic
-        ? <Link to={`/app/courses/${topic.course.slug}`} className="rp-learn">Back to the lectures →</Link>
+        ? <Link to={`/app/courses/${topic.course.slug}`} className="rp-learn">Topics →</Link>
         : EMBED
           ? <a href="/courses" target="_top" className="rp-learn">Learn these topics step by step on NanoSyllabus →</a>
           : <Link to="/courses" className="rp-learn">Learn these topics step by step on NanoSyllabus →</Link>}

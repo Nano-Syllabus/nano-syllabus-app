@@ -95,6 +95,17 @@ export function invalidate(...keys: string[]) {
   emit();
 }
 
+/**
+ * Keep what is shown but fetch it again on its next use (2026-12-14: the lesson player's progress saves used
+ * `invalidate`, which DELETED the course page's data every 10 s of watching, so leaving a video showed the skeleton
+ * and waited on the network). Use this when only details change (progress); `invalidate` when access changes.
+ */
+export function refreshLater(...keys: string[]) {
+  const hit = (k: string) => keys.some((key) => k === key || (/[/:]$/.test(key) && k.startsWith(key)));
+  for (const k of [...fresh]) if (hit(k)) fresh.delete(k);
+  for (const key of keys) fresh.delete(key);
+}
+
 /** Drop everything (sign-in / sign-out changes what every response contains). */
 export function clearCache() {
   cache.clear();

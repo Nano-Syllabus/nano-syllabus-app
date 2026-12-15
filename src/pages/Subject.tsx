@@ -1,30 +1,47 @@
 // /app/courses/:slug/:subject, the Figma subject path (160:4045, dark
 // 160:4402): the subject card on the left; on the right the unit header and
 // a winding path of lessons, the current one marked by the mascot, with a
-// floating "Start" card for it. Lessons are the subject's real lessons.
+// floating search over topics and video segments. Lessons are the subject's real lessons.
 import { Link, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
+import { SegmentSearch } from '../components/SegmentSearch';
 import { useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { SITE, useSeo } from '../lib/seo';
 import type { CourseDetail, LessonSummary, SubjectDetail } from '../lib/types';
 import { subjectIcon } from './Topics';
+import { bestStars } from '../game/stars';
 
 // Horizontal offsets of the path's stops, as drawn in the frame.
 const ZIG = [0, 45, 101, 154, 101, 45];
 
-function Bars({ filled, active }: { filled: number; active: boolean }) {
+// A topic's milestone (2026-12-14, user: "stars on the milestones … bronze silver gold"): 3 stars in the colour of the
+// medal earned: 1 = bronze, 2 = silver, 3 = gold. Stars = the topic's best Red Pen play (40/70/90%); a finished
+// lecture alone is bronze.
+const MEDAL = ['', 'Bronze', 'Silver', 'Gold'];
+const MEDAL_FILL = ['', '#c9773a', '#9aa6b8', '#f5b301'];
+const MEDAL_EDGE = ['', '#9a5523', '#6f7b8e', '#c78a00'];
+function MilestoneStars({ stars }: { stars: number }) {
+  const n = Math.max(0, Math.min(3, stars));
   return (
-    <span className="flex gap-[5px]" aria-hidden>
+    <span className="flex items-end gap-[3px]" role="img" aria-label={n ? `${MEDAL[n]}: ${n} of 3 stars` : 'No stars yet'} title={n ? `${MEDAL[n]} · ${n} of 3 stars` : 'Play Red Pen to earn stars'}>
       {[0, 1, 2].map((i) => (
-        <span key={i} className={'h-[7px] w-[29px] rounded-[5px] ' + (i < filled ? 'bg-[#7491ff]' : active ? 'bg-[#d9d9d9] dark:bg-white/25' : 'bg-[#d9d9d9] dark:bg-white/20')} />
+        <svg key={i} viewBox="0 0 24 24" className={i === 1 ? 'h-[23px] w-[23px] -translate-y-[3px]' : 'h-[19px] w-[19px]'} aria-hidden>
+          <path
+            d="M12 2.6l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"
+            fill={i < n ? MEDAL_FILL[n] : 'currentColor'}
+            stroke={i < n ? MEDAL_EDGE[n] : 'none'}
+            strokeWidth="1.2"
+            className={i < n ? '' : 'text-[#dedede] dark:text-white/15'}
+          />
+        </svg>
       ))}
     </span>
   );
 }
 
 export function Stop({ l, i, current, open, href, actions }: { l: LessonSummary; i: number; current: boolean; open: boolean; href: string; actions?: React.ReactNode }) {
-  const filled = l.completed ? 3 : current && l.durationSeconds ? Math.min(2, Math.floor((3 * l.positionSeconds) / l.durationSeconds)) : current ? 1 : 0;
+  const filled = Math.max(bestStars(l.id)?.stars ?? 0, l.completed ? 1 : 0);
   return <PathStop title={l.title} i={i} filled={filled} done={l.completed} current={current} open={open} href={href} actions={actions} />;
 }
 
@@ -56,7 +73,7 @@ export function PathStop({ title, i, filled, done, current, open, href, external
   const x = ZIG[i % ZIG.length];
   const label = (
     <span className="flex min-w-0 flex-col gap-[5px]">
-      <Bars filled={filled} active={current} />
+      <MilestoneStars stars={filled} />
       <span className={'text-sm font-semibold leading-5 ' + (soon ? 'text-[#a3a3a3] dark:text-[#6b6b6b]' : current ? 'text-[#2e4ec3] dark:text-[#8ea4ff]' : done ? 'text-[#18251e] dark:text-[#dae7e0]' : 'text-[#595959] dark:text-[#9a9a9a]')}>
         {title}
         {note ? <span className="ml-1.5 align-middle text-[11px] font-medium text-[#1c8a4a] dark:text-[#4ade80]">· {note}</span> : null}
@@ -93,14 +110,15 @@ export function PathStop({ title, i, filled, done, current, open, href, external
     'aria-current': current ? ('step' as const) : undefined,
     'aria-label': `${title}${soon ? ', coming soon' : done ? ', done' : current ? ', up next' : ''}${open || soon ? '' : ', locked'}`,
   };
-  // With actions (Lectures · Play Red Pen) the buttons sit under the title, outside the stop's own link.
+  // With actions (Lectures · Play Red Pen) only those buttons are clickable; the stop itself is not a link.
   if (actions && href && !external) {
     return (
       <li className="relative pl-[min(var(--zig),22vw)] max-sm:pl-[var(--zig)]" style={{ '--zig': `${x}px` } as React.CSSProperties}>
-        <div className="group flex w-max max-w-full items-center gap-[21px]" aria-current={props['aria-current']}>
-          <Link to={href} tabIndex={-1} aria-hidden className="shrink-0">{node}</Link>
+        {/* only the buttons open things (user 2026-12-14): the node and the title are not links */}
+        <div className="flex w-max max-w-full cursor-default items-center gap-[21px]" aria-current={props['aria-current']}>
+          <span className="shrink-0" aria-hidden>{node}</span>
           <span className="flex min-w-0 flex-col">
-            <Link to={href} aria-label={props['aria-label']} className="min-w-0">{label}</Link>
+            <span className="min-w-0" aria-label={props['aria-label']}>{label}</span>
             {actions}
           </span>
         </div>
@@ -145,37 +163,6 @@ export function SubjectCard({ hero, title, pct, summary, total, exercises, topic
       ) : null}
       {children}
     </section>
-  );
-}
-
-/** The floating card for the next lesson, with its Start / Continue button. */
-export function StartCard({ lesson }: { lesson: LessonSummary }) {
-  return (
-    <NextCard
-      title={lesson.title}
-      href={`/app/watch/${lesson.id}`}
-      label={lesson.completed || lesson.positionSeconds ? 'Continue' : 'Start'}
-      state={{ lessonTitle: lesson.title, topic: lesson.topic, durationSeconds: lesson.durationSeconds }}
-    />
-  );
-}
-
-export function NextCard({ title, href, label, external, state }: { title: string; href: string; label: string; external?: boolean; state?: Record<string, unknown> }) {
-  const cls = 'relative mt-[20px] flex h-[47px] items-center justify-center overflow-hidden rounded-[50px] bg-[#456dff] text-base font-semibold text-white shadow-[0_3px_0_#2e4ec3] transition hover:brightness-105';
-  const inner = (
-    <>
-      <span aria-hidden className="absolute left-[18px] top-0 h-full w-[127px] bg-[linear-gradient(115deg,transparent_0_28%,rgba(255,255,255,0.18)_28%_44%,transparent_44%_52%,rgba(255,255,255,0.18)_52%_66%,transparent_66%)]" />
-      <span className="relative [text-shadow:0_1px_2px_rgba(0,0,0,0.15)]">{label}</span>
-    </>
-  );
-  return (
-    <div className="pointer-events-none sticky bottom-0 z-10 -mx-[142px] mt-16 max-md:static max-md:mx-0 max-md:mt-12 max-sm:sticky max-sm:bottom-[25.4px] max-sm:mt-16">
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-[325px] bg-[radial-gradient(60%_70%_at_50%_100%,rgba(69,109,255,0.22),rgba(69,109,255,0))]" />
-      <div className="pointer-events-auto relative mx-auto mb-6 w-[min(457px,100%)] rounded-[33.7px] border-[1.7px] border-[#e5e5e5] bg-white px-[15px] pb-[15px] pt-[22px] max-sm:mb-0 max-sm:pb-[27px] text-center shadow-[0_8px_30px_rgba(69,109,255,0.10)] dark:border-white/15 dark:bg-[#1a1a1a]">
-        <p className="text-xl font-semibold leading-7 text-black dark:text-white">{title}</p>
-        {external ? <a href={href} className={cls}>{inner}</a> : <Link to={href} state={state} className={cls}>{inner}</Link>}
-      </div>
-    </div>
   );
 }
 
@@ -239,7 +226,7 @@ export default function Subject() {
             ))}
           </ol>
         )}
-        {current ? <StartCard lesson={current} /> : null}
+        {total ? <SegmentSearch lessons={s.lessons} current={current} canOpen={canOpen} premium={premium} /> : null}
       </section>
     </div>
   );

@@ -54,7 +54,8 @@ type Item = { to: string; label: string; icon: (p: { className?: string }) => Re
 const allItems: Item[] = [
   { to: '/app', label: 'Home', icon: HouseIcon, match: (p) => p === '/app', hidden: true },
   { to: '/app/topics', label: 'Topics', icon: LayersIcon, match: (p) => p.startsWith('/app/topics') || p.startsWith('/app/courses') || p.startsWith('/courses') },
-  { to: '/games', label: 'Games', icon: GameIcon, match: (p) => p.startsWith('/games') },
+  // Games hidden (2026-12-14, user): each topic's game opens from the topic itself (Play Red Pen).
+  { to: '/games', label: 'Games', icon: GameIcon, match: (p) => p.startsWith('/games'), hidden: true },
   { to: '/app/you', label: 'You', icon: UserIcon, match: (p) => p.startsWith('/app/you'), hidden: true },
 ];
 const items = allItems.filter((it) => !it.hidden);

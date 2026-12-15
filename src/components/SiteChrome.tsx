@@ -22,7 +22,7 @@ export function SiteHeader() {
         <span className="flex-1" />
         <nav aria-label="Main" className="flex items-center gap-7 max-sm:gap-4">
           {onCourses ? null : <NavLink to="/courses" className={(s) => link(s) + ' max-sm:hidden'}>Courses</NavLink>}
-          <NavLink to="/games" className={link}>Games</NavLink>
+          {/* Games tab hidden (2026-12-14, user): games open from each topic. */}
           {user ? (
             <>
               <Link to="/app/topics" className="text-[15px] font-medium text-[#0f1713] dark:text-white max-sm:text-[14px]">My learning</Link>

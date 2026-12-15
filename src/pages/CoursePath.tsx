@@ -1,7 +1,7 @@
 // /app/courses/:slug, a whole course as the Figma subject path (160:4045,
 // dark 160:4402): the subject card on the left; on the right every unit as a
 // "Unit N" header with its lessons on the winding path, the next lesson marked
-// by the mascot, and the floating Start card. Units without lessons say so.
+// by the mascot, and the floating search over topics and video segments. Units without lessons say so.
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
@@ -9,7 +9,8 @@ import { useQueries, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { SITE, useSeo } from '../lib/seo';
 import type { CourseDetail, LessonSummary, SubjectDetail } from '../lib/types';
-import { PathStop, StartCard, Stop, SubjectCard, TopicActions, UnitHeader } from './Subject';
+import { SegmentSearch } from '../components/SegmentSearch';
+import { PathStop, Stop, SubjectCard, TopicActions, UnitHeader } from './Subject';
 import { subjectIcon } from './Topics';
 import { courseSubject, usePrograms } from '../data/curriculum';
 
@@ -130,7 +131,7 @@ function PlainCoursePath() {
             </div>
           );
         })}
-        {current ? <StartCard lesson={current} /> : null}
+        {total ? <SegmentSearch lessons={all} current={current} canOpen={canOpen} premium={premium} /> : null}
       </section>
     </div>
     </div>

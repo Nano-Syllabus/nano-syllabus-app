@@ -204,4 +204,9 @@ html[data-motion="reduce"] *::after {
 /* Whole-site scale (2026-12-08, user): at 100% browser zoom the site looks the way it did at 90%.
    Tablets and up only; phones keep full-size text. --z lets screen-height sizes (100vh/100dvh)
    divide it back out, since zoom shrinks viewport units too. Same block in ui.css, live-landing.css, landing.css. */
-@media (min-width: 768px) { :root { zoom: 0.9; --z: 0.9; } }
+/* Not phones on their side (2026-12-14): an iPhone in landscape is wider than 768px, and the zoom shrank its
+   full-screen lesson to 90% of the screen, cut off at the bottom. Phones are never taller than ~520px sideways. */
+@media (min-width: 768px) and (min-height: 521px) { :root { zoom: 0.9; --z: 0.9; } }
+
+/* A full-screen lesson is never zoomed (iPad too): the frame takes the real screen, edge to edge. */
+:root:has(.lesson-frame-full) { zoom: 1; --z: 1; }

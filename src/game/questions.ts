@@ -1,3 +1,4 @@
+import type { Area, Figure } from './figure';
 // Red Pen's question bank: IOE-entrance-style problems, each solved step by step
 // with exactly ONE line that goes wrong first (`wrong`, an index into `lines`).
 // Lines after it may carry the error forward; only the first wrong line counts.
@@ -6,8 +7,24 @@
 
 export type Subject = 'Physics' | 'Chemistry' | 'Mathematics';
 
+/**
+ * Round kinds (2026-12-14, user: "serious questions … figure based, flowchart based, anything… very flexible"):
+ * - spot (default): a worked answer, tap the first wrong `lines[wrong]`, then pick its fix (`fix`, right first)
+ * - choice: an exam question with `options` (right first; shuffled when played)
+ * - tap: tap the wrong / asked-for part of the `figure` (a flow box or an svg `areas` entry, index `wrong`); `fix`
+ *   optional, then pick what it should be
+ * - order: put `steps` (given in the right order) back in order
+ * Any kind may carry a `figure` (flowchart, diagram, table, code).
+ */
+export type RoundKind = 'spot' | 'choice' | 'tap' | 'order';
+
 export type RedPenQuestion = {
   id: string;
+  kind?: RoundKind;
+  figure?: Figure;
+  areas?: Area[];
+  options?: string[];
+  steps?: string[];
   subject: Subject | string;
   marks?: number;
   /** Sheet heading; default "IOE · <subject>". A topic's game shows the topic instead. */
@@ -17,7 +34,8 @@ export type RedPenQuestion = {
   q: string;
   lines: string[];
   wrong: number;
-  fix: [string, string, string];
+  /** spot: exactly 3 (right first); tap: 3 or none; choice / order: none */
+  fix: string[];
   why: string;
   /** A topic's game (2026-12-14): the model question this round clears (M1, M2 …) and the step of its answer. */
   mq?: string;

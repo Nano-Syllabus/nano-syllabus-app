@@ -7,8 +7,10 @@ import { loadRuntimeConfig } from './lib/config';
 // ui.css also brings in styles.css (as a lower layer).
 import './ui/ui.css';
 import { applyMotion } from './lib/prefs';
+import { catchInstallPrompt } from './components/InstallApp';
 
 applyMotion();
+catchInstallPrompt(); // before anything else: Chrome fires it once, early
 
 async function bootstrap() {
   await loadRuntimeConfig();
