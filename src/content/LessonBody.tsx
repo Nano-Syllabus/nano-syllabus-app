@@ -160,7 +160,7 @@ async function takeScreen(el: HTMLElement | null, on: boolean): Promise<boolean>
   if (on) {
     const e = el as WebkitEl | null;
     try {
-      await (e?.requestFullscreen ? e.requestFullscreen() : e?.webkitRequestFullscreen?.());
+      await (e?.requestFullscreen ? e.requestFullscreen({ navigationUI: 'hide' }) : e?.webkitRequestFullscreen?.());
       if (!orientation?.lock) return false;
       await orientation.lock('landscape');
       return true;
@@ -177,6 +177,7 @@ async function takeScreen(el: HTMLElement | null, on: boolean): Promise<boolean>
 
 // A phone held upright. Tablets and desktop windows keep the video as it is.
 const UPRIGHT_PHONE = '(orientation: portrait) and (pointer: coarse) and (max-width: 600px)';
+const SIDEWAYS_PHONE = '(orientation: landscape) and (pointer: coarse) and (max-height: 520px)';
 
 /** An interactive lesson in the sealed lesson frame (lesson frame protocol 1). */
 function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableLesson; onSave: OnSave; onExit?: () => void; loader?: ReactNode }) {
@@ -192,6 +193,8 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
   const [steps, setSteps] = useState(false);
   const [upright, setUpright] = useState(() => matchMedia(UPRIGHT_PHONE).matches);
   const turned = wantsSide && upright;
+  const wantsSideNow = useRef(false);
+  wantsSideNow.current = wantsSide;
   const fullAsk = useRef(0);
   useEffect(() => {
     const mq = matchMedia(UPRIGHT_PHONE);
@@ -325,6 +328,25 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
       void takeScreen(null, false);
     };
   }, []);
+
+  useEffect(() => { frame.current?.contentWindow?.postMessage({ ns: 1, type: 'turned', on: turned }, '*'); }, [turned, shown]);
+
+  // Turning the phone by hand is the full-screen button, as in a video app (2026-12-15): sideways, the video takes the
+  // whole screen with its controls over the picture; upright again, it goes back. The browser's own bars go only with a
+  // tap on the button (a page may not take the real screen without one).
+  useEffect(() => {
+    if (!full || !shown) return;
+    const mq = matchMedia(SIDEWAYS_PHONE);
+    const tell = (on: boolean) => frame.current?.contentWindow?.postMessage({ ns: 1, type: 'fullscreen', on }, '*');
+    const realScreen = () => !!(document.fullscreenElement || (document as Document & { webkitFullscreenElement?: Element | null }).webkitFullscreenElement);
+    const onTurn = () => {
+      if (mq.matches) tell(true);
+      else if (!realScreen() && !wantsSideNow.current) tell(false);
+    };
+    if (mq.matches) tell(true);
+    mq.addEventListener('change', onTurn);
+    return () => mq.removeEventListener('change', onTurn);
+  }, [full, shown]);
 
   // No page scroll behind a full-screen lesson.
   useEffect(() => {

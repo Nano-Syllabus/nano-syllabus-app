@@ -9,7 +9,7 @@
 // engine/frame/frame.jsx, which runs `ns preview`; keep them in step):
 //   frame → page  hello · shown · height {value} · progress {value 0..1} · complete · error {message}
 //                 layout {full: bool} (the lesson asks for the whole screen) · exit (the lesson's close button) · fullscreen {on: bool} (the video's full-screen button; the page takes the real screen)
-//   page → frame  init {moduleUrl, cssUrls, lesson, theme?} · theme {theme}  · fullscreen {on: false} (the screen was given back)
+//   page → frame  init {moduleUrl, cssUrls, lesson, theme?} · theme {theme}  · fullscreen {on: bool} (the screen was given back, or the phone was turned sideways) · turned {on: bool} (the page shows the frame turned a quarter)
 // Every message is { ns: 1, type, … }.
 //
 // Lessons import React from globalThis.__NS_HOST__ (lesson API 1), which
@@ -48,6 +48,38 @@ document.addEventListener('visibilitychange', () => {
   window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
   for (const m of sounding()) m.pause(); // at once: iOS freezes a hidden page within moments
 });
+
+// Controls that never faded on phones (2026-12-15): the player keeps its bar up while the pointer rests on it, and a
+// phone goes on calling the last touched button "hovered". A finger never hovers.
+if (matchMedia('(hover: none)').matches) {
+  const matches = Element.prototype.matches;
+  Element.prototype.matches = function (this: Element, q: string) { return q === ':hover' ? false : matches.call(this, q); };
+}
+
+// The frame turned a quarter by the page (an iPhone held upright, in full screen): a browser may send the click of a
+// tap to another spot than the finger's. The element under the finger gets it here, and the browser's own is dropped.
+let turned = false;
+let touch: { el: Element; x: number; y: number; at: number } | null = null;
+let pressed = 0;
+const NATIVE = 'select, input, textarea, a[href]';
+addEventListener('pointerdown', (e) => {
+  touch = turned && e.pointerType === 'touch' && e.isPrimary && e.target instanceof Element && !e.target.closest(NATIVE) ? { el: e.target, x: e.clientX, y: e.clientY, at: Date.now() } : null;
+}, true);
+addEventListener('pointercancel', () => { touch = null; }, true);
+addEventListener('pointerup', (e) => {
+  const t = touch;
+  touch = null;
+  if (!t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 12 || Date.now() - t.at > 700) return;
+  pressed = Date.now();
+  // after the player's own pointerup handlers; a button drawn again meanwhile is found again at the same place
+  const el = t.el.isConnected ? t.el : document.elementFromPoint(t.x, t.y);
+  setTimeout(() => el?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, clientX: t.x, clientY: t.y, detail: 1 })), 0);
+}, true);
+addEventListener('click', (e) => {
+  if (!e.isTrusted || Date.now() - pressed > 600 || (e.target instanceof Element && e.target.closest(NATIVE))) return;
+  e.stopImmediatePropagation();
+  e.preventDefault();
+}, true);
 
 /**
  * Start at the segment picked in the course page's search (2026-12-15, user: "directly start from that segment").
@@ -153,6 +185,25 @@ const loadCss = (href: string) =>
 const root = document.getElementById('root')!;
 let booted = false;
 
+// Fixes for the players inside lessons already live (2026-12-15; newer players have the same rules in their own CSS).
+// An adopted sheet, because the player switches off every <link> and <style> that is not its own.
+const PLAYER_FIXES = `
+/* A question on an upright phone: the picture grows to hold every option, instead of covering the controls and
+   cutting the last options off. On a phone held sideways the question scrolls clear of the controls. */
+@media (max-width: 600px) {
+  .card.card-video .content.wide .scene:not(.full) .scene-screen.asking,
+  .card.card-video .content.wide .scene.tall:not(.full) .scene-screen.asking { aspect-ratio: auto; height: auto !important; min-height: 56.25vw !important; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .scene.full .scene-screen.asking .scene-ask { overflow-y: auto; padding-bottom: 76px; }
+}
+`;
+try {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(PLAYER_FIXES);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+} catch { /* Safari before 16.4: the lesson plays as before */ }
+
 const setTheme = (t: unknown) => {
   if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
 };
@@ -162,6 +213,7 @@ window.addEventListener('message', async (e: MessageEvent<Msg>) => {
   const m = e.data;
   if (!m || m.ns !== 1) return;
   if (m.type === 'theme') return setTheme(m.theme);
+  if (m.type === 'turned') { turned = m.on === true; return; }
   if (m.type !== 'init' || booted) return;
   booted = true;
   setTheme(m.theme);

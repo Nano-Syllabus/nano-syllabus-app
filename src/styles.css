@@ -168,6 +168,10 @@ a.list-item:hover { background: var(--bg-soft); }
 .lesson-frame { width: 100%; }
 /* A lesson that asked for the whole screen (lesson frame `layout`). */
 .lesson-frame-full { position: fixed; inset: 0; z-index: 80; margin: 0; background: #f7f7f5; }
+/* A phone held sideways: the picture and its controls keep clear of the notch, the corners and the home bar. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .lesson-frame-full:not(.lesson-frame-turned) { background: #000; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+}
 /* The page itself took the screen (full-screen button): the frame fills it, whatever height it had inline. */
 .lesson-frame:fullscreen { background: #000; }
 .lesson-frame:fullscreen:not(.lesson-frame-turned) > iframe { height: 100% !important; }

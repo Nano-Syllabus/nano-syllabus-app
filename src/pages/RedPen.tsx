@@ -20,6 +20,7 @@ import { useAuth } from '../lib/auth';
 import type { Lesson } from '../lib/types';
 import { STAR_AT, bestStars, percentOf, saveStars, starsFor } from '../game/stars';
 import '../game/red-pen.css';
+import '../game/lecture.css';
 
 const ROUND = 10;
 const RAPID_FROM = 5; // question index (0-based) where Rapid Fire starts
@@ -213,6 +214,7 @@ function Intro({ best, onPlay, topic }: { best: number; onPlay: () => void; topi
   return (
     <main className="rp-intro">
       <div className="rp-intro-top"><Back /></div>
+      <img className="rp-mascot" src="/landing/mascot.png" width={132} height={132} alt="" />
       <h1 className="rp-logo">Red Pen</h1>
       <span className="rp-badge">{topic ? `${topic.topic ? `${topic.topic} · ` : ''}${topic.title}` : 'IOE Edition'}</span>
       {topicBest ? <div className="rp-best"><Stars n={topicBest.stars} /><span>{topicBest.pct}%</span></div> : <p className="rp-hand rp-tag">Catch the mistake.</p>}
@@ -422,9 +424,10 @@ function Play({ round, onDone, topic: game }: { round: RedPenQuestion[]; onDone:
           </p>
         ) : null}
         <article className={`rp-sheet${shake ? ' is-shake' : ''}${q.code ? ' rp-code' : ''}${step === 'find' ? ' is-finding' : ''}`} key={q.id}>
-          {(q.skill ?? q.head) || q.marks ? (
+          {q.head ? <h2 className="rp-title">{q.head}</h2> : null}
+          {q.skill || q.marks ? (
             <div className="rp-sheet-head">
-              <span className="rp-sheet-skill">{q.skill ?? q.head}</span>
+              <span className="rp-sheet-skill">{q.skill ?? 'Model answer'}</span>
               {q.marks ? <span className="rp-marks">{q.marks}m</span> : null}
             </div>
           ) : null}
@@ -535,9 +538,9 @@ function Play({ round, onDone, topic: game }: { round: RedPenQuestion[]; onDone:
           {step === 'review' && (
             <>
               <div className={`rp-msg ${good ? 'is-good' : 'is-bad'}`}>
-                <span className="rp-msg-ico" aria-hidden="true">{good ? '✓' : spotLike && ok ? '½' : '✗'}</span>
+                {good ? <img className="rp-msg-mascot" src="/landing/mascot.png" width={58} height={58} alt="" /> : <span className="rp-msg-ico" aria-hidden="true">{spotLike && ok ? '½' : '✗'}</span>}
                 <p>
-                  {good ? null : <b>{spotLike && ok ? 'Good fix' : kind === 'choice' ? `Answer: ${q.options?.[0] ?? ''}` : 'Not quite'}</b>}
+                  {good ? <b>Spot on!</b> : <b>{spotLike && ok ? 'Good fix' : kind === 'choice' ? `Answer: ${q.options?.[0] ?? ''}` : 'Not quite'}</b>}
                   <small>{q.why}</small>
                 </p>
               </div>

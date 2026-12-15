@@ -95,6 +95,7 @@ function PlainCoursePath() {
 
       {/* Phones (Figma 412:1750): the same column at 0.71, 26px from the edge. */}
       <section className="relative min-w-0 max-sm:ml-[calc(10px/0.71)] max-sm:w-[calc((100vw-50px)/0.71)] max-sm:[zoom:0.71]">
+        {total ? <SegmentSearch lessons={all} current={current} canOpen={canOpen} premium={premium} /> : null}
         {c.subjects.map((s, ui) => {
           const lessons = lessonsOf.get(s.slug) ?? [];
           // Every syllabus topic is a stop: its lesson(s), or a greyed "Coming soon"
@@ -131,7 +132,6 @@ function PlainCoursePath() {
             </div>
           );
         })}
-        {total ? <SegmentSearch lessons={all} current={current} canOpen={canOpen} premium={premium} /> : null}
       </section>
     </div>
     </div>

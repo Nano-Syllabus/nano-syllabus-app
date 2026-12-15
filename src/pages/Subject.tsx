@@ -216,6 +216,7 @@ export default function Subject() {
       <SubjectCard hero={hero} title={s.title} pct={pct} summary={summary} total={total} exercises={exercises} unlock={!has && course && course.pricePaisa > 0 ? premium : null} />
 
       <section className="relative min-w-0">
+        {total ? <SegmentSearch lessons={s.lessons} current={current} canOpen={canOpen} premium={premium} /> : null}
         <UnitHeader no={unitNo} title={s.title.replace(/^Unit \d+\s*·\s*/, '')} />
         {total === 0 ? (
           <p className="mt-16 text-center text-sm text-[#6d7971]">Lessons for this subject are on the way.</p>
@@ -226,7 +227,6 @@ export default function Subject() {
             ))}
           </ol>
         )}
-        {total ? <SegmentSearch lessons={s.lessons} current={current} canOpen={canOpen} premium={premium} /> : null}
       </section>
     </div>
   );

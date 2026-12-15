@@ -1,6 +1,7 @@
 // The course path's search (2026-12-15, user: "instead of this card i need something like search … on this segment
 // topics"): finds a video segment ("Meaning of Software") or a topic by name and opens the lesson there. It took the
 // place of the floating Continue card; before anything is typed the next topic is offered, so Continue is still one tap.
+// It sits above the first unit and stays at the top of the screen while the path scrolls under it.
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { LessonSummary } from '../lib/types';
@@ -124,11 +125,10 @@ export function SegmentSearch({ lessons, current, canOpen, premium }: { lessons:
   const shown = openList && (typed || hits.length > 0);
 
   return (
-    <div className="pointer-events-none sticky bottom-0 z-20 -mx-[142px] mt-16 max-md:mx-0 max-md:mt-12 max-sm:bottom-[25.4px] max-sm:mt-16">
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-[220px] bg-[radial-gradient(50%_70%_at_50%_100%,rgba(69,109,255,0.22),rgba(69,109,255,0))]" />
-      <div ref={box} className="pointer-events-auto relative mx-auto mb-6 w-[min(457px,100%)] max-sm:mb-0">
+    <div className="sticky top-[76px] z-20 mb-6 max-sm:top-[84.5px] max-sm:mb-[34px]">
+      <div ref={box} className="relative">
         {shown ? (
-          <div className="absolute inset-x-0 bottom-[calc(100%+10px)] overflow-hidden rounded-[22px] border-[1.7px] border-[#e5e5e5] bg-white shadow-[0_12px_40px_rgba(24,37,90,0.16)] dark:border-white/15 dark:bg-[#1a1a1a]">
+          <div className="absolute inset-x-0 top-[calc(100%+10px)] overflow-hidden rounded-[22px] border-[1.7px] border-[#e5e5e5] bg-white shadow-[0_12px_40px_rgba(24,37,90,0.16)] dark:border-white/15 dark:bg-[#1a1a1a]">
             {typed && !hits.length ? (
               <p className="px-5 py-5 text-center text-sm text-[#6d7971] dark:text-[#a3a3a3] max-sm:text-[19px] max-sm:leading-7" role="status">Nothing called “{q.trim()}” in this course yet.</p>
             ) : (
