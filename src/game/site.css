@@ -1,0 +1,81 @@
+/* Red Pen in the website's type (2026-12-15, user: "make this page awesome … follow the font like we use in the
+   website"). The landing's fonts and colours (src/landing: Manrope extra-bold headings with tight tracking and the
+   lime highlighter, DM Sans text, ink #1c1e1a on #fafbf7, primary #3049ed, accent #dcfa72) for the game's frame:
+   intro, results, top bar and buttons. The question sheet itself keeps the lecture-slide look (lecture.css).
+   Loaded after red-pen.css and lecture.css. */
+@font-face { font-family: "RP Head"; src: url("../landing/fonts/manrope-latin-200-800-normal.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "RP Sans"; src: url("../landing/fonts/dm-sans-latin-100-1000-normal.woff2") format("woff2"); font-weight: 100 1000; font-display: swap; }
+
+.rp {
+  --site-head: "RP Head", manrope, Inter, ui-sans-serif, system-ui, sans-serif;
+  --site-sans: "RP Sans", "RP Head", Inter, ui-sans-serif, system-ui, sans-serif;
+  --site-ink: #1c1e1a; --site-soft: #5b5e55; --site-line: #e5e8df; --site-bg: #fafbf7;
+  --site-blue: #3049ed; --site-blue-d: #2236b8; --site-lime: #dcfa72;
+  --blue: var(--site-blue); --blue-d: var(--site-blue-d);
+  background: var(--site-bg); font-family: var(--site-sans);
+}
+
+/* buttons: the landing's own (16 px corners, DM Sans semibold) */
+.rp .rp-cta { height: 56px; min-width: 200px; padding: 0 30px; border-radius: 16px; background: var(--site-blue); box-shadow: 0 10px 24px -12px rgb(48 73 237 / .75); font: 650 16.5px/1 var(--site-sans) !important; letter-spacing: -.005em; transition: transform .12s, box-shadow .12s, background .15s; }
+.rp .rp-cta:hover:not(:disabled) { background: #2840db; filter: none; transform: translateY(-1px); box-shadow: 0 14px 28px -12px rgb(48 73 237 / .8); }
+.rp .rp-cta:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 6px 14px -10px rgb(48 73 237 / .8); }
+.rp .rp-cta:disabled { background: #e7e9e2; box-shadow: none; color: #9a9d94 !important; }
+.rp .rp-cta.is-go { background: #1c1e1a; box-shadow: 0 10px 24px -12px rgb(28 30 26 / .7); }
+.rp .rp-cta.is-go:hover:not(:disabled) { background: #33362e; }
+.rp .rp-ghost { height: 52px; border: 1px solid var(--site-ink); border-radius: 16px; background: #fff; color: var(--site-ink); font: 600 15.5px/1 var(--site-sans); }
+.rp .rp-ghost:hover { background: #eff1e9; border-color: var(--site-ink); }
+.rp-back, .rp-help-btn { border-color: var(--site-line); border-radius: 12px; }
+.rp-learn { color: var(--site-blue); font-family: var(--site-sans); }
+
+/* top bar while playing */
+.rp-score { border-color: var(--site-line); }
+.rp-score small { font-family: var(--site-sans); color: var(--site-soft); }
+.rp-score b { font-family: var(--site-head); font-weight: 800; letter-spacing: -.03em; }
+.rp-mqtag { font-family: var(--site-head); font-weight: 800; }
+
+/* intro: one card, like a landing section */
+.rp-intro { width: min(560px, 100%); padding-bottom: 48px; }
+.rp-hero { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; width: 100%; padding: 34px 28px 30px; border: 1px solid var(--site-line); border-radius: 28px; background: #fff; box-shadow: 0 1px 0 rgb(28 30 26 / .03), 0 30px 60px -40px rgb(28 30 26 / .35); overflow: hidden; animation: rp-rise .45s cubic-bezier(.2, .9, .3, 1) both; }
+.rp-hero::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -120px; width: 420px; height: 260px; transform: translateX(-50%); border-radius: 50%; background: var(--site-lime); opacity: .28; filter: blur(60px); }
+@keyframes rp-rise { from { opacity: 0; transform: translateY(10px); } }
+.rp-hero .rp-mascot { width: 92px; height: 92px; margin: 0 0 6px; animation: rp-bob 3.2s ease-in-out infinite; }
+@keyframes rp-bob { 50% { transform: translateY(-5px) rotate(-2deg); } }
+.rp-eyebrow { display: inline-block; padding: 6px 12px; border-radius: 999px; background: var(--site-lime); color: var(--site-ink); font: 700 12px/1 var(--site-sans); letter-spacing: .08em; text-transform: uppercase; }
+.rp-intro .rp-logo { margin-top: 14px; font: 800 clamp(52px, 13vw, 76px)/1.02 var(--site-head); letter-spacing: -.055em; color: var(--site-ink); }
+.rp-intro .rp-logo::after { content: none; }
+.rp-logo > span { position: relative; z-index: 0; padding: 0 .06em; }
+.rp-logo > span::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: .08em; height: .34em; border-radius: 4px; background: var(--site-lime); transform: rotate(-1deg); }
+.rp-intro .rp-badge { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 20px 0 0; font: 650 18px/1.3 var(--site-sans); color: var(--site-ink); text-decoration: none; }
+.rp-badge b { padding: 3px 8px; border-radius: 8px; background: #eff1e9; font: 700 13px/1.2 var(--site-sans); color: var(--site-soft); }
+.rp-intro .rp-tag { max-width: 34ch; margin: 16px 0 0; font: 400 16.5px/1.55 var(--site-sans); color: var(--site-soft); }
+.rp-intro .rp-best { margin: 16px 0 0; padding: 8px 14px; border-radius: 999px; background: #fffbea; font: 650 14px/1 var(--site-sans); color: var(--site-ink); }
+.rp-facts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; width: 100%; max-width: 420px; margin: 24px 0 0; }
+.rp-facts div { display: flex; flex-direction: column-reverse; padding: 12px 8px; border: 1px solid var(--site-line); border-radius: 16px; background: var(--site-bg); }
+.rp-facts dd { margin: 0; font: 800 24px/1 var(--site-head); letter-spacing: -.04em; color: var(--site-ink); }
+.rp-facts dt { margin-top: 5px; font: 500 12.5px/1.2 var(--site-sans); color: var(--site-soft); }
+.rp-intro .rp-cta.rp-cta-gap { margin-top: 24px; width: min(320px, 100%); }
+.rp-steps3 { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin: 20px 0 0; padding: 0; list-style: none; font: 500 13.5px/1.2 var(--site-sans); color: var(--site-soft); }
+.rp-steps3 li { display: inline-flex; align-items: center; gap: 7px; }
+.rp-steps3 i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--site-ink); color: #fff; font: 700 11px/1 var(--site-sans); font-style: normal; }
+.rp-intro .rp-fine { font-family: var(--site-sans); }
+.rp-intro > .rp-logo { margin-top: 8px; }
+.rp-intro > .rp-badge { margin-top: 14px; }
+
+/* results */
+.rp-win { border: 1px solid var(--site-line); border-radius: 28px; background: #fff; box-shadow: 0 30px 60px -40px rgb(28 30 26 / .35); }
+.rp-win-head { font: 800 clamp(34px, 9vw, 44px)/1.05 var(--site-head) !important; letter-spacing: -.05em !important; text-transform: none !important; color: var(--site-ink) !important; }
+.rp-win-sub, .rp-win-next { font-family: var(--site-sans); color: var(--site-soft); }
+.rp-pct b { font-family: var(--site-head); font-weight: 800; letter-spacing: -.05em; }
+.rp-stats div { border: 1px solid var(--site-line); border-radius: 16px; background: #fff; }
+.rp-stats dt { font-family: var(--site-sans); color: var(--site-soft); }
+.rp-stats dd { font: 800 24px/1 var(--site-head); letter-spacing: -.04em; color: var(--site-ink); }
+.rp-mqs-head { font-family: var(--site-sans); }
+.rp-mqs-head b { font-family: var(--site-head); font-weight: 800; }
+.rp-mqs li { border: 1px solid var(--site-line); border-radius: 16px; background: #fff; font-family: var(--site-sans); }
+.rp-done-btns .rp-cta { font-size: 16.5px !important; }
+
+@media (max-width: 480px) {
+  .rp-hero { padding: 26px 18px 24px; border-radius: 24px; }
+  .rp-facts dd { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) { .rp-hero, .rp-hero .rp-mascot { animation: none; } }

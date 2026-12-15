@@ -19,8 +19,10 @@ import { useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import type { Lesson } from '../lib/types';
 import { STAR_AT, bestStars, percentOf, saveStars, starsFor } from '../game/stars';
+import { setSoundOn, sfx, soundOn } from '../game/sound';
 import '../game/red-pen.css';
 import '../game/lecture.css';
+import '../game/site.css';
 
 const ROUND = 10;
 const RAPID_FROM = 5; // question index (0-based) where Rapid Fire starts
@@ -54,9 +56,15 @@ function okFigure(f: unknown): f is Figure {
   return false;
 }
 
+/** A line that talks about where the content came from ("The textbook also names…", "as the teacher said")
+ *  instead of stating the subject. Such a round can't be judged right or wrong, so it is not played. */
+export const SOURCE_TALK = /\b(?:text ?books?|course ?books?|the (?:book|author|lesson|lecture|lecturer|teacher|notes|slides?|syllabus|chapter|video)\b(?! (?:card|memory|signal|game|ram|adapter|controller|driver)s?\b))/i;
+const talksSource = (r: RawRound) => [r.q, ...(r.lines ?? []), ...(r.fix ?? []), ...(r.options ?? []), ...(r.steps ?? [])].some((t) => typeof t === 'string' && SOURCE_TALK.test(t));
+
 /** One round of a game file, made playable (a flow answer becomes its node's index); null = skip it. */
 function toRound(r: RawRound): Omit<RedPenQuestion, 'id' | 'subject' | 'head'> | null {
   if (!r || typeof r.q !== 'string' || typeof r.why !== 'string') return null;
+  if (talksSource(r)) return null;
   const kind: RoundKind = r.kind === 'choice' || r.kind === 'tap' || r.kind === 'order' ? r.kind : 'spot';
   const figure = r.figure && okFigure(r.figure) ? r.figure : undefined;
   const base = { kind, q: r.q, why: r.why, marks: r.marks, code: r.code, mq: r.mq, skill: r.skill, figure, lines: [] as string[], wrong: 0, fix: [] as string[] };
@@ -149,6 +157,7 @@ function RedPenGame({ topic }: { topic?: TopicGame }) {
   // A game with model questions plays them in order, each one's steps in the answer's order; `only` = just these
   // model questions (Practise what's not cleared). Older games (no models) shuffle as before.
   const start = (only?: string[]) => {
+    sfx('next');
     setRound(topic ? (topic.models.length ? playOrder(topic, only) : shuffle(topic.rounds.slice())) : pickRound(ROUND));
     setResults([]);
     setScreen('play');
@@ -208,18 +217,28 @@ const Flag = () => (
 
 function Intro({ best, onPlay, topic }: { best: number; onPlay: () => void; topic?: TopicGame }) {
   const topicBest = topic ? bestStars(topic.lessonId) : null;
-  const meta = topic
-    ? [topic.models.length ? `${topic.models.length} model Q${topic.models.length === 1 ? '' : 's'}` : '', `${topic.rounds.length} rounds`].filter(Boolean)
-    : [`${ROUND} rounds`, 'Free'];
+  const n = topic?.rounds.length ?? ROUND;
+  const facts = topic
+    ? [topic.models.length ? [String(topic.models.length), `model question${topic.models.length === 1 ? '' : 's'}`] : null, [String(n), 'rounds'], [`~${Math.max(1, Math.round(n * 0.4))}`, 'min']].filter((x): x is string[] => !!x)
+    : [[String(ROUND), 'rounds'], ['Free', 'to play'], ...(best > 0 ? [[String(best), 'best score']] : [])];
   return (
     <main className="rp-intro">
       <div className="rp-intro-top"><Back /></div>
-      <img className="rp-mascot" src="/landing/mascot.png" width={132} height={132} alt="" />
-      <h1 className="rp-logo">Red Pen</h1>
-      <span className="rp-badge">{topic ? `${topic.topic ? `${topic.topic} · ` : ''}${topic.title}` : 'IOE Edition'}</span>
-      {topicBest ? <div className="rp-best"><Stars n={topicBest.stars} /><span>{topicBest.pct}%</span></div> : <p className="rp-hand rp-tag">Catch the mistake.</p>}
-      <button type="button" className="rp-cta rp-cta-gap" onClick={onPlay}><Flag /> {topicBest && topicBest.stars < 3 ? 'Go for 3 stars' : 'Play'}</button>
-      <p className="rp-fine">{meta.join(' · ')}{!topic && best > 0 ? <> · Best <b>{best}</b></> : null}</p>
+      <section className="rp-hero">
+        <img className="rp-mascot" src="/landing/mascot.png" width={132} height={132} alt="" />
+        <span className="rp-eyebrow">{topic ? 'Topic game' : 'IOE Edition'}</span>
+        <h1 className="rp-logo"><span>Red Pen</span></h1>
+        {topic ? <p className="rp-badge">{topic.topic ? <b>{topic.topic}</b> : null}{topic.title}</p> : null}
+        <p className="rp-tag">Catch the mistake before the examiner does.</p>
+        {topicBest ? <div className="rp-best"><Stars n={topicBest.stars} /><span>Your best · {topicBest.pct}%</span></div> : null}
+        <dl className="rp-facts">{facts.map(([v, k]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        <button type="button" className="rp-cta rp-cta-gap" onClick={onPlay}><Flag /> {topicBest && topicBest.stars < 3 ? 'Go for 3 stars' : 'Play now'}</button>
+        <ol className="rp-steps3">
+          <li><i>1</i>Spot the wrong line</li>
+          <li><i>2</i>Pick the fix</li>
+          <li><i>3</i>Beat the clock</li>
+        </ol>
+      </section>
     </main>
   );
 }
@@ -271,10 +290,17 @@ function Play({ round, onDone, topic: game }: { round: RedPenQuestion[]; onDone:
     return () => window.clearInterval(t);
   }, [step, first, q, help]);
 
+  // the clock ticks out loud in its last 5 seconds
+  const secs = Math.ceil(left);
+  useEffect(() => {
+    if (step === first && !help && secs > 0 && secs <= 5 && secs < limit) sfx(secs <= 2 ? 'tock' : 'tick');
+  }, [secs, step, first, help, limit]);
+
   const mult = Math.min(combo + 1, 3);
   const bonus = () => Math.round((left / limit) * 50);
-  const hit = (pts: number) => { pointsRef.current += pts; setPop({ n: pts, key: Date.now() }); };
+  const hit = (pts: number, level = mult) => { pointsRef.current += pts; setPop({ n: pts, key: Date.now() }); sfx('right', level); };
   const miss = () => {
+    sfx('wrong');
     setShake(true);
     window.setTimeout(() => setShake(false), 450);
     try { navigator.vibrate?.(120); } catch { /* not supported */ }
@@ -300,7 +326,7 @@ function Play({ round, onDone, topic: game }: { round: RedPenQuestion[]; onDone:
       if (right) hit((150 + bonus()) * mult); else miss();
       setCombo(right ? combo + 1 : 0);
     } else {
-      if (right) hit(50);
+      if (right) hit(50, 1); else sfx('wrong');
       setCombo(flagged === q.wrong && right ? combo + 1 : 0);
     }
     setStep('review');
@@ -333,12 +359,13 @@ function Play({ round, onDone, topic: game }: { round: RedPenQuestion[]; onDone:
     const r: Result = { found, fixed: !!ok, points: pointsRef.current };
     const all = [...results, r];
     if (i + 1 >= round.length) { onDone(all); return; }
+    sfx('next');
     setResults(all);
     setI(i + 1);
     window.scrollTo(0, 0);
   };
 
-  const place = (p: number) => setPlaced((x) => (x.includes(p) ? x : [...x, p]));
+  const place = (p: number) => { sfx('tap'); setPlaced((x) => (x.includes(p) ? x : [...x, p])); };
   const unplace = (p: number) => setPlaced((x) => x.filter((y) => y !== p));
 
   // Keyboard (desktop): 1–9 / ↑↓ pick, A–D an option, Backspace takes an ordered step back, Enter goes on.
@@ -389,6 +416,7 @@ function Play({ round, onDone, topic: game }: { round: RedPenQuestion[]; onDone:
             })}
           </div>
           <div className="rp-score"><small>Score</small><b key={score}>{score}</b></div>
+          <SoundButton />
           <button type="button" className="rp-help-btn" aria-label="How to play" onClick={() => setHelp(true)}>?</button>
         </header>
 
@@ -453,7 +481,7 @@ function Play({ round, onDone, topic: game }: { round: RedPenQuestion[]; onDone:
                 ].join(' ');
                 return (
                   <li key={k} role="option" aria-selected={pick === k}>
-                    <button type="button" className={c} data-n={k + 1} disabled={step !== 'find'} onClick={() => setPick(k)}>
+                    <button type="button" className={c} data-n={k + 1} disabled={step !== 'find'} onClick={() => { sfx('tap'); setPick(k); }}>
                       <span className="rp-ink">{line}</span>
                       {reveal && isWrong && <svg className="rp-ring" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 22 C 6 8, 40 3, 70 5 S 98 14, 94 26 S 60 39, 30 36 S 2 30, 12 16" /></svg>}
                     </button>
@@ -509,7 +537,7 @@ function Play({ round, onDone, topic: game }: { round: RedPenQuestion[]; onDone:
               )}
               <div className={`rp-chips${q.code ? ' rp-code' : ''}`} role="radiogroup" aria-label="Pick one">
                 {options.map((o, k) => (
-                  <button key={o.text} type="button" role="radio" aria-checked={opt === k} className={`rp-chip${opt === k ? ' is-on' : ''}`} onClick={() => setOpt(k)}>
+                  <button key={o.text} type="button" role="radio" aria-checked={opt === k} className={`rp-chip${opt === k ? ' is-on' : ''}`} onClick={() => { sfx('tap'); setOpt(k); }}>
                     <span className="rp-chip-k" aria-hidden="true">{'ABCDE'[k]}</span>
                     <span className={`rp-chip-t${kind === 'choice' ? '' : ' rp-hand'}`}>{o.text}</span>
                   </button>
@@ -557,6 +585,18 @@ function Play({ round, onDone, topic: game }: { round: RedPenQuestion[]; onDone:
 }
 
 /** "?" in the play bar: the four kinds of round, the one being played first; the clock waits while it is open. */
+function SoundButton() {
+  const [on, setOn] = useState(soundOn);
+  return (
+    <button type="button" className="rp-help-btn" aria-label={on ? 'Sound off' : 'Sound on'} aria-pressed={on} onClick={() => { setSoundOn(!on); setOn(!on); }}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" />
+        {on ? <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></> : <><path d="m16 9 6 6" /><path d="m22 9-6 6" /></>}
+      </svg>
+    </button>
+  );
+}
+
 function HowToPlay({ kind, onClose }: { kind: RoundKind; onClose: () => void }) {
   const all: { k: RoundKind; icon: string; title: string; how: string }[] = [
     { k: 'spot', icon: '✍️', title: 'Find the wrong line', how: 'One line of the answer is wrong. Tap it, press Flag it, then pick what it should say.' },
@@ -627,6 +667,7 @@ function Done({ results, round, best, onAgain, topic }: { results: Result[]; rou
       window.setTimeout(() => setCopied(false), 2000);
     } catch { /* cancelled */ }
   };
+  useEffect(() => { sfx(stars >= 1 ? 'win' : 'lose'); }, [stars]);
   const head = stars === 3 ? 'Flawless!' : stars === 2 ? 'Great job!' : stars === 1 ? 'Topic passed' : 'Keep going';
   return (
     <main className="rp-done">
