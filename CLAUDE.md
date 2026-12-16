@@ -116,6 +116,13 @@ The user wanted the sign-in, onboarding and dashboard to look like the old app (
 - `/app/courses` is "My Courses" (old "My Subjects" style). Every signed-in page renders inside the shell (`Layout`). Signed-out pages keep the public header.
 - The lesson frame gets the theme in `init` and `theme` messages. `styles.css` tokens use the old palette, so lessons match.
 
+### 9. Red Pen, played line by line (2026-12-16)
+User: "how it is played should be entirely removed … line by line thing, tick or cross". The player is the examiner.
+- `src/game/Round.tsx` is one round: **spot** opens the answer a line at a time, ✓ or ✗ each (buttons, swipe, ← →); the wrong line is circled, then corrected in place. **choice / tap / order**: every tap counts at once. No select-then-confirm, **no countdown**; a streak multiplies points (×2 from 5, ×3 from 10).
+- "Caught" = the wrong line crossed with no good line crossed before it. Stars and percent (`stars.ts`) are unchanged; best score has a new key (`ns-redpen-best-v2`).
+- `src/game/pen.tsx`: the hand-drawn marks and `DemoSheet` (intro + `/games`). All styling is `src/game/red-pen.css` (lecture.css and site.css are gone).
+- Game files from the studio are the same format; live games need no remake.
+
 ### Status
 - The app and the landing are deployed and verified live through Cloudflare:
   - end-to-end checks passed 12/12 (sign-up, interactive lesson, KaTeX article, video, no 404s);

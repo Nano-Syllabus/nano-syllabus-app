@@ -1,6 +1,6 @@
 /** Red Pen game sounds: made with Web Audio on the fly (no files to download), off with the speaker button. */
 
-export type Sfx = 'tap' | 'flag' | 'right' | 'wrong' | 'tick' | 'tock' | 'next' | 'win' | 'lose';
+export type Sfx = 'tap' | 'mark' | 'right' | 'wrong' | 'next' | 'win' | 'lose';
 
 const KEY = 'ns-redpen-sound';
 let ctx: AudioContext | null = null;
@@ -43,7 +43,19 @@ function note(c: AudioContext, freq: number, at: number, dur: number, type: Osci
   o.stop(at + dur + 0.02);
 }
 
-/** Play a game sound. `level` raises the "right" chime with the combo (1–3). */
+/** A pen scratching paper: a short burst of filtered noise. */
+function scratch(c: AudioContext, at: number) {
+  const n = Math.floor(c.sampleRate * 0.09);
+  const buf = c.createBuffer(1, n, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / n);
+  const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.8; g.gain.value = 0.22;
+  src.connect(f).connect(g).connect(master!);
+  src.start(at);
+}
+
+/** Play a game sound. `level`: "right" = the multiplier (1–3); "mark" = the streak. */
 export function sfx(kind: Sfx, level = 1) {
   if (!soundOn()) return;
   const c = audio();
@@ -51,10 +63,9 @@ export function sfx(kind: Sfx, level = 1) {
   const t = c.currentTime + 0.005;
   switch (kind) {
     case 'tap': note(c, 660, t, 0.06, 'triangle', 0.35); break;
-    case 'flag': note(c, 320, t, 0.09, 'square', 0.18, 520); break;
+    // a pen stroke on paper, and a note that climbs with the streak
+    case 'mark': { scratch(c, t); const up = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][Math.min(9, Math.max(0, level - 1))]; note(c, 523.25 * 2 ** (up / 12), t + 0.03, 0.16, 'triangle', 0.34); break; }
     case 'next': note(c, 520, t, 0.07, 'triangle', 0.3); note(c, 780, t + 0.06, 0.09, 'triangle', 0.3); break;
-    case 'tick': note(c, 1200, t, 0.04, 'square', 0.12); break;
-    case 'tock': note(c, 900, t, 0.05, 'square', 0.16); break;
     case 'right': {
       const up = [1, 1.122, 1.26][Math.min(2, Math.max(0, level - 1))];
       [523.25, 659.25, 783.99].forEach((f, k) => note(c, f * up, t + k * 0.07, 0.22, 'triangle', 0.5));

@@ -115,7 +115,9 @@ function layout(fig: Extract<Figure, { type: 'flow' }>) {
     y += rowH + GAP_Y;
   });
   const loops = edges.filter((e) => back.has(`${e.a}>${e.b}`) || rank[e.b] <= rank[e.a]).length;
-  return { edges, back, rank, pos, lines, width: width + loops * 22, height: y - GAP_Y + PAD, inner: width };
+  // a loop's label stands to the right of its line
+  const label = Math.max(0, ...edges.filter((e) => e.label && (back.has(`${e.a}>${e.b}`) || rank[e.b] <= rank[e.a])).map((e) => e.label!.length * 8 + 6));
+  return { edges, back, rank, pos, lines, width: width + loops * 22 + label, height: y - GAP_Y + PAD, inner: width };
 }
 
 function Flow({ fig, tap }: { fig: Extract<Figure, { type: 'flow' }>; tap?: Tap }) {
@@ -125,7 +127,7 @@ function Flow({ fig, tap }: { fig: Extract<Figure, { type: 'flow' }>; tap?: Tap 
     <div className="rp-fig rp-fig-flow">
       <svg viewBox={`0 0 ${L.width} ${L.height}`} width={L.width} style={{ maxWidth: '100%', height: 'auto' }} role="img" aria-label="Flowchart">
         <defs>
-          <marker id="rp-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3b4a6b" /></marker>
+          <marker id="rp-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6d7066" /></marker>
         </defs>
         {L.edges.map((e, k) => {
           const a = L.pos[e.a], b = L.pos[e.b];
@@ -136,8 +138,8 @@ function Flow({ fig, tap }: { fig: Extract<Figure, { type: 'flow' }>; tap?: Tap 
             const d = `M${a.x + W} ${ya} H${x} V${yb} H${b.x + W + 2}`;
             return (
               <g key={k}>
-                <path d={d} fill="none" stroke="#3b4a6b" strokeWidth="1.6" markerEnd="url(#rp-arr)" />
-                {e.label ? <text x={a.x + W + 6} y={ya - 5} className="rp-flow-lab">{e.label}</text> : null}
+                <path d={d} fill="none" stroke="#6d7066" strokeWidth="1.6" markerEnd="url(#rp-arr)" />
+                {e.label ? <text x={x + 6} y={ya - 8} className="rp-flow-lab">{e.label}</text> : null}
               </g>
             );
           }
@@ -147,7 +149,7 @@ function Flow({ fig, tap }: { fig: Extract<Figure, { type: 'flow' }>; tap?: Tap 
           const d = sx !== ax ? `M${sx} ${sy} H${bx} V${y2}` : Math.abs(ax - bx) < 1 ? `M${ax} ${y1} V${y2}` : `M${ax} ${y1} V${(y1 + y2) / 2} H${bx} V${y2}`;
           return (
             <g key={k}>
-              <path d={d} fill="none" stroke="#3b4a6b" strokeWidth="1.6" markerEnd="url(#rp-arr)" />
+              <path d={d} fill="none" stroke="#6d7066" strokeWidth="1.6" markerEnd="url(#rp-arr)" />
               {e.label ? <text x={(sx !== ax ? (sx + bx) / 2 : ax + 6)} y={sx !== ax ? sy - 6 : y1 + 15} textAnchor={sx !== ax ? 'middle' : 'start'} className="rp-flow-lab">{e.label}</text> : null}
             </g>
           );
@@ -169,7 +171,7 @@ function Flow({ fig, tap }: { fig: Extract<Figure, { type: 'flow' }>; tap?: Tap 
             </>
           );
           return tap?.onPick && !tap.reveal ? (
-            <g key={k} className={'rp-node is-tap' + c} transform={`translate(${p.x} ${p.y})`} role="button" tabIndex={0} aria-label={n.text} onClick={() => tap.onPick?.(k)} onKeyDown={(ev) => (ev.key === ' ' ? tap.onPick?.(k) : undefined)}>{body}</g>
+            <g key={k} className={'rp-node is-tap' + c} transform={`translate(${p.x} ${p.y})`} role="button" tabIndex={0} aria-label={n.text} onClick={() => tap.onPick?.(k)} onKeyDown={(ev) => { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); tap.onPick?.(k); } }}>{body}</g>
           ) : (
             <g key={k} className={'rp-node' + c} transform={`translate(${p.x} ${p.y})`}>{body}</g>
           );
