@@ -79,15 +79,13 @@
 .rp-line:is(.is-lean-v, .is-lean-x) { overflow: clip; }
 .rp-text { min-width: 0; transition: transform .18s var(--out); }
 .rp-ink { position: relative; display: inline-block; max-width: 100%; color: var(--purple); font-weight: 600; font-size: 20px; line-height: 30px; overflow-wrap: anywhere; }
-/* not opened yet: its place is kept, so nothing jumps when it opens */
-.rp-line.is-next .rp-margin { visibility: hidden; }
-.rp-line.is-next .rp-ink { display: inline; padding: 5px 0; line-height: 30px; color: transparent; background: linear-gradient(#eceee6, #eceee6) center / 100% 12px no-repeat; border-radius: 6px; user-select: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* still to mark: in full view, a little quieter than the line under the pen */
+.rp-line.is-next .rp-ink { color: #66596f; font-weight: 500; } .rp-line.is-next .rp-margin::before { background: #b9a9c5; }
 .rp-line.is-now { background: #f5f0fa; box-shadow: inset 0 0 0 1.5px #d9c7e8; }
-.rp-line.is-now .rp-ink { animation: rp-open .2s ease-out both; }
 .rp-line.is-lean-v { background: var(--ok-bg); box-shadow: inset 0 0 0 1.5px #a9d9b6; } .rp-line.is-lean-x { background: var(--no-bg); box-shadow: inset 0 0 0 1.5px #f0b4ae; }
 :is(.is-lean-v, .is-lean-x) .rp-text { transition: none; }
 :is(.is-lean-v, .is-lean-x) .pen { opacity: .4; } .is-armed .pen { opacity: 1 !important; transform: scale(1.25); }
-.rp-line.is-after .rp-ink { color: #8d8f87; font-weight: 500; } .rp-line.is-after .rp-margin::before { background: #c3c6bb; }
+.rp-line.is-after .rp-ink { color: #6f7169; font-weight: 500; } .rp-line.is-after .rp-margin .pen { color: #9a9c93; }
 .rp-line.is-bad { padding-block: 16px; }
 .rp-line.is-bad .rp-ink { color: #6d3a38; }
 .rp-aside { display: block; margin-top: 2px; color: var(--brown); font-size: 14.5px; font-weight: 500; }
@@ -108,6 +106,31 @@
 @media (hover: hover) { .rp-opt:hover:not(:disabled) { border-color: var(--purple); background: #fbf9fd; } }
 .rp-opt.is-right { border-color: var(--ok); background: var(--ok-bg); } .rp-opt.is-wrong { border-color: var(--no); background: var(--no-bg); } .rp-opt.is-off { opacity: .5; }
 :is(.is-right, .is-wrong) > .rp-opt-k { background: transparent; }
+
+/* cross out every wrong answer */
+.rp-opt.is-out { background: transparent; color: #7d8076; } .rp-opt.is-out > span:last-child { background: linear-gradient(var(--no), var(--no)) 0 55% / 100% 2px no-repeat; justify-self: start; animation: rp-strike .22s ease-out both; }
+.rp-opt.is-out > .rp-opt-k { background: transparent; } .rp-opt.is-out.is-off { opacity: 1; }
+
+/* the corrected line, written into place: from tiles, or a number from the keypad */
+.rp-writing { color: var(--ink); font-weight: 600; font-size: 20px; line-height: 30px; overflow-wrap: anywhere; }
+.rp-under { display: block; margin-top: 16px; } .rp .rp-alone { margin-top: 16px; } .rp-writing { line-height: 1.75 !important; }
+.rp-writing b { color: var(--ok); font-weight: 650; animation: rp-bump .22s var(--out); }
+.rp-writing i { display: inline-block; width: 46px; height: 1.15em; border-bottom: 2.5px solid #c6cabd; vertical-align: -.2em; } .rp-writing i.is-here { border-color: var(--blue); background: rgb(48 73 237 / .08); border-radius: 5px 5px 0 0; }
+.rp-writing .rp-numbox { display: inline-flex; align-items: center; justify-content: center; min-width: 76px; padding: 0 12px; border-radius: 8px; background: rgb(48 73 237 / .08); box-shadow: inset 0 -2.5px var(--blue); color: var(--ink); line-height: 1.6; vertical-align: baseline; animation: none; font-variant-numeric: tabular-nums; }
+.rp-numbox u { width: 2px; height: 1.1em; margin-left: 2px; background: var(--blue); animation: rp-caret 1s steps(1) infinite; }
+.rp-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; animation: rp-up .22s var(--out) both; } .rp-sheet .rp-tiles { justify-content: flex-start; margin-top: 20px; }
+.rp-tiles button { min-height: 52px; min-width: 52px; max-width: 100%; padding: 8px 18px; border: 1.5px solid #cfd3c7; border-bottom-width: 4px; border-radius: 13px; background: #fff; font-weight: 600; font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; transition: border-color .12s, transform .08s; }
+.rp-tiles button:active:not(:disabled) { transform: translateY(2px); } .rp-tiles button:disabled { border-color: transparent; background: #eceee6; color: transparent; }
+.rp-tiles.is-code button { font-family: var(--mono); font-size: 16px; }
+.rp-pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-width: 460px; margin: 0 auto; animation: rp-up .22s var(--out) both; } .rp-sheet .rp-pad { margin: 20px 0 0; }
+.rp-pad button { min-height: 52px; border: 1.5px solid #d5d9cd; border-radius: 12px; background: #fff; font: 650 21px/1 var(--sans); } .rp-pad button:active:not(:disabled) { background: #eff1e9; transform: scale(.96); } .rp-pad button:disabled { opacity: .45; }
+.rp-pad :is(.is-sign, .rp-cta) { order: 1; } .rp-pad .rp-cta { grid-column: span 2; min-width: 0; border: 0; background: var(--blue); }
+/* the wrong line's own words, to tap: two that are swapped, or the part to cross out */
+.rp-word { display: inline-block; min-width: 34px; margin: 2px 0; padding: 3px 7px; border: 0; border-radius: 8px; background: #f6e7e5; color: #6d3a38; text-align: center; transition: background .12s; }
+.rp-word.is-on { background: var(--blue); color: #fff !important; }
+@media (hover: hover) { .rp-tiles button:hover:not(:disabled) { border-color: var(--purple); background: #fbf9fd; } .rp-pad button:hover:not(:disabled, .rp-cta) { border-color: var(--purple); } .rp-word:hover:not(.is-on) { background: #efcfcb; } }
+.rp-hit { color: var(--no); font-weight: 700; } .rp-hit.is-strike { background: linear-gradient(var(--no), var(--no)) 0 55% / 100% 2.5px no-repeat; animation: rp-strike .25s ease-out both; }
+.rp-off { text-decoration: underline dotted; }
 
 /* order: the steps slide into their place */
 .rp .rp-order { display: grid; gap: 8px; margin-top: 12px; }
@@ -142,7 +165,7 @@
 .rp-won { display: inline-block; margin-top: 10px; padding: 5px 12px; border-radius: 8px; background: #dcfa72; font-weight: 650; font-size: 15px; animation: rp-bump .5s var(--out) .25s both; }
 .rp-tray .rp-cta { flex: none; min-width: 150px; }
 
-.is-code :is(.rp-ink, .rp-fixed, .rp-opt > span:last-child) { font-family: var(--mono); font-size: 16px !important; white-space: pre-wrap; }
+.is-code :is(.rp-ink, .rp-fixed, .rp-writing, .rp-opt > span:last-child) { font-family: var(--mono); font-size: 16px !important; white-space: pre-wrap; }
 
 /* ---- figures (figure.tsx) ---- */
 .rp-fig { margin: 20px 0 4px; }
@@ -209,7 +232,8 @@
 @keyframes demo-fix { 0%, 55% { clip-path: inset(0 100% 0 0); } 64%, 100% { clip-path: inset(0); } }
 
 @keyframes rp-sheet { from { opacity: 0; transform: translateY(14px); } }
-@keyframes rp-open { from { opacity: 0; transform: translateX(-6px); } }
+@keyframes rp-strike { from { background-size: 0 2.5px; } }
+@keyframes rp-caret { 50% { opacity: 0; } }
 @keyframes rp-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes rp-up { from { opacity: 0; transform: translateY(8px); } }
 @keyframes rp-fade { from { opacity: 0; } }
@@ -226,8 +250,8 @@
   .rp-sub { margin-top: clamp(10px, 7vh, 84px); }
   .rp-sheet { padding: 34px 40px 36px; border-radius: 22px; }
   .rp-q { font-size: 29px; } .rp-skill { font-size: 18px; } .rp-marks { font-size: 15px; }
-  .rp-ink, .rp .rp-fixed, .rp-line.is-next .rp-ink { font-size: 22px; line-height: 34px; } .rp-margin { height: 34px; } .rp-line { padding-block: 12px; }
-  .is-code :is(.rp-ink, .rp-fixed, .rp-opt > span:last-child) { font-size: 18px !important; }
+  .rp-ink, .rp .rp-fixed, .rp-writing { font-size: 22px; line-height: 34px; } .rp-margin { height: 34px; } .rp-line { padding-block: 12px; }
+  .is-code :is(.rp-ink, .rp-fixed, .rp-writing, .rp-opt > span:last-child) { font-size: 18px !important; }
   .rp-opt, .rp-order button { min-height: 62px; font-size: 20px !important; }
   .rp .rp-ask, .rp .rp-do { font-size: 18.5px; } .rp-call { min-height: 82px; font-size: 22px !important; }
   .rp-verdict b { font-size: 21px; } .rp-verdict p { font-size: 18px; } .rp-tray { padding-top: 20px; }
@@ -240,9 +264,11 @@
   .rp-sheet { padding: 18px 16px 20px; border-radius: 16px; }
   .rp-q { font-size: 20px; } .rp-skill { font-size: 15px; }
   .rp .rp-lines { margin: 16px -8px 0; } .rp-line { grid-template-columns: 26px minmax(0, 1fr); gap: 8px; padding: 9px 8px; } .rp-margin { height: 26px; } .rp-margin .pen { width: 23px; height: 23px; }
-  .rp-ink, .rp .rp-fixed, .rp-line.is-next .rp-ink { font-size: 17.5px; line-height: 26px; }
+  .rp-ink, .rp .rp-fixed, .rp-writing { font-size: 17.5px; line-height: 26px; }
   .rp-opt, .rp-order button { font-size: 16.5px !important; min-height: 54px; }
-  .is-code :is(.rp-ink, .rp-fixed, .rp-opt > span:last-child) { font-size: 14px !important; }
+  .is-code :is(.rp-ink, .rp-fixed, .rp-writing, .rp-opt > span:last-child) { font-size: 14px !important; }
+  .rp-tiles { gap: 8px; } .rp-tiles button { min-height: 48px; padding: 7px 14px; font-size: 16.5px; } .rp-tiles.is-code button { font-size: 14px; }
+  .rp-pad { grid-template-columns: repeat(3, 1fr); gap: 7px; } .rp-pad button { min-height: 48px; } .rp-pad button { order: 0 !important; } .rp-pad .rp-cta { min-height: 48px; }
   .pen-ring { inset: -4px -6px; width: calc(100% + 13px); height: calc(100% + 8px); }
   .rp-stamp { top: 6px; right: 10px; font-size: 23px; } .rp .rp-do { margin-top: 12px; font-size: 16px; }
   /* thumbs: the tray is a bar at the very bottom */

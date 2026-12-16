@@ -1,15 +1,16 @@
 // /games/red-pen: "Red Pen · IOE Edition". The player is the examiner (2026-12-16 remake, user: "line by line … tick or
-// cross"): an answer opens one line at a time, each line gets ✓ or ✗, and the wrong one is circled and corrected.
+// cross"): the whole answer is on the page, each line gets ✓ or ✗, and the wrong one is circled and corrected.
 // The round itself is src/game/Round.tsx; this file loads a game, keeps the score and the streak, and shows the results.
 // Public on purpose (no sign-in), so shared links can send anyone straight into a round. Bests stay in this browser.
 // /games/red-pen?lesson=<id>: that topic's own game, made in the studio and shipped with the lesson (gameUrl, sent only
 // when the lecture is open). It lists its model questions (`models`); each round clears one step of one of them (`mq`,
 // `skill`). They play in the answer's order, and the results say which are cleared and offer the rest again.
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { pickRound, shuffle, type ModelQuestion, type RedPenQuestion, type RoundKind } from '../game/questions';
 import { type Area, type Figure } from '../game/figure';
 import { Round, type Outcome } from '../game/Round';
+import { planWays } from '../game/ways';
 import { DemoSheet, Flame, PenCross, PenTick, Stars } from '../game/pen';
 import { SITE, useSeo } from '../lib/seo';
 import { useQuery } from '../lib/api';
@@ -246,6 +247,7 @@ function PlayScreen({ round, onDone, onQuit, topic }: { round: RedPenQuestion[];
   const [pop, setPop] = useState<{ n: number; key: number; up: boolean } | null>(null);
   const longest = useRef(0);
   const q = round[i];
+  const ways = useMemo(() => planWays(round), [round]);
 
   const call = (good: boolean, points: number) => {
     if (!good) { setStreak(0); setPop(null); return; }
@@ -297,7 +299,7 @@ function PlayScreen({ round, onDone, onQuit, topic }: { round: RedPenQuestion[];
           <span className="rp-score" aria-label={`Score ${score}`}><b key={score}>{score}</b>{pop ? <i key={pop.key} className={pop.up ? 'is-up' : ''}>+{pop.n}</i> : null}</span>
         </div>
       </div>
-      <Round key={q.id} q={q} last={i + 1 >= round.length} cleared={cleared} onCall={call} onOutcome={(o) => setResults((r) => [...r, o])} onNext={next} />
+      <Round key={q.id} q={q} way={ways[i]} last={i + 1 >= round.length} cleared={cleared} onCall={call} onOutcome={(o) => setResults((r) => [...r, o])} onNext={next} />
     </main>
   );
 }

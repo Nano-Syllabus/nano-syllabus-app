@@ -3,15 +3,15 @@ import type { Area, Figure } from './figure';
 // with exactly ONE line that goes wrong first (`wrong`, an index into `lines`).
 // Lines after it may carry the error forward; only the first wrong line counts.
 // `fix[0]` is the correct replacement for that line; the other two are plausible
-// slips. The game shuffles them, so the player never types anything.
-// Lines are opened and judged ONE AT A TIME, top to bottom (Round.tsx): each must be
+// slips. How the fix is given (typed, swapped, struck, built or picked) is worked out in ways.ts.
+// Lines are judged ONE AT A TIME, top to bottom, with the whole answer in view (Round.tsx): each must be
 // clearly right or wrong from the question and the lines above it.
 
 export type Subject = 'Physics' | 'Chemistry' | 'Mathematics';
 
 /**
  * Round kinds (2026-12-14, user: "serious questions … figure based, flowchart based, anything… very flexible"):
- * - spot (default): a worked answer, mark each line ✓ or ✗ down to the first wrong `lines[wrong]`, then pick its fix (`fix`, right first)
+ * - spot (default): a worked answer, mark every line ✓ or ✗ (`lines[wrong]` is the first wrong one), then give its fix (`fix`, right first)
  * - choice: an exam question with `options` (right first; shuffled when played)
  * - tap: tap the wrong / asked-for part of the `figure` (a flow box or an svg `areas` entry, index `wrong`); `fix`
  *   optional, then pick what it should be
