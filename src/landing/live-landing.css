@@ -207,12 +207,6 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
    One card faces you; the ones beside it swing back in perspective. data-pos (-2..2, far) places each card. */
 .ll-courses { padding: var(--sec) 0; }
 
-/* ── Hero → programs divider: a hairline with a star ── */
-.ll-divider { display: flex; align-items: center; gap: 20px; width: var(--wrap); margin-inline: auto; color: var(--accent); font-size: 18px; }
-.ll-divider::before, .ll-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.ll-hero + .ll-divider { margin-top: 64px; }
-.ll-divider + .ll-courses { padding-top: 96px; }
-@media (max-width: 640px) { .ll-divider + .ll-courses { padding-top: 64px; } }
 .ll-flow { --w: 520px; --h: 300px; --side: 62%; --depth: -260px; --turn: 48deg; position: relative; margin-top: var(--gap); }
 .ll-flow-stage { position: relative; height: var(--h); perspective: 1600px; perspective-origin: 50% 45%; touch-action: pan-y; transition: opacity .5s ease; }
 .ll-flow.is-wait .ll-flow-stage { opacity: 0; }

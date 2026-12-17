@@ -278,9 +278,6 @@ export function LiveLanding() {
           </div>
         </section>
 
-        {/* Divider between the hero and the programs (2026-12-17): a hairline with a star in the middle. */}
-        <div className="ll-divider" aria-hidden="true"><span>✦</span></div>
-
         <section className="ll-courses" id="courses">
           <div className="ll-wrap">
             <h2 className="ll-h2">Pick your level. Your exact syllabus is already laid out.</h2>
