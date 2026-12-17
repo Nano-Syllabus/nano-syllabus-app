@@ -1,6 +1,6 @@
 // The course page as a video playlist (2026-12-17, user's design "Topic list as a video playlist"):
 // Unit header → one group per topic (trophy = the topic's Red Pen medal, "Mock up exam" = its Red Pen game)
-// → two playlist cards: "Lecture" (the concept segments) and "Model questions". A card opens to its videos;
+// → two playlist cards: "Lecture" (ONE video, the concept segments as its chapters) and "Model questions". A card opens to its videos;
 // each row opens the player at that segment (`?part=`). Per-segment progress isn't tracked, so a row says
 // Watched when its topic is done, and the first row of the next topic says Up next.
 import { useState } from 'react';
@@ -17,7 +17,7 @@ const TIER = [
 ];
 const isModel = (t: string) => /^(model (question|answer)|past (paper|question))/i.test(t.trim());
 
-type Video = { key: string; title: string; model: boolean; href: string };
+type Video = { key: string; title: string; model: boolean; href: string; chapters?: string[] };
 
 function Trophy({ tier, dim }: { tier: number; dim?: boolean }) {
   const t = TIER[tier];
@@ -87,7 +87,8 @@ function PlaylistCard({ title, videos, done, next, open, initiallyOpen }: { titl
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
                     <span className="text-[15px] font-medium leading-[1.35] text-[#111318] dark:text-[#e5e5e5]">{v.title}</span>
-                    <span className={'text-[12.5px] font-medium ' + (v.model ? 'text-[#B3261E] dark:text-[#ff8a8a]' : 'text-[#3F51E0] dark:text-[#8ea4ff]')}>{v.model ? 'Model question' : 'Concept video'}</span>
+                    <span className={'text-[12.5px] font-medium ' + (v.model ? 'text-[#B3261E] dark:text-[#ff8a8a]' : 'text-[#3F51E0] dark:text-[#8ea4ff]')}>{v.model ? 'Model question' : 'Concept video'}{v.chapters?.length ? <span className="text-[#5B5F6B] dark:text-[#a3a3a3]"> · {v.chapters.length} chapters</span> : null}</span>
+                    {v.chapters?.length ? <span className="line-clamp-2 text-[12.5px] leading-[1.45] text-[#5B5F6B] dark:text-[#a3a3a3]">{v.chapters.join(' · ')}</span> : null}
                   </span>
                   {done ? (
                     <span className="flex shrink-0 items-center gap-[5px] text-[12.5px] font-medium text-[#1F7A45] dark:text-[#4ade80]">
@@ -113,11 +114,10 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
   const tier = Math.max(0, Math.min(3, best));
   const toPart = (id: string) => (open ? `${href}?part=${encodeURIComponent(id)}` : href);
   const parts = l.parts ?? [];
-  const concept: Video[] = parts.filter((p) => !isModel(p.title)).map((p) => ({ key: p.id, title: p.title, model: false, href: toPart(p.id) }));
+  // The concept lecture is ONE video (2026-12-17, user: "make this concept lecture as one video"); its segments are its chapters.
+  const chapters = parts.filter((p) => !isModel(p.title)).map((p) => p.title);
+  const concept: Video[] = chapters.length || !parts.length ? [{ key: 'lecture', title: l.title, model: false, href, chapters: chapters.length > 1 ? chapters : undefined }] : [];
   const models: Video[] = parts.filter((p) => isModel(p.title)).map((p) => ({ key: p.id, title: p.title, model: true, href: toPart(p.id) }));
-  // a lesson built before segments were named: one video, the whole topic
-  if (!parts.length) concept.push({ key: 'all', title: l.title, model: false, href });
-  if (concept.length) concept[0] = { ...concept[0], href };
   return (
     <section className={'flex flex-col gap-3 ' + (first ? 'mt-4' : 'mt-9')} aria-current={current ? 'step' : undefined}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-[10px] px-1">

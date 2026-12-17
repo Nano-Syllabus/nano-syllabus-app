@@ -1,7 +1,8 @@
 // How a round is answered (2026-12-16, user: "the answer is not always should be option, be creative on how it gets
 // answered"). Worked out from the lines a game file already has, so no game needs a remake:
 // - number: type it on a keypad         - swap: two parts stand in each other's place, tap both
-// - strike: cross out the exact part    - build: write it from word tiles
+// - strike: cross out the exact part    - build: fill 1–2 missing words from word tiles
+//   (2026-12-17, user: "ask only one word or max two words to fill"; a longer fix is chosen from a list instead)
 // - out: cross out every wrong answer   - pick: the plain list, only now and then
 import { shuffle, type RedPenQuestion } from './questions';
 
@@ -9,6 +10,9 @@ export type Way = 'number' | 'swap' | 'strike' | 'build' | 'out' | 'pick';
 
 /** The right line as `pre [good] tail post`, where [good] is what the wrong line got wrong. */
 export type Gap = { pre: string; good: string[]; post: string; words: string[]; bad: [number, number]; swap: [number, number] | null };
+/** The most words a learner is asked to fill in. */
+export const MAX_FILL = 2;
+
 export type Tile = { text: string; at: number }; // at: its place in the answer; -1 = belongs nowhere
 
 const END = /[.,;:]+$/;
@@ -75,7 +79,7 @@ export function waysOf(q: RedPenQuestion): Way[] {
   if (kind === 'choice') {
     const [first, ...rest] = split(right);
     if (free && NUM.test(core(first ?? '')) && rest.length <= 1) ways.push('number');
-    if (free && !q.code && gap.good.length >= 3 && gap.good.length <= 18 && !/,/.test(right)) ways.push('build');
+    if (free && !q.code && gap.good.length >= 1 && gap.good.length <= MAX_FILL && !/,/.test(right)) ways.push('build');
     // what can be written is written; a list is only for a question that needs one
     if (ways.length) return ways;
     return others.length >= 2 ? ['out', 'pick'] : ['pick'];
@@ -89,7 +93,7 @@ export function waysOf(q: RedPenQuestion): Way[] {
     if (!gap.swap && !result && n >= 1 && n <= 2 && gap.words.length >= n + 3) ways.push('strike');
   }
   const { tiles, n } = tilesOf(gap, right, [...others, ...(wasOf(q) ? [wasOf(q)] : [])]);
-  if (n >= 1 && gap.good.length <= 18 && tiles.length >= Math.max(3, n + 1)) ways.push('build');
+  if (n >= 1 && gap.good.length <= MAX_FILL && tiles.length >= Math.max(3, n + 1)) ways.push('build');
   return [...ways, 'pick'];
 }
 
