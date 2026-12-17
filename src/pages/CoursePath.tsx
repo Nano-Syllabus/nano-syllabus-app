@@ -1,6 +1,6 @@
 // /app/courses/:slug, a whole course as the Figma subject path (160:4045,
 // dark 160:4402): the subject card on the left; on the right every unit as a
-// "Unit N" header with its lessons on the winding path, the next lesson marked
+// "Unit N" header with its topics as a video playlist (CoursePlaylist.tsx; was the winding path), the next lesson marked
 // by the mascot, and the floating search over topics and video segments. Units without lessons say so.
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -10,7 +10,8 @@ import { useAuth } from '../lib/auth';
 import { SITE, useSeo } from '../lib/seo';
 import type { CourseDetail, LessonSummary, SubjectDetail } from '../lib/types';
 import { SegmentSearch } from '../components/SegmentSearch';
-import { PathStop, Stop, SubjectCard, TopicActions, UnitHeader } from './Subject';
+import { SubjectCard } from './Subject';
+import { PlaylistUnitHeader, SoonGroup, TopicGroup } from './CoursePlaylist';
 import { subjectIcon } from './Topics';
 import { courseSubject, usePrograms } from '../data/curriculum';
 
@@ -57,7 +58,7 @@ function PlainCoursePath() {
   if (error) return <main className="mx-auto w-[min(1030px,100%-32px)] py-16"><ErrorBox message={error.message} retry={() => location.reload()} /></main>;
   if (!c || details.some((d) => !d)) {
     return (
-      <div className="mx-auto grid w-[min(1030px,100%-32px)] gap-16 py-16 md:grid-cols-[482px_1fr]">
+      <div className="mx-auto grid w-[min(1002px,100%-32px)] gap-12 py-16 md:grid-cols-[322px_1fr]">
         <div className="h-[332px] animate-pulse rounded-[26px] bg-[#f5f6f8] dark:bg-white/5" />
         <div className="h-[72px] animate-pulse rounded-[21px] bg-[#f5f6f8] dark:bg-white/5" />
       </div>
@@ -80,7 +81,7 @@ function PlainCoursePath() {
 
   return (
     <div className="max-sm:min-h-[calc(100dvh-48px)] max-sm:bg-[linear-gradient(96.05deg,#fff_16.48%,#fbfcff_61.8%,#e8e1ff_139.37%)] max-sm:dark:bg-none">
-    <div className="mx-auto grid w-[min(1030px,100%-32px)] items-start gap-x-[62px] gap-y-10 pb-28 pt-[28px] max-md:pt-6 md:grid-cols-[482px_minmax(0,457px)] max-sm:gap-y-[15px] max-sm:pb-6 max-sm:pt-[14px]">
+    <div className="mx-auto grid w-[min(1002px,100%-32px)] items-start gap-x-12 gap-y-10 pb-28 pt-[28px] max-md:pt-6 md:grid-cols-[322px_minmax(0,1fr)] max-sm:gap-y-[15px] max-sm:pb-10 max-sm:pt-[14px]">
       <Link
         to="/app/topics"
         aria-label="Back to topics"
@@ -93,8 +94,8 @@ function PlainCoursePath() {
       </Link>
       <SubjectCard hero={hero} title={c.title} pct={pct} summary={c.tagline || c.description} total={total} exercises={exercises} unlock={has ? null : premium} />
 
-      {/* Phones (Figma 412:1750): the same column at 0.71, 26px from the edge. */}
-      <section className="relative min-w-0 max-sm:ml-[calc(10px/0.71)] max-sm:w-[calc((100vw-50px)/0.71)] max-sm:[zoom:0.71]">
+      {/* The playlist (2026-12-17, user's design "Topic list as a video playlist"). */}
+      <section className="relative min-w-0">
         {total ? <SegmentSearch lessons={all} current={current} canOpen={canOpen} premium={premium} /> : null}
         {c.subjects.map((s, ui) => {
           const lessons = lessonsOf.get(s.slug) ?? [];
@@ -111,21 +112,19 @@ function PlainCoursePath() {
           // No topics or lessons yet: the unit's description lists its syllabus
           // topics, so show those as greyed stops on the path.
           if (!stops.length) descTopics(s.description).forEach((t, k) => stops.push({ soon: t, key: `d-${k}` }));
-          const prev = ui ? c.subjects[ui - 1] : null;
+          const videos = lessons.reduce((n, l) => n + Math.max(1, l.parts?.length ?? 0), 0);
+          const doneHere = lessons.filter((l) => l.completed).length;
           return (
-            <div key={s.slug} data-unit={ui} className={!prev ? '' : (lessonsOf.get(prev.slug) ?? []).length || prev.topics?.length ? 'mt-[72px] max-sm:mt-[100px]' : 'mt-8'}>
-              <UnitHeader no={ui + 1} title={unitTitle(s.title)} />
+            <div key={s.slug} data-unit={ui} className={ui ? 'mt-14' : 'mt-5'}>
+              <PlaylistUnitHeader no={ui + 1} title={unitTitle(s.title)} topics={stops.length} videos={videos} done={doneHere} />
               {stops.length ? (
-                <ol className="mt-[64px] space-y-[64px] pl-[42px] max-md:mt-10 max-md:space-y-10 max-sm:mt-[93px] max-sm:space-y-[60px] max-sm:pl-[42px]">
-                  {stops.map((x, i) =>
-                    'lesson' in x ? (
-                      <Stop key={x.lesson.id} l={x.lesson} i={i} current={current?.id === x.lesson.id} open={canOpen(x.lesson)} href={canOpen(x.lesson) ? `/app/watch/${x.lesson.id}` : premium}
-                        actions={x.lesson.topic ? <TopicActions l={x.lesson} current={current?.id === x.lesson.id} open={canOpen(x.lesson)} href={canOpen(x.lesson) ? `/app/watch/${x.lesson.id}` : premium} /> : undefined} />
-                    ) : (
-                      <PathStop key={x.key} title={x.soon} i={i} filled={0} done={false} current={false} open={false} href={null} soon />
-                    ),
-                  )}
-                </ol>
+                stops.map((x, i) =>
+                  'lesson' in x ? (
+                    <TopicGroup key={x.lesson.id} l={x.lesson} first={i === 0} current={current?.id === x.lesson.id} open={canOpen(x.lesson)} href={canOpen(x.lesson) ? `/app/watch/${x.lesson.id}` : premium} />
+                  ) : (
+                    <SoonGroup key={x.key} title={x.soon} first={i === 0} />
+                  ),
+                )
               ) : (
                 <p className="mt-4 text-center text-sm text-[#858582] dark:text-[#8a8a8a]">Lessons for this unit are coming soon.</p>
               )}

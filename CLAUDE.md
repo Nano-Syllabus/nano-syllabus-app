@@ -143,3 +143,6 @@ User: "how it is played should be entirely removed … line by line thing, tick 
 - New lessons go in `nano-syllabus-content`, not here.
 - After changing `src/styles.css`, run `node scripts/sync-host-css.mjs` in the content repo so the studio previews match.
 - Check UI changes in a browser at 390px and 1280px.
+
+### 10. Course page = video playlist (2026-12-17, uncommitted)
+User's design "Topic list as a video playlist" (an HTML mock-up, chosen mapping "topic = group, 2 cards"). `/app/courses/:slug` (`CoursePath.tsx` + `CoursePlaylist.tsx`) no longer draws the winding path: per unit a header (topics · videos · done), then per topic a group = trophy (its Red Pen best: grey / bronze / silver / gold) + title + **Mock up exam** (= the topic's Red Pen game), and two playlist cards: **Lecture** (concept segments) and **Model questions** (segments titled Model Question/answer, Past paper). A card opens to its videos; each row opens the player at that segment (`?part=`). Per-segment progress isn't tracked: rows say Watched when the topic is done; the next topic's Lecture card is open with its first row marked Up next. Columns 322 px + list (1002 px max). The page is no longer shrunk with `zoom: 0.71` on phones, so `SegmentSearch` lost its enlarged phone sizes (also on `/app/courses/:slug/:subject`, which keeps the path).
