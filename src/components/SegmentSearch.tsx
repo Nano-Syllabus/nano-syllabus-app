@@ -178,7 +178,7 @@ export function SegmentSearch({ lessons, current, canOpen, premium }: { lessons:
             aria-activedescendant={shown && hits.length ? `${id}-${at}` : undefined}
             aria-autocomplete="list"
             aria-label="Search this course's segments and topics"
-            placeholder="Search segments and topics"
+            placeholder="Search topics and questions"
             autoComplete="off"
             spellCheck={false}
             enterKeyHint="go"

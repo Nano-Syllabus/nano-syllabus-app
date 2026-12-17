@@ -72,7 +72,7 @@ function PlainCoursePath() {
   const total = all.length;
   const done = all.filter((l) => l.completed).length;
   const pct = total ? Math.round((100 * done) / total) : 0;
-  const exercises = all.filter((l) => l.kind === 'interactive').length;
+  const exercises = all.filter((l) => l.hasGame).length; // the Mock up exams
   const current = all.find((l) => !l.completed && canOpen(l)) ?? null;
   const premium = `/app/premium/${slug}`;
   // The same icon as this course's tile on Topics: the studio's choice for the programme subject, else the guess from its title.
@@ -92,7 +92,18 @@ function PlainCoursePath() {
           <path d="M19 12H5M11 6l-6 6 6 6" />
         </svg>
       </Link>
-      <SubjectCard hero={hero} title={c.title} pct={pct} summary={c.tagline || c.description} total={total} exercises={exercises} unlock={has ? null : premium} />
+      <SubjectCard hero={hero} title={c.title} pct={pct} summary={c.tagline || c.description} total={total} exercises={exercises} exerciseWord="Mock exam" unlock={has ? null : premium}>
+        {/* The page's one main action: the next topic (2026-12-17). */}
+        {current ? (
+          <div className="mt-6 max-sm:col-span-2 max-sm:mt-2">
+            <p className="mb-2 truncate text-[12.5px] text-[#5B5F6B] dark:text-[#a3a3a3] max-sm:hidden">Up next: <span className="font-medium text-[#111318] dark:text-white">{current.topic ? `${current.topic} ` : ''}{current.title}</span></p>
+            <Link to={`/app/watch/${current.id}`} aria-label={`${done ? 'Continue' : 'Start'} with ${current.title}`} className="flex h-11 items-center justify-center gap-2 rounded-full bg-[#3F51E0] px-4 text-sm font-semibold text-white shadow-[0_4px_0_#2c3bb0] transition hover:brightness-105 max-sm:h-10">
+              <svg aria-hidden width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M2 1v8l7-4z" /></svg>
+              <span className="truncate">{done ? 'Continue' : 'Start'}<span className="sm:hidden"> · {current.topic ?? current.title}</span></span>
+            </Link>
+          </div>
+        ) : null}
+      </SubjectCard>
 
       {/* The playlist (2026-12-17, user's design "Topic list as a video playlist"). */}
       <section className="relative min-w-0">
@@ -112,11 +123,10 @@ function PlainCoursePath() {
           // No topics or lessons yet: the unit's description lists its syllabus
           // topics, so show those as greyed stops on the path.
           if (!stops.length) descTopics(s.description).forEach((t, k) => stops.push({ soon: t, key: `d-${k}` }));
-          const videos = lessons.reduce((n, l) => n + Math.max(1, l.parts?.length ?? 0), 0);
           const doneHere = lessons.filter((l) => l.completed).length;
           return (
             <div key={s.slug} data-unit={ui} className={ui ? 'mt-14' : 'mt-5'}>
-              <PlaylistUnitHeader no={ui + 1} title={unitTitle(s.title)} topics={stops.length} videos={videos} done={doneHere} />
+              <PlaylistUnitHeader no={ui + 1} title={unitTitle(s.title)} topics={stops.length} done={doneHere} />
               {stops.length ? (
                 stops.map((x, i) =>
                   'lesson' in x ? (

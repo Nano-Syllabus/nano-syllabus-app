@@ -471,7 +471,7 @@ function ChooseCourse() {
       aria-labelledby="choose-course-title"
       className="m-auto max-h-[calc(90dvh/var(--z,1))] w-[calc(100%-2rem)] max-w-[480px] overflow-y-auto rounded-3xl border border-black/10 bg-white p-6 text-[#16171b] shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm dark:border-white/10 dark:bg-[#121214] dark:text-white sm:p-8"
     >
-      <CoursePicker busy={busy} onPick={(p, no) => void pick(p, no)} titleId="choose-course-title" eyebrow={(step) => `Choose your course · Step ${step} of 2`} />
+      <CoursePicker busy={busy} onPick={(p, no) => void pick(p, no)} titleId="choose-course-title" eyebrow={(step, of) => `Choose your course · Step ${step} of ${of}`} />
       {error ? <p role="alert" className="mt-4 text-center text-sm text-[#c53030]">{error}</p> : null}
       {busy ? <p className="mt-4 text-center text-sm text-[#69738e]" role="status">Saving your course…</p> : null}
     </dialog>

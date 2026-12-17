@@ -3,8 +3,8 @@
 //   1. What do you study?   (open programmes)
 //   2. Which semester are you in?   (skipped for a programme with one group, e.g. licence)
 // The programme is saved on the account (PUT /api/me/program); the semester becomes the
-// You page's current semester and is starred on Topics so it sits first. "Skip for now"
-// keeps the old behaviour (defaults, no questions). Existing accounts never see this.
+// You page's current semester and is starred on Topics so it sits first. No "Skip for now" (2026-12-17, user:
+// "don't keep skip"): level → programme → semester. Existing accounts never see this.
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -54,15 +54,10 @@ export default function Onboarding() {
         <Link to="/" reloadDocument aria-label={`${SITE} home`} className="relative mx-auto block h-[30px] w-[220px]">
           <img src="/brand-logo.svg" width={184} height={47} alt={SITE} className="absolute left-0 top-[-13px] h-[56.5px] w-[220px] max-w-none dark:brightness-0 dark:invert" />
         </Link>
-        <div className="mt-8"><CoursePicker busy={busy} onPick={(p, no) => void finish(p, no)} eyebrow={(step) => `Let’s get you started · Step ${step} of 2`} /></div>
+        <div className="mt-8"><CoursePicker busy={busy} onPick={(p, no) => void finish(p, no)} eyebrow={(step, of) => `Let’s get you started · Step ${step} of ${of}`} /></div>
 
         {error ? <p role="alert" className="mt-4 text-center text-sm text-[#c53030]">{error}</p> : null}
         {busy ? <p className="mt-4 text-center text-sm text-[#69738e]" role="status">Setting up your account…</p> : null}
-        <p className="mt-8 text-center">
-          <button type="button" className="cursor-pointer text-sm text-[#69738e] underline-offset-4 hover:underline disabled:opacity-50 dark:text-[#a6a6af]" disabled={busy} onClick={() => void finish(null, null)}>
-            Skip for now
-          </button>
-        </p>
       </div>
     </div>
   );
