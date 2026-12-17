@@ -3,7 +3,7 @@
 // desktop and mobile. The visual spec is Figma 437:434 (desktop) and 456:493
 // (mobile).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { api, useQueries, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { comboOf, comboPath } from '../lib/combo';
@@ -11,6 +11,7 @@ import { SITE, useSeo } from '../lib/seo';
 import type { CourseCard, CourseDetail, User } from '../lib/types';
 import { subjectCourse, usePrograms, type Semester } from '../data/curriculum';
 import { rupees } from './Premium';
+import { CoursePicker, rememberSemester } from '../components/CoursePicker';
 
 const ICONS: [RegExp, string][] = [
   [/physic|motor|machine|magnet|field|wave|electromag|antenna|propagation|microwave/i, 'ic-physics'],
@@ -362,9 +363,9 @@ export default function Topics() {
   // /app/topics: the learner's program, else the first open one. Explore
   // (/courses) is only before sign-in; nobody is sent there after login.
   const home = open(user?.program) ?? PROGRAMS.find((x) => !x.soon);
-  // Opening a program makes it theirs, so Topics comes back to it.
+  // Opening a program makes it theirs, so Topics comes back to it. No programme yet = they are asked first (popup).
   useEffect(() => {
-    if (!p || !user || user.program === p.slug) return;
+    if (!p || !user || !user.program || user.program === p.slug) return;
     setUser({ ...user, program: p.slug });
     api<{ user: User }>('/api/me/program', { method: 'PUT', body: { program: p.slug } })
       .then((r) => setUser(r.user))
@@ -392,6 +393,7 @@ export default function Topics() {
     toggleStar(starKey(no));
   };
   return (
+    <>
     <div className="min-h-[calc(100dvh/var(--z,1)_-_48px)] max-sm:bg-[linear-gradient(96.05deg,#fff_16.48%,#fbfcff_61.8%,#e8e1ff_139.37%)] dark:bg-none">
       <div className="relative left-[-2px] mx-auto w-[min(1184px,100%_-_32px)] px-[27px] pb-20 pt-[62.919px] pr-[26.125px] max-sm:left-0 max-sm:ml-[33px] max-sm:mr-0 max-sm:w-[calc(100%_-_59px)] max-sm:px-0 max-sm:pb-[calc(96px_+_env(safe-area-inset-bottom))] max-sm:pt-[21px]">
         <div className="flex h-[55px] items-center justify-between gap-3 max-sm:h-[24px]">
@@ -428,5 +430,50 @@ export default function Topics() {
         )}
       </div>
     </div>
+    {user && !user.program ? <ChooseCourse /> : null}
+    </>
+  );
+}
+
+/**
+ * A signed-in learner with no programme is asked for one before anything else (2026-12-17, user: landing "Start
+ * learning" → sign in, "if not course selected ask doing pop up and set it"). It can't be dismissed: the choice is
+ * what Topics shows. Saved on the account, like onboarding.
+ */
+function ChooseCourse() {
+  const { setUser } = useAuth();
+  const navigate = useNavigate();
+  const ref = useRef<HTMLDialogElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  const pick = async (p: { slug: string }, no: number | null) => {
+    setBusy(true);
+    setError('');
+    try {
+      const r = await api<{ user: User }>('/api/me/program', { method: 'PUT', body: { program: p.slug } });
+      if (no != null) rememberSemester(p.slug, no);
+      ref.current?.close();
+      setUser(r.user);
+      navigate(`/app/topics/${p.slug}`, { replace: true });
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+  return (
+    <dialog
+      ref={ref}
+      onCancel={(e) => e.preventDefault()}
+      aria-labelledby="choose-course-title"
+      className="m-auto max-h-[calc(90dvh/var(--z,1))] w-[calc(100%-2rem)] max-w-[480px] overflow-y-auto rounded-3xl border border-black/10 bg-white p-6 text-[#16171b] shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm dark:border-white/10 dark:bg-[#121214] dark:text-white sm:p-8"
+    >
+      <CoursePicker busy={busy} onPick={(p, no) => void pick(p, no)} titleId="choose-course-title" eyebrow={(step) => `Choose your course · Step ${step} of 2`} />
+      {error ? <p role="alert" className="mt-4 text-center text-sm text-[#c53030]">{error}</p> : null}
+      {busy ? <p className="mt-4 text-center text-sm text-[#69738e]" role="status">Saving your course…</p> : null}
+    </dialog>
   );
 }

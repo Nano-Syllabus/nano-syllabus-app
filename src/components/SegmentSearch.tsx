@@ -76,7 +76,9 @@ export function SegmentSearch({ lessons, current, canOpen, premium }: { lessons:
       const name = l.topic ? `${l.topic} · ${l.title}` : l.title;
       out.push({ key: `l${l.id}`, title: l.title, sub: l.topic ? `Topic ${l.topic}` : 'Topic', href, open, topic: true, own: norm(l.title), hay: norm(name) });
       for (const p of l.parts ?? []) {
-        out.push({ key: `l${l.id}-${p.id}`, title: p.title, sub: name, href: open ? `${href}?part=${encodeURIComponent(p.id)}` : premium, open, topic: false, own: norm(p.title), hay: norm(`${p.title} ${name}`) });
+        // a model question is found by its question and by "model question" (2026-12-17)
+        const model = p.model || /^(model (question|answer)|past (paper|question))/i.test(p.title);
+        out.push({ key: `l${l.id}-${p.id}`, title: p.title, sub: model ? `Model question · ${name}` : name, href: open ? `${href}?part=${encodeURIComponent(p.id)}` : premium, open, topic: false, own: norm(p.title), hay: norm(`${p.title} ${model ? 'model question past question' : ''} ${name}`) });
       }
     }
     return out;

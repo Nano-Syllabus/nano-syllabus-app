@@ -55,7 +55,10 @@ export type LessonSummary = {
   /** The studio made a Red Pen game for it (the URL comes with the lesson, to whoever can open it). */
   hasGame?: boolean;
   /** The video's segments by name, in play order; /app/watch/:id?part=<id> opens the player there. */
-  parts?: { id: string; title: string }[];
+  /** `model`: a model-question segment, its title the question itself (builds from 2026-12-17; older ones say "Model Question 1"). */
+  parts?: { id: string; title: string; model?: boolean }[];
+  /** A picture of the lesson, when it has one (the course page's thumbnails). */
+  posterUrl?: string;
 };
 
 export type Ref = { slug: string; title: string };

@@ -3,7 +3,7 @@
 // → two playlist cards: "Lecture" (ONE video, the concept segments as its chapters) and "Model questions". A card opens to its videos;
 // each row opens the player at that segment (`?part=`). Per-segment progress isn't tracked, so a row says
 // Watched when its topic is done, and the first row of the next topic says Up next.
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { LessonSummary } from '../lib/types';
 import { bestStars } from '../game/stars';
@@ -15,7 +15,7 @@ const TIER = [
   { name: 'Silver', fill: '#8E95A3' },
   { name: 'Gold', fill: '#E0A91B' },
 ];
-const isModel = (t: string) => /^(model (question|answer)|past (paper|question))/i.test(t.trim());
+const isModel = (p: { title: string; model?: boolean }) => p.model === true || /^(model (question|answer)|past (paper|question))/i.test(p.title.trim());
 
 type Video = { key: string; title: string; model: boolean; href: string; chapters?: string[] };
 
@@ -35,6 +35,69 @@ const pill = 'inline-flex h-11 shrink-0 items-center gap-2 rounded-full border b
 
 function Lock() {
   return <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>;
+}
+
+/** A single line that scrolls sideways when it doesn't fit (paused on hover; wraps with reduced motion). */
+function Marquee({ text, className }: { text: string; className: string }) {
+  const box = useRef<HTMLSpanElement>(null), inner = useRef<HTMLSpanElement>(null);
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const measure = () => { const b = box.current, i = inner.current; if (b && i) setShift(Math.max(0, i.scrollWidth - b.clientWidth)); };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (box.current) ro.observe(box.current);
+    return () => ro.disconnect();
+  }, [text]);
+  return (
+    <span ref={box} className={'block overflow-hidden ' + className} title={text}>
+      <span ref={inner} className={'inline-block whitespace-nowrap ' + (shift > 4 ? 'ns-marquee' : '')} style={shift > 4 ? ({ '--mq-shift': `-${shift}px`, '--mq-time': `${Math.max(5, shift / 28)}s` } as React.CSSProperties) : undefined}>{text}</span>
+    </span>
+  );
+}
+
+/** The lesson's picture when it has one, else a plain coloured block; the play mark on top. */
+function Thumb({ poster, tone, className, children }: { poster?: string; tone: string; className: string; children?: React.ReactNode }) {
+  return (
+    <span aria-hidden className={'relative flex items-center justify-center overflow-hidden ' + tone + ' ' + className}>
+      {poster ? <img src={poster} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : null}
+      <span className={'relative flex items-center justify-center ' + (poster ? 'h-8 w-8 rounded-full bg-black/55' : '')}>
+        <svg width="16" height="16" viewBox="0 0 10 10" fill="#fff"><path d="M2 1v8l7-4z" /></svg>
+      </span>
+      {children}
+    </span>
+  );
+}
+
+/** The topic's concept lecture: ONE video, its segments as chapters (2026-12-17, user: "make this as single … as
+ *  System software Lecture"). No playlist, nothing to open. */
+function LectureCard({ l, href, open, done, next, chapters }: { l: LessonSummary; href: string; open: boolean; done: boolean; next: boolean; chapters: string[] }) {
+  return (
+    <article className={'overflow-hidden rounded-[20px] border bg-white dark:bg-[#141414] ' + (next ? 'border-[#C9CFF6] dark:border-[#3F51E0]/60' : 'border-[#E1E3E8] dark:border-white/12')} aria-current={next ? 'step' : undefined}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-[18px] py-4">
+        <Link to={href} className="group flex min-w-0 flex-[1_1_300px] items-center gap-4 text-left" aria-label={`Watch ${l.title} lecture${open ? '' : ', locked'}`}>
+          <Thumb poster={l.posterUrl} tone="bg-[#3F51E0]" className="h-[64px] w-[104px] shrink-0 rounded-[10px] transition group-hover:brightness-110">
+            {!open ? <span className="absolute left-[6px] top-[6px] text-white"><Lock /></span> : null}
+          </Thumb>
+          <span className="flex min-w-0 flex-col gap-[4px]">
+            <span className="text-[17px] font-semibold leading-[1.3] text-[#111318] dark:text-white">{l.title} Lecture</span>
+            <span className="text-[12.5px] font-medium text-[#5B5F6B] dark:text-[#a3a3a3]">
+              <span className="text-[#3F51E0] dark:text-[#8ea4ff]">Concept video</span>
+              {chapters.length > 1 ? ` · ${chapters.length} chapters` : ''}
+              {done ? <span className="text-[#1F7A45] dark:text-[#4ade80]"> · Watched</span> : null}
+            </span>
+            {chapters.length > 1 ? <span className="line-clamp-2 text-[12.5px] leading-[1.45] text-[#5B5F6B] dark:text-[#a3a3a3]">{chapters.join(' · ')}</span> : null}
+          </span>
+        </Link>
+        <div className="flex items-center gap-2">
+          {next ? <span className="rounded-full bg-[#3F51E0] px-2 py-[2px] text-[12px] font-semibold text-white">Up next</span> : null}
+          <Link to={href} className={pill + ' border-[#C9CFF6] text-[#3F51E0] focus-visible:outline-[#3F51E0] dark:border-[#8ea4ff]/40 dark:text-[#8ea4ff]'} tabIndex={-1} aria-hidden>
+            {open ? <svg aria-hidden width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M2 1v8l7-4z" /></svg> : <Lock />}
+            Watch
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
 }
 
 /** One playlist card: stacked thumbnail with the count, title, Watch, and the list of videos. */
@@ -80,20 +143,27 @@ function PlaylistCard({ title, videos, done, next, open, initiallyOpen }: { titl
             const up = next && i === 0;
             return (
               <li key={v.key}>
-                <Link to={v.href} aria-current={up ? 'step' : undefined} className={'flex min-h-[68px] w-full items-center gap-[14px] rounded-[12px] px-[10px] py-2 text-left transition ' + (up ? 'bg-[#F1F2FD] dark:bg-[#3F51E0]/15' : 'hover:bg-[#F6F7F9] dark:hover:bg-white/[0.04]')}>
+                <Link to={v.href} aria-label={v.model ? `Model question: ${v.title}` : undefined} aria-current={up ? 'step' : undefined} className={'group flex min-h-[68px] w-full items-center gap-[14px] rounded-[12px] px-[10px] py-2 text-left transition ' + (up ? 'bg-[#F1F2FD] dark:bg-[#3F51E0]/15' : 'hover:bg-[#F6F7F9] dark:hover:bg-white/[0.04]')}>
                   <span className="w-[22px] shrink-0 text-center text-[13px] font-medium text-[#5B5F6B] dark:text-[#8a8a8a]">{i + 1}</span>
                   <span aria-hidden className={'flex h-[52px] w-[92px] shrink-0 items-center justify-center rounded-[8px] max-sm:h-[44px] max-sm:w-[72px] ' + (up || (!done && !v.model) ? 'bg-[#DDE1FB] dark:bg-[#3F51E0]/25' : 'bg-[#E9EAEE] dark:bg-white/10')}>
                     {open ? <svg width="14" height="14" viewBox="0 0 10 10" fill={up ? BLUE : '#6B6F7B'}><path d="M2 1v8l7-4z" /></svg> : <span className="text-[#6B6F7B]"><Lock /></span>}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                    {v.model ? (
+                      // the question itself, in red, scrolling when long (user: no "Model Question 1" + "Model question" twice)
+                      <Marquee text={v.title} className="text-[15px] font-medium leading-[1.35] text-[#B3261E] dark:text-[#ff8a8a]" />
+                    ) : (
+                    <>
                     <span className="text-[15px] font-medium leading-[1.35] text-[#111318] dark:text-[#e5e5e5]">{v.title}</span>
                     <span className={'text-[12.5px] font-medium ' + (v.model ? 'text-[#B3261E] dark:text-[#ff8a8a]' : 'text-[#3F51E0] dark:text-[#8ea4ff]')}>{v.model ? 'Model question' : 'Concept video'}{v.chapters?.length ? <span className="text-[#5B5F6B] dark:text-[#a3a3a3]"> · {v.chapters.length} chapters</span> : null}</span>
                     {v.chapters?.length ? <span className="line-clamp-2 text-[12.5px] leading-[1.45] text-[#5B5F6B] dark:text-[#a3a3a3]">{v.chapters.join(' · ')}</span> : null}
+                    </>
+                    )}
                   </span>
                   {done ? (
                     <span className="flex shrink-0 items-center gap-[5px] text-[12.5px] font-medium text-[#1F7A45] dark:text-[#4ade80]">
                       <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
-                      Watched
+                      <span className="max-sm:sr-only">Watched</span>
                     </span>
                   ) : up ? (
                     <span className="shrink-0 rounded-full bg-[#3F51E0] px-2 py-[2px] text-[12px] font-semibold text-white">Up next</span>
@@ -115,9 +185,9 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
   const toPart = (id: string) => (open ? `${href}?part=${encodeURIComponent(id)}` : href);
   const parts = l.parts ?? [];
   // The concept lecture is ONE video (2026-12-17, user: "make this concept lecture as one video"); its segments are its chapters.
-  const chapters = parts.filter((p) => !isModel(p.title)).map((p) => p.title);
+  const chapters = parts.filter((p) => !isModel(p)).map((p) => p.title);
   const concept: Video[] = chapters.length || !parts.length ? [{ key: 'lecture', title: l.title, model: false, href, chapters: chapters.length > 1 ? chapters : undefined }] : [];
-  const models: Video[] = parts.filter((p) => isModel(p.title)).map((p) => ({ key: p.id, title: p.title, model: true, href: toPart(p.id) }));
+  const models: Video[] = parts.filter((p) => isModel(p)).map((p) => ({ key: p.id, title: p.title, model: true, href: toPart(p.id) }));
   return (
     <section className={'flex flex-col gap-3 ' + (first ? 'mt-4' : 'mt-9')} aria-current={current ? 'step' : undefined}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-[10px] px-1">
@@ -135,7 +205,7 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
           </Link>
         ) : null}
       </div>
-      {concept.length ? <PlaylistCard title="Lecture" videos={concept} done={l.completed} next={current} open={open} initiallyOpen={current} /> : null}
+      {concept.length ? <LectureCard l={l} href={href} open={open} done={l.completed} next={current} chapters={chapters} /> : null}
       {models.length ? <PlaylistCard title="Model questions" videos={models} done={l.completed} next={false} open={open} initiallyOpen={false} /> : null}
     </section>
   );

@@ -12,6 +12,8 @@ import { WHATSAPP_URL } from '../lib/contact';
 const DEMO_LESSON = '/demo'; // always a demo lesson that is live (src/pages/Demo.tsx)
 // Get Started / Enroll / Start now: browse the programs first (public).
 const START = '/courses';
+// Start learning / Start now: sign in first, then Topics, which asks for a programme when none is saved (2026-12-17, user).
+const SIGN_IN = '/login?next=%2Fapp%2Ftopics';
 // "Book a free session": the same Calendly link the waitlist site uses.
 const BOOK_CALL_URL = 'https://calendly.com/surfwithprashant/30min';
 
@@ -275,7 +277,7 @@ export function LiveLanding() {
               Every concept explained simply. Every past question solved. So you understand it, remember it, and walk
               into your exam ready.
             </p>
-            <Btn href={START}>Start learning</Btn>
+            <Btn href={SIGN_IN}>Start learning</Btn>
           </div>
         </section>
 
@@ -470,7 +472,7 @@ export function LiveLanding() {
           <div className="ll-cta">
             <div className="ll-cta-copy">
               <h2>Walk into your exam ready.</h2>
-              <a href={START} className="ll-cta-btn">
+              <a href={SIGN_IN} className="ll-cta-btn">
                 Start now <Arrow />
               </a>
             </div>

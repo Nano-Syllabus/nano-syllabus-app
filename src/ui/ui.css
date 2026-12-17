@@ -213,3 +213,10 @@ html[data-motion="reduce"] *::after {
 
 /* A full-screen lesson is never zoomed (iPad too): the frame takes the real screen, edge to edge. */
 :root:has(.lesson-frame-full) { zoom: 1; --z: 1; }
+
+/* Course page: a model question longer than its row scrolls sideways (2026-12-17, user: "question marqueed there as red").
+   Marquee in CoursePlaylist.tsx sets --mq-shift (how far) and --mq-time; hover/focus pauses it. */
+@keyframes ns-marquee { 0%, 12% { transform: translateX(0); } 88%, 100% { transform: translateX(var(--mq-shift)); } }
+.ns-marquee { animation: ns-marquee var(--mq-time, 8s) ease-in-out infinite alternate; }
+.group:hover .ns-marquee, .group:focus-visible .ns-marquee { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ns-marquee { animation: none; white-space: normal; } }
