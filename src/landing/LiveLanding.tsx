@@ -95,7 +95,7 @@ const counselors = [
   {
     id: 'prashant', name: 'Prashant Soni', role: 'Co-founder, CEO', photo: `${C}/prashant-card.webp`, w: 406, h: 406, action: 'whatsapp',
     title: '“My bachelor took 6 years”',
-    note: ["I always learned by understanding, and I scored excellent marks until Grade 12. In engineering, I got many back because there wasn't enough time and resources to keep learning that way.", "So we built NanoSyllabus to help students learn by understanding, in less time, with everything they need."],
+    note: ["I always learned by understanding, and I scored excellent marks until Grade 12. In engineering, I ended up with many backlogs because there wasn't enough time or resources to keep learning that way.", "So we built NanoSyllabus to help students learn by understanding, in less time, with everything they need."],
   },
 ];
 
@@ -468,7 +468,7 @@ export function LiveLanding() {
         <section className="ll-cta-wrap">
           <div className="ll-cta">
             <div className="ll-cta-copy">
-              <h2>Your exam won't wait.<br />Start preparing the right way.</h2>
+              <h2>Walk into your exam ready.</h2>
               <a href={START} className="ll-cta-btn">
                 Start now <Arrow />
               </a>
