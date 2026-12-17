@@ -165,8 +165,15 @@ function PlaylistCard({ title, videos, done, next, open, initiallyOpen }: { titl
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
                     {v.model ? (
-                      // the question itself, in red, scrolling when long (user: no "Model Question 1" + "Model question" twice)
-                      <Marquee text={v.title} className="text-[15px] font-medium leading-[1.35] text-[#B3261E] dark:text-[#ff8a8a]" />
+                      // "Model question N", and under it the question itself in red, scrolling when long (2026-12-17, user:
+                      // "the model question card … is not showing the question below that model question"). Lessons built
+                      // before the studio named them carry only "Model Question N": the label alone, until republished.
+                      <>
+                        <span className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#5B5F6B] dark:text-[#a3a3a3]">Model question {i + 1}</span>
+                        {/^(model (question|answer)|past (paper|question))\s*\d*\s*$/i.test(v.title.trim()) ? null : (
+                          <Marquee text={v.title} className="text-[15px] font-medium leading-[1.35] text-[#B3261E] dark:text-[#ff8a8a]" />
+                        )}
+                      </>
                     ) : (
                     <>
                     <span className="text-[15px] font-medium leading-[1.35] text-[#111318] dark:text-[#e5e5e5]">{v.title}</span>
