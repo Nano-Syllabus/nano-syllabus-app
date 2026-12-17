@@ -55,14 +55,29 @@ function Marquee({ text, className }: { text: string; className: string }) {
   );
 }
 
-/** The lesson's picture when it has one, else a plain coloured block; the play mark on top. */
-function Thumb({ poster, tone, className, children }: { poster?: string; tone: string; className: string; children?: React.ReactNode }) {
+/** The lesson's picture (its first slide, made when the studio publishes it); until it has one, a title card:
+ *  the topic number and title on the slide colours (2026-12-17, user: "i don't see thumbnail please make it visible"). */
+function Thumb({ poster, tone, className, label, title, children }: { poster?: string; tone: string; className: string; label?: string; title?: string; children?: React.ReactNode }) {
+  const [broken, setBroken] = useState(false);
+  const pic = poster && !broken;
   return (
-    <span aria-hidden className={'relative flex items-center justify-center overflow-hidden ' + tone + ' ' + className}>
-      {poster ? <img src={poster} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : null}
-      <span className={'relative flex items-center justify-center ' + (poster ? 'h-8 w-8 rounded-full bg-black/55' : '')}>
-        <svg width="16" height="16" viewBox="0 0 10 10" fill="#fff"><path d="M2 1v8l7-4z" /></svg>
-      </span>
+    <span aria-hidden className={'relative flex overflow-hidden ' + (pic ? 'items-center justify-center bg-[#E9EAEE] ' : tone + ' ') + className}>
+      {pic ? <img src={poster} alt="" loading="lazy" onError={() => setBroken(true)} className="absolute inset-0 h-full w-full object-cover" /> : null}
+      {!pic && title ? (
+        <span className="flex h-full w-full flex-col justify-between p-[7px] text-left">
+          <span className="flex items-center justify-between">
+            {label ? <span className="rounded-[4px] bg-white/20 px-[5px] py-px text-[9.5px] font-bold leading-[14px] tracking-wide text-white">{label}</span> : <span />}
+            <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-white/25"><svg width="8" height="8" viewBox="0 0 10 10" fill="#fff"><path d="M2 1v8l7-4z" /></svg></span>
+          </span>
+          <span className="line-clamp-2 font-clash text-[11.5px] font-medium leading-[13px] text-white">{title}</span>
+        </span>
+      ) : (
+        <span className={'relative flex h-full w-full items-center justify-center'}>
+          <span className={'flex items-center justify-center ' + (pic ? 'h-8 w-8 rounded-full bg-black/55' : '')}>
+            <svg width="16" height="16" viewBox="0 0 10 10" fill="#fff"><path d="M2 1v8l7-4z" /></svg>
+          </span>
+        </span>
+      )}
       {children}
     </span>
   );
@@ -75,7 +90,7 @@ function LectureCard({ l, href, open, done, next, chapters }: { l: LessonSummary
     <article className={'overflow-hidden rounded-[20px] border bg-white dark:bg-[#141414] ' + (next ? 'border-[#C9CFF6] dark:border-[#3F51E0]/60' : 'border-[#E1E3E8] dark:border-white/12')} aria-current={next ? 'step' : undefined}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-[18px] py-4">
         <Link to={href} className="group flex min-w-0 flex-[1_1_300px] items-center gap-4 text-left" aria-label={`Watch ${l.title} lecture${open ? '' : ', locked'}`}>
-          <Thumb poster={l.posterUrl} tone="bg-[#3F51E0]" className="h-[64px] w-[104px] shrink-0 rounded-[10px] transition group-hover:brightness-110">
+          <Thumb poster={l.posterUrl} tone="bg-[linear-gradient(135deg,#3F51E0,#6C7BF0)]" label={l.topic} title={l.title} className="h-[64px] w-[104px] shrink-0 rounded-[10px] transition group-hover:brightness-110">
             {!open ? <span className="absolute left-[6px] top-[6px] text-white"><Lock /></span> : null}
           </Thumb>
           <span className="flex min-w-0 flex-col gap-[4px]">

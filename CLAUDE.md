@@ -151,3 +151,4 @@ User's design "Topic list as a video playlist" (an HTML mock-up, chosen mapping 
 
 ### 11. Start learning → sign in → pick a programme (2026-12-17, uncommitted)
 Landing "Start learning" and the bottom "Start now" go to `/login?next=/app/topics` (`SIGN_IN` in LiveLanding.tsx; other landing links still browse `/courses`). Topics shows an undismissable **Choose your course** popup (`ChooseCourse`) when the signed-in account has no `program`: the same programme → semester picker as /onboarding (`src/components/CoursePicker.tsx`, shared), saved with `PUT /api/me/program`, then `/app/topics/<slug>`. Opening a programme no longer silently becomes an account's programme when it has none.
+- **Thumbnails (2026-12-17):** the Lecture card shows the lesson's poster (the studio now makes one for every published lesson: its first slide); until a lesson has one, a title card (topic number + title on the slide blue).
