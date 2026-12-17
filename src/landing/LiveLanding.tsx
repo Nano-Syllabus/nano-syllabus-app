@@ -280,8 +280,8 @@ export function LiveLanding() {
 
         <section className="ll-courses" id="courses">
           <div className="ll-wrap">
-            <h2 className="ll-h2">Pick your level. Your exact syllabus is already laid out.</h2>
-            <p className="ll-sub">From SEE to your final semester</p>
+            <h2 className="ll-h2">Pick your level.</h2>
+            <p className="ll-sub">Your exact syllabus is already laid out.</p>
             {/* 3D program carousel. FLOW_SCRIPT rebuilds it from the real programs (/api/programs) in random
                 order; these three cards are the no-JS / offline fallback. Positions live in data-pos (CSS). */}
             <div className="ll-flow" data-flow role="group" aria-roledescription="carousel" aria-label="Programs">
