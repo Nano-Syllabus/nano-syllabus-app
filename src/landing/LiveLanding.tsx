@@ -38,7 +38,8 @@ const icons = {
   ),
 };
 
-/** "How NanoSyllabus works" (2026-12-08): replaced "Why Choose NanoSyllabus?" and "Who it's for". */
+/** The two-card section (2026-12-08), titled "Only what your exam asks, explained simply" since 2026-12-17
+    (was "How NanoSyllabus works"). Replaced "Why Choose NanoSyllabus?" and "Who it's for". */
 const HOW = [
   {
     tone: 'blue',
@@ -320,10 +321,10 @@ export function LiveLanding() {
             <h2 className="ll-quote-title">What you get with <em>NanoSyllabus</em></h2>
             <blockquote>
               <p>
-                <strong>Everything you need to learn, in one place.</strong> Easy, detailed explanation lecture videos
-                that follow your syllabus unit by unit, and past question mock-ups that get you exam-ready. You learn more and
-                stress less, and you build the deep understanding that top universities around the world look for, not just for
-                an A+.
+                <strong>Everything you need to learn, in one place.</strong> Easy-to-follow, detailed lecture videos
+                that follow your syllabus unit by unit, and mock tests from past questions that get you exam-ready. You learn
+                more, stress less, and build the deep understanding that top universities around the world look for, not just
+                an A+
               </p>
             </blockquote>
           </div>
@@ -331,7 +332,7 @@ export function LiveLanding() {
 
         <section className="ll-how" aria-labelledby="ll-how-h">
           <div className="ll-wrap">
-            <h2 id="ll-how-h" className="ll-h2">How <em>NanoSyllabus</em> works</h2>
+            <h2 id="ll-how-h" className="ll-h2">Only what your exam asks, <em>explained simply</em></h2>
             <div className="ll-how-grid">
               {HOW.map((c, i) => (
                 <article key={c.tag} className={`ll-how-card is-${c.tone}`}>
