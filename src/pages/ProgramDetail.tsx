@@ -11,8 +11,6 @@ import type { CourseCard, CourseDetail, User } from '../lib/types';
 import { subjectIcon } from './Topics';
 import { SiteFooter, SiteHeader } from '../components/SiteChrome';
 
-/** Figma 737:1120 (program page). Price per subject, shown on the hero card and in the overview. */
-const PRICE_PER_SUBJECT = 800;
 /** Access length sold with a subject (hero card copy). */
 const ACCESS_MONTHS = 6;
 const P = '/app/program';
@@ -168,7 +166,7 @@ export default function ProgramDetail() {
   ];
   // The card's checklist, price first; the numbers live in the hero tiles.
   const included = [
-    `Rs. ${PRICE_PER_SUBJECT.toLocaleString('en-IN')} per subject`,
+    'Free subjects ready to start',
     `Unlimited rewatching for ${ACCESS_MONTHS} months`,
     'Every topic, in syllabus order',
     'Past questions solved under each topic',

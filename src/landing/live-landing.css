@@ -110,33 +110,48 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
   .ll-nav-btn svg { display: none; }
 }
 
-/* ── hero ── */
-.ll-hero { position: relative; height: 720px; }
-.ll-hero-glow { position: absolute; left: calc(50% - 440px); top: 70px; width: 880px; height: 336px; border-radius: 50%; background: rgb(209 244 84 / .22); filter: blur(110px); pointer-events: none; }
-.ll-hero-glow2 { position: absolute; left: calc(50% + 480px); top: 400px; width: 440px; height: 380px; border-radius: 50%; background: radial-gradient(closest-side, rgb(209 244 84 / .25), rgb(209 244 84 / 0)); filter: blur(100px); pointer-events: none; }
-.ll-hero-stage { position: relative; width: min(1520px, 100%); height: 100%; margin-inline: auto; }
-.ll-card { position: absolute; height: auto; pointer-events: none; user-select: none; }
-.ll-card-1 { left: 3%; top: 48px; width: 15%; max-width: 266px; }
-.ll-card-2 { left: 82%; top: 64px; width: 15%; max-width: 280px; }
-.ll-card-3 { left: 2%; top: 360px; width: 17%; max-width: 299px; }
-.ll-card-4 { left: 81%; top: 360px; width: 17%; max-width: 296px; }
-.ll-hero-copy { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 128px; text-align: center; }
-.ll-hero-copy h1 { max-width: 880px; font: 600 var(--h1)/1.1 var(--display); letter-spacing: -.015em; color: var(--ink); text-wrap: balance; }
-.ll-hero-copy p { max-width: 640px; margin-top: 24px; font: 400 var(--lead)/1.6 var(--sans); color: var(--text); text-wrap: pretty; }
-.ll-hero-copy .ll-btn { margin-top: 40px; }
+/* ── hero: a sketchbook page, pencil drawings of one subject at a time (2026-12-17) ── */
+.ll-hero { position: relative; overflow: hidden; display: flex; justify-content: center; min-height: 680px; padding: 150px 20px 120px; background: #fffdf7; border-bottom: 1px solid #e4e6de; }
+.ll-sketch { position: absolute; z-index: 0; width: clamp(170px, 17vw, 270px); height: auto; overflow: visible; pointer-events: none; }
+.ll-sketch.is-1 { left: 4%; top: 60px; }
+.ll-sketch.is-2 { right: 4%; top: 50px; }
+.ll-sketch.is-3 { left: 4%; bottom: 40px; }
+.ll-sketch.is-4 { right: 4%; bottom: 30px; }
+.ll-sketch g { opacity: 0; transition: opacity .6s; }
+.ll-sketch g.is-on { opacity: 1; }
+.ll-sketch .d, .ll-sketch .d * { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ll-sketch .d { opacity: .75; }
+.ll-sketch .d.b, .ll-sketch .d.b *, .ll-sketch .d .b { stroke: var(--accent); }
+.ll-sketch .d.l, .ll-sketch .d.l *, .ll-sketch .d .l { stroke: #9fc21f; }
+.ll-sketch .d .dt { fill: var(--ink); stroke: none; font: 600 30px var(--display); opacity: .75; }
+.ll-sketch .d .dt.sm { font: 500 18px var(--sans); }
+.ll-hero-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; max-width: 880px; text-align: center; }
+.ll-hero-copy h1 { font: 600 var(--h1)/1.07 var(--display); letter-spacing: -.015em; color: var(--ink); text-wrap: balance; }
+.ll-mark { position: relative; isolation: isolate; white-space: nowrap; }
+.ll-mark svg { position: absolute; z-index: -1; left: -3%; bottom: -6%; width: 106%; height: 34%; overflow: visible; }
+.ll-mark path { fill: none; stroke: var(--lime); stroke-width: 16; stroke-linecap: round; }
+.ll-hero-copy p { max-width: 560px; margin-top: 22px; font: 400 var(--lead)/1.6 var(--sans); color: var(--text); text-wrap: pretty; }
+.ll-hero-copy .ll-btn { margin-top: 32px; }
+@media (max-width: 1199px) {
+  .ll-sketch { width: 150px; }
+  .ll-sketch.is-1, .ll-sketch.is-3 { left: 2%; }
+  .ll-sketch.is-2, .ll-sketch.is-4 { right: 2%; }
+}
 @media (max-width: 1099px) {
-  .ll-hero { height: auto; padding-bottom: var(--sec); }
-  .ll-hero-stage { display: flex; flex-flow: row wrap; justify-content: center; gap: 0 2%; }
-  .ll-hero-copy { order: 1; width: 100%; padding: 80px 24px 48px; }
-  .ll-card { position: static; order: 2; width: 20%; max-width: 160px; }
-  .ll-hero-glow { left: calc(50% - 300px); width: 600px; }
-  .ll-hero-glow2 { display: none; }
+  .ll-hero { min-height: 0; padding: 170px 20px 190px; }
+  .ll-sketch { width: 140px; }
+  .ll-sketch.is-1, .ll-sketch.is-2 { top: 24px; }
+  .ll-sketch.is-3, .ll-sketch.is-4 { bottom: 20px; }
 }
 @media (max-width: 640px) {
-  .ll-card { display: none; }
-  .ll-hero-copy { padding: 56px 20px 0; }
+  .ll-hero { padding: 128px 20px 150px; }
+  .ll-sketch { width: 104px; }
+  .ll-sketch.is-1, .ll-sketch.is-3 { left: 3%; }
+  .ll-sketch.is-2, .ll-sketch.is-4 { right: 3%; }
+  .ll-sketch.is-1, .ll-sketch.is-2 { top: 16px; }
+  .ll-sketch.is-3, .ll-sketch.is-4 { bottom: 16px; }
   .ll-hero-copy p { margin-top: 16px; }
-  .ll-hero-copy .ll-btn { margin-top: 32px; }
+  .ll-hero-copy .ll-btn { margin-top: 28px; }
 }
 
 /* ── "Why we built" statement ── */
@@ -191,6 +206,13 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 /* ── Programs carousel (FLOW_SCRIPT in LiveLanding.tsx) ──
    One card faces you; the ones beside it swing back in perspective. data-pos (-2..2, far) places each card. */
 .ll-courses { padding: var(--sec) 0; }
+
+/* ── Hero → programs divider: a hairline with a star ── */
+.ll-divider { display: flex; align-items: center; gap: 20px; width: var(--wrap); margin-inline: auto; color: var(--accent); font-size: 18px; }
+.ll-divider::before, .ll-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.ll-hero + .ll-divider { margin-top: 64px; }
+.ll-divider + .ll-courses { padding-top: 96px; }
+@media (max-width: 640px) { .ll-divider + .ll-courses { padding-top: 64px; } }
 .ll-flow { --w: 520px; --h: 300px; --side: 62%; --depth: -260px; --turn: 48deg; position: relative; margin-top: var(--gap); }
 .ll-flow-stage { position: relative; height: var(--h); perspective: 1600px; perspective-origin: 50% 45%; touch-action: pan-y; transition: opacity .5s ease; }
 .ll-flow.is-wait .ll-flow-stage { opacity: 0; }
