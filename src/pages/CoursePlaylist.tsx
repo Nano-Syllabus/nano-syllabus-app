@@ -17,7 +17,7 @@ const TIER = [
 ];
 const isModel = (p: { title: string; model?: boolean }) => p.model === true || /^(model (question|answer)|past (paper|question))/i.test(p.title.trim());
 
-type Video = { key: string; title: string; model: boolean; href: string; chapters?: string[] };
+type Video = { key: string; title: string; model: boolean; href: string; chapters?: string[]; poster?: string };
 
 function Trophy({ tier, dim }: { tier: number; dim?: boolean }) {
   const t = TIER[tier];
@@ -55,6 +55,12 @@ function Marquee({ text, className }: { text: string; className: string }) {
   );
 }
 
+/** A video's picture; hidden if it can't load (the coloured block under it shows instead). */
+function Pic({ src, className }: { src: string; className: string }) {
+  const [broken, setBroken] = useState(false);
+  return broken ? null : <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className={className} />;
+}
+
 /** The lesson's picture (its first slide, made when the studio publishes it); until it has one, a title card:
  *  the topic number and title on the slide colours (2026-12-17, user: "i don't see thumbnail please make it visible"). */
 function Thumb({ poster, tone, className, label, title, children }: { poster?: string; tone: string; className: string; label?: string; title?: string; children?: React.ReactNode }) {
@@ -85,12 +91,12 @@ function Thumb({ poster, tone, className, label, title, children }: { poster?: s
 
 /** The topic's concept lecture: ONE video, its segments as chapters (2026-12-17, user: "make this as single … as
  *  System software Lecture"). No playlist, nothing to open. */
-function LectureCard({ l, href, open, done, next, chapters }: { l: LessonSummary; href: string; open: boolean; done: boolean; next: boolean; chapters: string[] }) {
+function LectureCard({ l, href, open, done, next, chapters, poster }: { l: LessonSummary; href: string; open: boolean; done: boolean; next: boolean; chapters: string[]; poster?: string }) {
   return (
     <article className={'overflow-hidden rounded-[20px] border bg-white dark:bg-[#141414] ' + (next ? 'border-[#C9CFF6] dark:border-[#3F51E0]/60' : 'border-[#E1E3E8] dark:border-white/12')} aria-current={next ? 'step' : undefined}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-[18px] py-4">
         <Link to={href} className="group flex min-w-0 flex-[1_1_300px] items-center gap-4 text-left" aria-label={`Watch ${l.title} lecture${open ? '' : ', locked'}`}>
-          <Thumb poster={l.posterUrl} tone="bg-[linear-gradient(135deg,#3F51E0,#6C7BF0)]" label={l.topic} title={l.title} className="h-[64px] w-[104px] shrink-0 rounded-[10px] transition group-hover:brightness-110">
+          <Thumb poster={poster} tone="bg-[linear-gradient(135deg,#3F51E0,#6C7BF0)]" label={l.topic} title={l.title} className="h-[64px] w-[104px] shrink-0 rounded-[10px] transition group-hover:brightness-110">
             {!open ? <span className="absolute left-[6px] top-[6px] text-white"><Lock /></span> : null}
           </Thumb>
           <span className="flex min-w-0 flex-col gap-[4px]">
@@ -119,6 +125,7 @@ function LectureCard({ l, href, open, done, next, chapters }: { l: LessonSummary
 function PlaylistCard({ title, videos, done, next, open, initiallyOpen }: { title: string; videos: Video[]; done: boolean; next: boolean; open: boolean; initiallyOpen: boolean }) {
   const [shown, setShown] = useState(initiallyOpen);
   const model = videos.every((v) => v.model);
+  const cover = videos.find((v) => v.poster)?.poster;
   return (
     <article className="overflow-hidden rounded-[20px] border border-[#E1E3E8] bg-white dark:border-white/12 dark:bg-[#141414]">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-[18px] py-4">
@@ -126,8 +133,9 @@ function PlaylistCard({ title, videos, done, next, open, initiallyOpen }: { titl
           <span aria-hidden className="relative h-[70px] w-[104px] shrink-0">
             <span className="absolute left-3 right-3 top-0 h-5 rounded-[8px] bg-[#DDE1FB] dark:bg-[#3F51E0]/30" />
             <span className="absolute left-[6px] right-[6px] top-[5px] h-5 rounded-[9px] bg-[#BFC6F7] dark:bg-[#3F51E0]/55" />
-            <span className={'absolute inset-x-0 bottom-0 top-[10px] flex items-center justify-center rounded-[10px] ' + (model ? 'bg-[#B3261E]' : 'bg-[#3F51E0]')}>
-              <svg width="18" height="18" viewBox="0 0 10 10" fill="#fff"><path d="M2 1v8l7-4z" /></svg>
+            <span className={'absolute inset-x-0 bottom-0 top-[10px] flex items-center justify-center overflow-hidden rounded-[10px] ' + (cover ? 'bg-[#E9EAEE] ring-1 ring-[#E1E3E8] dark:ring-white/10' : model ? 'bg-[#B3261E]' : 'bg-[#3F51E0]')}>
+              {cover ? <Pic src={cover} className="absolute inset-0 h-full w-full object-cover" /> : null}
+              <span className={'relative flex items-center justify-center ' + (cover ? 'h-7 w-7 rounded-full bg-black/55' : '')}><svg width={cover ? 12 : 18} height={cover ? 12 : 18} viewBox="0 0 10 10" fill="#fff"><path d="M2 1v8l7-4z" /></svg></span>
               <span className="absolute bottom-[5px] right-[5px] flex items-center gap-1 rounded-[5px] bg-[#111318]/80 px-[6px] py-[2px] text-[11px] font-semibold text-white">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
                 {videos.length}
@@ -160,8 +168,11 @@ function PlaylistCard({ title, videos, done, next, open, initiallyOpen }: { titl
               <li key={v.key}>
                 <Link to={v.href} aria-label={v.model ? `Model question: ${v.title}` : undefined} aria-current={up ? 'step' : undefined} className={'group flex min-h-[68px] w-full items-center gap-[14px] rounded-[12px] px-[10px] py-2 text-left transition ' + (up ? 'bg-[#F1F2FD] dark:bg-[#3F51E0]/15' : 'hover:bg-[#F6F7F9] dark:hover:bg-white/[0.04]')}>
                   <span className="w-[22px] shrink-0 text-center text-[13px] font-medium text-[#5B5F6B] dark:text-[#8a8a8a]">{i + 1}</span>
-                  <span aria-hidden className={'flex h-[52px] w-[92px] shrink-0 items-center justify-center rounded-[8px] max-sm:h-[44px] max-sm:w-[72px] ' + (up || (!done && !v.model) ? 'bg-[#DDE1FB] dark:bg-[#3F51E0]/25' : 'bg-[#E9EAEE] dark:bg-white/10')}>
-                    {open ? <svg width="14" height="14" viewBox="0 0 10 10" fill={up ? BLUE : '#6B6F7B'}><path d="M2 1v8l7-4z" /></svg> : <span className="text-[#6B6F7B]"><Lock /></span>}
+                  <span aria-hidden className={'relative flex h-[52px] w-[92px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] max-sm:h-[44px] max-sm:w-[72px] ' + (v.poster ? 'bg-[#E9EAEE] ring-1 ring-[#E1E3E8] dark:ring-white/10' : up || (!done && !v.model) ? 'bg-[#DDE1FB] dark:bg-[#3F51E0]/25' : 'bg-[#E9EAEE] dark:bg-white/10')}>
+                    {v.poster ? <Pic src={v.poster} className="absolute inset-0 h-full w-full object-cover" /> : null}
+                    <span className={'relative flex items-center justify-center ' + (v.poster ? 'h-6 w-6 rounded-full bg-black/55' : '')}>
+                      {open ? <svg width={v.poster ? 10 : 14} height={v.poster ? 10 : 14} viewBox="0 0 10 10" fill={v.poster ? '#fff' : up ? BLUE : '#6B6F7B'}><path d="M2 1v8l7-4z" /></svg> : <span className={v.poster ? 'text-white' : 'text-[#6B6F7B]'}><Lock /></span>}
+                    </span>
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
                     {v.model ? (
@@ -209,7 +220,8 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
   // The concept lecture is ONE video (2026-12-17, user: "make this concept lecture as one video"); its segments are its chapters.
   const chapters = parts.filter((p) => !isModel(p)).map((p) => p.title);
   const concept: Video[] = chapters.length || !parts.length ? [{ key: 'lecture', title: l.title, model: false, href, chapters: chapters.length > 1 ? chapters : undefined }] : [];
-  const models: Video[] = parts.filter((p) => isModel(p)).map((p) => ({ key: p.id, title: p.title, model: true, href: toPart(p.id) }));
+  const models: Video[] = parts.filter((p) => isModel(p)).map((p) => ({ key: p.id, title: p.title, model: true, href: toPart(p.id), poster: p.poster }));
+  const lecturePoster = parts.find((p) => !isModel(p) && p.poster)?.poster ?? l.posterUrl;
   return (
     <section className={'flex flex-col gap-3 ' + (first ? 'mt-4' : 'mt-9')} aria-current={current ? 'step' : undefined}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-[10px] px-1">
@@ -227,7 +239,7 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
           </Link>
         ) : null}
       </div>
-      {concept.length ? <LectureCard l={l} href={href} open={open} done={l.completed} next={current} chapters={chapters} /> : null}
+      {concept.length ? <LectureCard l={l} href={href} open={open} done={l.completed} next={current} chapters={chapters} poster={lecturePoster} /> : null}
       {models.length ? <PlaylistCard title="Model questions" videos={models} done={l.completed} next={false} open={open} initiallyOpen={false} /> : null}
     </section>
   );

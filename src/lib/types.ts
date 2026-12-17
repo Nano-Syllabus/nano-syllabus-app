@@ -56,7 +56,7 @@ export type LessonSummary = {
   hasGame?: boolean;
   /** The video's segments by name, in play order; /app/watch/:id?part=<id> opens the player there. */
   /** `model`: a model-question segment, its title the question itself (builds from 2026-12-17; older ones say "Model Question 1"). */
-  parts?: { id: string; title: string; model?: boolean }[];
+  parts?: { id: string; title: string; model?: boolean; poster?: string }[]; // poster = the video's first slide (studio publishes since 2026-12-17)
   /** A picture of the lesson, when it has one (the course page's thumbnails). */
   posterUrl?: string;
 };
