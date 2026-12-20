@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import type { LessonSummary } from '../lib/types';
 import { ExamThumb } from '../game/ExamThumb';
 import { bestStars } from '../game/stars';
-import { isModel, LECTURE, questionText } from '../lib/parts';
+import { isModel, LECTURE } from '../lib/parts';
 
 const TIER = [
   { name: 'Not played', fill: '#D3D5DB' },
@@ -40,8 +40,7 @@ function Pic({ src, className }: { src: string; className: string }) {
 
 // One colour per kind of thing, on every card (2026-12-20, user: "arrange all things in terms of color"):
 // blue = the Concept Video, purple = model questions (as on the slides), gold = the Mock up exam. Green stays for Done.
-// The titles themselves are plain text cut with "…": no red questions, no sideways scrolling (user, the same day).
-const bare = (t: string) => /^(model (question|answer)|past (paper|question))\s*\d*\s*$/i.test(t.trim());
+// The pictures carry the rest: no question text, no best result in words (user, the same day).
 const mins = (s: number) => (s >= 60 ? `${Math.round(s / 60)} min` : '');
 
 function BigPlay({ open }: { open: boolean }) {
@@ -55,17 +54,15 @@ function BigPlay({ open }: { open: boolean }) {
 const TILE = 'group block min-w-0 rounded-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#456dff]';
 // every picture sits at the bottom of the same box, which leaves the room above it for the stack's back card
 const TILE_PIC = 'relative isolate block aspect-[5/3]';
-const TILE_TITLE = 'mt-[3px] line-clamp-2 text-[14.5px] font-medium leading-[1.4] text-[#111318] dark:text-[#e5e5e5]';
 
 /** The model questions as a pile of cards: the first question's slide on top, the second one's behind it (it fans out
  *  under the pointer), and how many there are. Opens the playlist at the first one (QuestionPlaylist.tsx). */
 function QuestionPile({ questions, open, to, title }: { questions: NonNullable<LessonSummary['parts']>; open: boolean; to: string; title: string }) {
   const n = questions.length;
   const [top, back] = questions;
-  const name = bare(top.title) ? title : questionText(top.title);
   const card = 'absolute bottom-0 left-0 aspect-video overflow-hidden rounded-[12px] border border-[#C39BDD] bg-white shadow-[0_2px_8px_rgba(112,48,160,0.18)] dark:border-[#9A6BC0] dark:bg-[#2a1a3a] ';
   return (
-    <Link to={to} title={name} aria-label={`Model questions of ${title}: ${n} ${n === 1 ? 'question' : 'questions'}${open ? '' : ', locked'}`} className={TILE}>
+    <Link to={to} aria-label={`Model questions of ${title}: ${n} ${n === 1 ? 'question' : 'questions'}${open ? '' : ', locked'}`} className={TILE}>
       <span className={TILE_PIC}>
         {back ? (
           <span aria-hidden className={card + '-z-10 w-[92%] translate-x-[8.5%] -translate-y-[9%] transition-transform duration-200 motion-safe:group-hover:-translate-y-[13%] motion-safe:group-hover:rotate-3'}>
@@ -79,7 +76,6 @@ function QuestionPile({ questions, open, to, title }: { questions: NonNullable<L
         </span>
       </span>
       <span className="mt-2 block text-[13.5px] font-semibold leading-[20px] text-[#7030A0] dark:text-[#d3b3ef]">Model questions</span>
-      <span className={TILE_TITLE}>{name}</span>
     </Link>
   );
 }
@@ -140,7 +136,6 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
             </span>
             <span className="mt-2 block min-w-0 flex-1 max-sm:mt-0">
               <span className="flex items-center gap-[6px] text-[13.5px] font-semibold leading-[20px] text-[#8A5A00] dark:text-[#f2c94c]">Mock up exam{l.gameMinutes ? ` · ${l.gameMinutes} min` : ''}{open ? null : <Lock />}</span>
-              <span className="mt-[2px] block text-[13px] leading-[18px] text-[#5B5F6B] dark:text-[#a3a3a3]">{tier ? `Best: ${TIER[tier].name}` : 'Mark an answer like an examiner'}</span>
             </span>
           </Link>
         ) : null}
