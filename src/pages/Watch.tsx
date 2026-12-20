@@ -126,10 +126,13 @@ export default function Watch() {
   const index = lessons.findIndex((x) => x.id === l.id);
   const back = lessonOrigin() ?? (guest ? `/courses/${l.course.slug}` : `/app/courses/${l.course.slug}`);
 
+  // The Concept Video has the topic's own list beside it: itself and its model questions (2026-12-20, user: "i want it
+  // back"). `list=topic` keeps that list while going through it.
   // A model question plays in the page with the unit's model questions beside it, like a video site's playlist.
-  if (solo && !l.locked && l.parts?.some((p) => p.id === part && isModel(p))) {
-    const q = (p: string) => `?part=${encodeURIComponent(p)}${prep && p !== LECTURE ? '&prep=1' : ''}`;
-    return <QuestionPlaylist l={l} part={part!} lessons={prepList ?? subject?.lessons ?? []} prep={prep} owned={!!subject?.owned} unit={l.subject.title} back={back} userId={user?.id} onSave={saveSolo}
+  if (solo && !l.locked && (part === LECTURE || l.parts?.some((p) => p.id === part && isModel(p)))) {
+    const topic = part === LECTURE || new URLSearchParams(routeLocation.search).get('list') === 'topic';
+    const q = (p: string) => `?part=${encodeURIComponent(p)}${p === LECTURE ? '' : topic ? '&list=topic' : prep ? '&prep=1' : ''}`;
+    return <QuestionPlaylist l={l} part={part!} lessons={topic ? lessons.filter((x) => x.id === l.id) : prepList ?? subject?.lessons ?? []} prep={prep && !topic} topicOnly={topic} owned={!!subject?.owned} unit={l.subject.title} back={back} userId={user?.id} onSave={saveSolo}
       to={(lid, p, open) => (open ? `${watchTo(lid)}${q(p)}` : guest ? signup(`/app/watch/${lid}${q(p)}`) : `/app/premium/${l.course.slug}`)} />;
   }
 
