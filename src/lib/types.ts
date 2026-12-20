@@ -54,6 +54,8 @@ export type LessonSummary = {
   topic?: string;
   /** The studio made a Red Pen game for it (the URL comes with the lesson, to whoever can open it). */
   hasGame?: boolean;
+  /** About how many minutes that game takes (the server's estimate). */
+  gameMinutes?: number;
   /** The video's segments by name, in play order; /app/watch/:id?part=<id> opens the player there. */
   /** `model`: a model-question segment, its title the question itself (builds from 2026-12-17; older ones say "Model Question 1"). */
   parts?: { id: string; title: string; model?: boolean; poster?: string }[]; // poster = the video's first slide (studio publishes since 2026-12-17)
