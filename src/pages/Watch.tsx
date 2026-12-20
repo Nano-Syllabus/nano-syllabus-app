@@ -7,7 +7,8 @@ import { APP_LOADERS, LessonBody } from '../content/LessonBody';
 import { api, prefetch, refreshLater, setCached, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { duration } from '../lib/format';
-import { finishedVideo, LECTURE } from '../lib/parts';
+import { finishedVideo, isModel, LECTURE } from '../lib/parts';
+import { QuestionPlaylist } from './QuestionPlaylist';
 import { SITE, useSeo } from '../lib/seo';
 import type { Lesson, SubjectDetail } from '../lib/types';
 import { Bolt, Sparkles, usePoints } from '../ui/TopNav';
@@ -116,6 +117,13 @@ export default function Watch() {
   const lessons = subject?.lessons ?? [];
   const index = lessons.findIndex((x) => x.id === l.id);
   const back = lessonOrigin() ?? (guest ? `/courses/${l.course.slug}` : `/app/courses/${l.course.slug}`);
+
+  // A model question plays in the page with the unit's model questions beside it, like a video site's playlist.
+  if (solo && !l.locked && l.parts?.some((p) => p.id === part && isModel(p))) {
+    return <QuestionPlaylist l={l} part={part!} lessons={subject?.lessons ?? []} owned={!!subject?.owned} unit={l.subject.title} back={back} userId={user?.id} onSave={saveSolo}
+      to={(lid, p, open) => (open ? `${watchTo(lid)}?part=${encodeURIComponent(p)}` : guest ? signup(`/app/watch/${lid}?part=${p}`) : `/app/premium/${l.course.slug}`)} />;
+  }
+
   const kindLabel = (k: string) => (k === 'interactive' ? 'Interactive' : k === 'article' ? 'Reading' : 'Video');
 
   // The Figma lesson player (frame 160:4400): a slim top bar with close,

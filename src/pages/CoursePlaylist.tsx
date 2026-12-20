@@ -2,7 +2,7 @@
 // "too many buttons, too much info"): Unit header → ONE card per topic: the Lecture, each model question, and the
 // Mock up exam (its Red Pen game, with the trophy it earns) as rows you click. Each row opens that
 // video alone (`?part=`, lib/parts.ts). Per-segment progress isn't tracked, so only the topic says Done.
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { LessonSummary } from '../lib/types';
 import { bestStars } from '../game/stars';
@@ -31,30 +31,15 @@ function Lock() {
   return <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>;
 }
 
-/** A single line that scrolls sideways when it doesn't fit (paused on hover; wraps with reduced motion). */
-function Marquee({ text, className }: { text: string; className: string }) {
-  const box = useRef<HTMLSpanElement>(null), inner = useRef<HTMLSpanElement>(null);
-  const [shift, setShift] = useState(0);
-  useLayoutEffect(() => {
-    const measure = () => { const b = box.current, i = inner.current; if (b && i) setShift(Math.max(0, i.scrollWidth - b.clientWidth)); };
-    measure();
-    const ro = new ResizeObserver(measure);
-    if (box.current) ro.observe(box.current);
-    return () => ro.disconnect();
-  }, [text]);
-  return (
-    <span ref={box} className={'block overflow-hidden ' + className} title={text}>
-      <span ref={inner} className={'inline-block whitespace-nowrap ' + (shift > 4 ? 'ns-marquee' : '')} style={shift > 4 ? ({ '--mq-shift': `-${shift}px`, '--mq-time': `${Math.max(5, shift / 28)}s` } as React.CSSProperties) : undefined}>{text}</span>
-    </span>
-  );
-}
-
 /** A video's picture; hidden if it can't load (the coloured block under it shows instead). */
 function Pic({ src, className }: { src: string; className: string }) {
   const [broken, setBroken] = useState(false);
   return broken ? null : <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className={className} />;
 }
 
+// One colour per kind of thing, on every card (2026-12-20, user: "arrange all things in terms of color"):
+// blue = the Lecture, purple = model questions (as on the slides), gold = the Mock up exam. Green stays for Done.
+// The titles themselves are plain text cut with "…": no red questions, no sideways scrolling (user, the same day).
 const SHOW_QUESTIONS = 3;
 const bare = (t: string) => /^(model (question|answer)|past (paper|question))\s*\d*\s*$/i.test(t.trim());
 const mins = (s: number) => (s >= 60 ? `${Math.round(s / 60)} min` : '');
@@ -67,30 +52,20 @@ function Play({ open, pic }: { open: boolean; pic: boolean }) {
   );
 }
 
-/** One video of a topic: its picture, a small label, and its title. The whole row opens it. */
-function Row({ to, poster, label, children, open, tone, up }: { to: string; poster?: string; label: string; children: React.ReactNode; open: boolean; tone: string; up?: boolean }) {
+/** A video's picture with its play sign (or a lock). */
+function Thumb({ poster, open, className, tone }: { poster?: string; open: boolean; className: string; tone: string }) {
   return (
-    <li>
-      <Link to={to} aria-current={up ? 'step' : undefined} className={'group flex min-h-[64px] items-center gap-[14px] rounded-[12px] px-[10px] py-2 transition ' + (up ? 'bg-[#F1F2FD] dark:bg-[#3F51E0]/15' : 'hover:bg-[#F6F7F9] dark:hover:bg-white/[0.04]')}>
-        <span aria-hidden className={'relative flex h-[52px] w-[92px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] max-sm:h-[44px] max-sm:w-[76px] ' + (poster ? 'bg-[#E9EAEE] ring-1 ring-[#E1E3E8] dark:ring-white/10' : tone)}>
-          {poster ? <Pic src={poster} className="absolute inset-0 h-full w-full object-cover transition group-hover:brightness-105" /> : null}
-          <Play open={open} pic={Boolean(poster)} />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-          <span className="text-[11.5px] font-semibold uppercase tracking-[0.05em] text-[#5B5F6B] dark:text-[#a3a3a3]">{label}</span>
-          {children}
-        </span>
-        {up ? <span className="shrink-0 rounded-full bg-[#3F51E0] px-2 py-[2px] text-[12px] font-semibold text-white max-sm:hidden">Up next</span> : null}
-      </Link>
-    </li>
+    <span aria-hidden className={'relative flex shrink-0 items-center justify-center overflow-hidden rounded-[8px] ' + className + ' ' + (poster ? 'bg-[#E9EAEE] ring-1 ring-[#E1E3E8] dark:ring-white/10' : tone)}>
+      {poster ? <Pic src={poster} className="absolute inset-0 h-full w-full object-cover transition group-hover:brightness-105" /> : null}
+      <Play open={open} pic={Boolean(poster)} />
+    </span>
   );
 }
 
-/** A topic (2026-12-17, user: "too many buttons, too much info … make it logically correct"): ONE card.
- *  Header = number, title, how many videos, and its state (Done / Up next / Locked). Inside, every video is a row
- *  you click (no Watch buttons, nothing to open): the Lecture (one video, its segments as chapters), then each
- *  model question (label + the question in red), then the Mock up exam with the trophy it earns. Per-video
- *  progress isn't tracked, so nothing claims a single video was watched. */
+/** A topic (2026-12-17, user: "too many buttons, too much info … make it logically correct"; arranged 2026-12-20: "model
+ *  question keep on the top right of the card"): ONE card. Header = number, title, how many videos, and its state. Wide:
+ *  the Lecture on the left with the Mock up exam under it, the model questions as a playlist on the right. Narrow: one
+ *  under the other, in the order a student takes them. Every video is something you click, with no Watch buttons. */
 export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary; current: boolean; open: boolean; href: string; first: boolean }) {
   const [all, setAll] = useState(false);
   const tier = Math.max(0, Math.min(3, bestStars(l.id)?.stars ?? 0));
@@ -105,17 +80,15 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
   const meta = [`${count} ${count === 1 ? 'video' : 'videos'}`, mins(l.durationSeconds)].filter(Boolean).join(' · ');
   return (
     <section
-      className={'overflow-hidden rounded-[20px] border bg-white dark:bg-[#141414] ' + (current ? 'border-[#AEB6F2] shadow-[0_6px_20px_rgba(63,81,224,0.10)] dark:border-[#3F51E0]/70' : 'border-[#E1E3E8] dark:border-white/12') + (first ? ' mt-4' : ' mt-5')}
+      className={'rounded-[18px] border bg-white dark:bg-[#141414] ' + (current ? 'border-[#AEB6F2] shadow-[0_6px_20px_rgba(63,81,224,0.10)] dark:border-[#3F51E0]/70' : 'border-[#E1E3E8] dark:border-white/12') + (first ? ' mt-3' : ' mt-4')}
       aria-label={`${l.topic ? l.topic + ' ' : ''}${l.title}`}
     >
-      <header className="flex items-start gap-3 px-[18px] pb-2 pt-4">
-        <div className="min-w-0 flex-1">
-          <h3 className="font-clash text-[17px] font-medium leading-[1.35] text-[#111318] dark:text-white">
-            {l.topic ? <span className="mr-2 inline-block rounded-[6px] bg-[#EEF0FD] px-[7px] align-[2px] font-sans text-[12px] font-bold leading-[20px] text-[#3F51E0] dark:bg-[#3F51E0]/20 dark:text-[#8ea4ff]">{l.topic}</span> : null}
-            {l.title}
-          </h3>
-          <p className="mt-[3px] text-[12.5px] text-[#5B5F6B] dark:text-[#a3a3a3]">{meta}</p>
-        </div>
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2 pt-3">
+        <h3 className="m-0 min-w-0 flex-1 basis-[220px] font-clash text-[17px] font-medium leading-[1.35] text-[#111318] dark:text-white">
+          {l.topic ? <span className="mr-2 inline-block rounded-[6px] bg-[#EEF0FD] px-[7px] align-[2px] font-sans text-[12px] font-bold leading-[20px] text-[#3F51E0] dark:bg-[#3F51E0]/20 dark:text-[#8ea4ff]">{l.topic}</span> : null}
+          {l.title}
+        </h3>
+        <span className="text-[13px] text-[#5B5F6B] dark:text-[#a3a3a3]">{meta}</span>
         {l.completed ? (
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#E8F5EE] px-[10px] py-[3px] text-[12px] font-semibold text-[#1F7A45] dark:bg-[#4ade80]/10 dark:text-[#4ade80]">
             <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
@@ -125,38 +98,57 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#F1F2F4] px-[10px] py-[3px] text-[12px] font-medium text-[#5B5F6B] dark:bg-white/[0.06] dark:text-[#a3a3a3]"><Lock /> Locked</span>
         ) : null}
       </header>
-      <ol className="flex flex-col gap-[2px] px-2 pb-2">
+      <div className={'grid grid-cols-[minmax(0,1fr)] gap-2 px-2 pb-2 ' + (questions.length ? '@min-[640px]:grid-cols-2 @min-[640px]:grid-rows-[1fr_auto]' : '')}>
         {lecture ? (
-          <Row to={questions.length ? toPart(LECTURE) : href} poster={lecturePoster} open={open} up={current} label={chapters.length > 1 ? `Lecture · ${chapters.length} chapters` : 'Lecture'} tone="bg-[linear-gradient(135deg,#3F51E0,#6C7BF0)] [&>span]:text-white">
-            <span className="line-clamp-2 text-[14.5px] font-medium leading-[1.4] text-[#111318] dark:text-[#e5e5e5]">{chapters.length > 1 ? chapters.join(' · ') : `${l.title}`}</span>
-          </Row>
+          <Link to={questions.length ? toPart(LECTURE) : href} aria-current={current ? 'step' : undefined} className={'group flex items-center gap-[14px] rounded-[12px] p-2 transition ' + (current ? 'bg-[#F1F2FD] dark:bg-[#3F51E0]/15' : 'hover:bg-[#F1F2FD] dark:hover:bg-[#3F51E0]/15')}>
+            <Thumb poster={lecturePoster} open={open} className="h-[84px] w-[149px] max-sm:h-[66px] max-sm:w-[117px]" tone="bg-[linear-gradient(135deg,#3F51E0,#6C7BF0)] [&>span]:text-white" />
+            <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+              <span className="flex flex-wrap items-center gap-x-2 text-[13px] font-semibold text-[#3F51E0] dark:text-[#8ea4ff]">
+                {chapters.length > 1 ? `Lecture · ${chapters.length} chapters` : 'Lecture'}
+                {current ? <span className="rounded-full bg-[#3F51E0] px-2 text-[11.5px] leading-[19px] text-white">Up next</span> : null}
+              </span>
+              <span className="line-clamp-2 text-[14px] font-medium leading-[1.4] text-[#111318] dark:text-[#e5e5e5]">{chapters.length > 1 ? chapters.join(' · ') : l.title}</span>
+            </span>
+          </Link>
         ) : null}
-        {shown.map((p, i) => (
-          <Row key={p.id} to={toPart(p.id)} poster={p.poster} open={open} label={`Model question ${i + 1}`} tone="bg-[#FBEDEC] dark:bg-[#B3261E]/20 [&>span]:text-[#B3261E]">
-            {bare(p.title) ? null : <Marquee text={questionText(p.title)} className="text-[14.5px] font-medium leading-[1.4] text-[#B3261E] dark:text-[#ff8a8a]" />}
-          </Row>
-        ))}
-        {questions.length > SHOW_QUESTIONS ? (
-          <li>
-            <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="ml-[116px] py-1 text-[13px] font-semibold text-[#3F51E0] hover:underline max-sm:ml-[100px] dark:text-[#8ea4ff]">
-              {all ? 'Show fewer questions' : `Show ${questions.length - SHOW_QUESTIONS} more ${questions.length - SHOW_QUESTIONS === 1 ? 'question' : 'questions'}`}
-            </button>
-          </li>
+        {questions.length ? (
+          <div className="rounded-[12px] bg-[#F8F3FB] p-2 @min-[640px]:col-start-2 @min-[640px]:row-span-2 @min-[640px]:row-start-1 dark:bg-[#7030A0]/15">
+            {/* Plays this topic's questions, then the unit's next ones (QuestionPlaylist.tsx). */}
+            <Link to={toPart(questions[0].id)} aria-label={`Play the model questions of ${l.title}${open ? '' : ', locked'}`} className="group flex items-center justify-between gap-3 rounded-[8px] px-2 py-[3px] text-[13px] font-semibold text-[#7030A0] transition hover:bg-[#ECDFF5] dark:text-[#d3b3ef] dark:hover:bg-[#7030A0]/30">
+              <span>Model questions · {questions.length}</span>
+              <span className="flex items-center gap-[5px]">{open ? <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M3 6h14M3 12h9M3 18h9" /><path d="M16 11.5v8l6-4z" fill="currentColor" stroke="none" /></svg> : <Lock />} Play all</span>
+            </Link>
+            <ol className="m-0 mt-1 list-none p-0">
+              {shown.map((p, i) => {
+                const name = bare(p.title) ? `Model question ${i + 1}` : questionText(p.title);
+                return (
+                  <li key={p.id}>
+                    <Link to={toPart(p.id)} title={name} className="group flex items-center gap-3 rounded-[8px] px-2 py-[5px] transition hover:bg-[#ECDFF5] dark:hover:bg-[#7030A0]/30">
+                      <Thumb poster={p.poster} open={open} className="h-[45px] w-[80px]" tone="bg-[#E8D8F3] dark:bg-[#7030A0]/25 [&>span]:text-[#7030A0]" />
+                      <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-[#111318] dark:text-[#e5e5e5]">{name}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+            {questions.length > SHOW_QUESTIONS ? (
+              <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="ml-2 py-1 text-[13px] font-semibold text-[#7030A0] hover:underline dark:text-[#d3b3ef]">
+                {all ? 'Show fewer questions' : `Show ${questions.length - SHOW_QUESTIONS} more ${questions.length - SHOW_QUESTIONS === 1 ? 'question' : 'questions'}`}
+              </button>
+            ) : null}
+          </div>
         ) : null}
         {l.hasGame ? (
-          <li>
-            <Link to={open ? `/games/red-pen?lesson=${l.id}` : href} className="group flex items-center gap-[14px] rounded-[12px] px-[10px] py-2 transition hover:bg-[#FDF4F3] dark:hover:bg-[#B3261E]/10" aria-label={`Mock up exam: ${l.title}${open ? '' : ', locked'}`}>
-              <span aria-hidden className="flex h-[44px] w-[92px] shrink-0 items-center justify-center max-sm:w-[76px]"><Trophy tier={tier} /></span>
-              <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
-                <span className="text-[14.5px] font-semibold text-[#B3261E] dark:text-[#ff8a8a]">Mock up exam</span>
-                <span className="text-[12.5px] text-[#5B5F6B] dark:text-[#a3a3a3]">{tier ? `Best: ${TIER[tier].name}` : 'Mark an answer like an examiner'}</span>
-              </span>
-              <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-[#B3261E] transition group-hover:translate-x-0.5 dark:text-[#ff8a8a]">{open ? <path d="M9 6l6 6-6 6" /> : null}</svg>
-              {!open ? <span className="text-[#6B6F7B]"><Lock /></span> : null}
-            </Link>
-          </li>
+          <Link to={open ? `/games/red-pen?lesson=${l.id}` : href} className="group flex items-center gap-3 self-end rounded-[12px] bg-[#FDF8EA] px-4 py-2 transition hover:bg-[#FAEFCF] dark:bg-[#E0A91B]/10 dark:hover:bg-[#E0A91B]/20" aria-label={`Mock up exam: ${l.title}${open ? '' : ', locked'}`}>
+            <span aria-hidden className="flex shrink-0 [&_svg]:h-7 [&_svg]:w-7"><Trophy tier={tier} /></span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[14px] font-semibold leading-5 text-[#8A5A00] dark:text-[#f2c94c]">Mock up exam</span>
+              <span className="truncate text-[12.5px] leading-[18px] text-[#5B5F6B] dark:text-[#a3a3a3]">{tier ? `Best: ${TIER[tier].name}` : 'Mark an answer like an examiner'}</span>
+            </span>
+            {open ? <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-[#8A5A00] transition group-hover:translate-x-0.5 dark:text-[#f2c94c]"><path d="M9 6l6 6-6 6" /></svg> : <span className="text-[#6B6F7B]"><Lock /></span>}
+          </Link>
         ) : null}
-      </ol>
+      </div>
     </section>
   );
 }
@@ -174,15 +166,13 @@ export function SoonGroup({ title, first }: { title: string; first: boolean }) {
   );
 }
 
-/** "Unit N" header with the unit's counts. */
+/** "Unit N" header with the unit's counts: one line where it fits (2026-12-20). */
 export function PlaylistUnitHeader({ no, title, topics, done }: { no: number; title: string; topics: number; done: number }) {
   return (
-    <div className="rounded-[20px] border border-[#AEB6F2] border-b-[5px] border-b-[#7C8BEA] bg-white px-6 pb-[18px] pt-[18px] text-center dark:border-[#3F51E0]/60 dark:bg-[#141414]">
-      <p className="text-[13px] font-semibold text-[#3F51E0] dark:text-[#8ea4ff]">Unit {no}</p>
-      <h2 className="mt-[10px] font-clash text-base font-medium leading-[1.3] text-[#111318] dark:text-white">{title}</h2>
-      <p className="mt-[10px] text-[13px] text-[#5B5F6B] dark:text-[#a3a3a3]">
-        {done ? `${done} of ${topics} topics done` : `${topics} ${topics === 1 ? 'topic' : 'topics'}`}
-      </p>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[16px] border border-[#AEB6F2] border-b-[4px] border-b-[#7C8BEA] bg-white px-4 py-3 dark:border-[#3F51E0]/60 dark:bg-[#141414]">
+      <span className="shrink-0 rounded-full bg-[#3F51E0] px-[10px] text-[12.5px] font-semibold leading-[24px] text-white">Unit {no}</span>
+      <h2 className="m-0 min-w-0 flex-1 basis-[220px] font-clash text-[17px] font-medium leading-[1.3] text-[#111318] dark:text-white">{title}</h2>
+      <span className="text-[13px] text-[#5B5F6B] dark:text-[#a3a3a3]">{done ? `${done} of ${topics} topics done` : `${topics} ${topics === 1 ? 'topic' : 'topics'}`}</span>
     </div>
   );
 }

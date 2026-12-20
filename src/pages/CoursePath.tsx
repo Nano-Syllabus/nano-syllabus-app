@@ -58,7 +58,7 @@ function PlainCoursePath() {
   if (error) return <main className="mx-auto w-[min(1030px,100%-32px)] py-16"><ErrorBox message={error.message} retry={() => location.reload()} /></main>;
   if (!c || details.some((d) => !d)) {
     return (
-      <div className="mx-auto grid w-[min(1002px,100%-32px)] gap-12 py-16 md:grid-cols-[322px_1fr]">
+      <div className="mx-auto grid w-[min(1168px,100%-32px)] gap-8 py-16 md:grid-cols-[290px_1fr]">
         <div className="h-[332px] animate-pulse rounded-[26px] bg-[#f5f6f8] dark:bg-white/5" />
         <div className="h-[72px] animate-pulse rounded-[21px] bg-[#f5f6f8] dark:bg-white/5" />
       </div>
@@ -81,12 +81,12 @@ function PlainCoursePath() {
 
   return (
     <div className="max-sm:min-h-[calc(100dvh-48px)] max-sm:bg-[linear-gradient(96.05deg,#fff_16.48%,#fbfcff_61.8%,#e8e1ff_139.37%)] max-sm:dark:bg-none">
-    <div className="mx-auto grid w-[min(1002px,100%-32px)] items-start gap-x-12 gap-y-10 pb-28 pt-[28px] max-md:pt-6 md:grid-cols-[322px_minmax(0,1fr)] max-sm:gap-y-[15px] max-sm:pb-10 max-sm:pt-[14px]">
+    <div className="mx-auto grid w-[min(1168px,100%-32px)] items-start gap-x-8 gap-y-6 pb-28 pt-5 md:grid-cols-[290px_minmax(0,1fr)] max-sm:gap-y-[15px] max-sm:pb-10 max-sm:pt-[14px]">
       <Link
         to="/app/topics"
         aria-label="Back to topics"
         title="Back to topics"
-        className="-mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#e4e9f5] bg-white text-[#18251e] shadow-[0_4px_12px_rgba(0,0,0,0.04)] transition hover:-translate-x-0.5 hover:border-[#7b8bff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#456dff] md:col-span-2 max-sm:mb-0 max-sm:h-8 max-sm:w-8 dark:border-white/15 dark:bg-[#1b1b1b] dark:text-[#dae7e0]"
+        className="-mb-2 flex h-10 w-10 items-center justify-center rounded-full border border-[#e4e9f5] bg-white text-[#18251e] shadow-[0_4px_12px_rgba(0,0,0,0.04)] transition hover:-translate-x-0.5 hover:border-[#7b8bff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#456dff] md:col-span-2 max-sm:mb-0 max-sm:h-8 max-sm:w-8 dark:border-white/15 dark:bg-[#1b1b1b] dark:text-[#dae7e0]"
       >
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="max-sm:h-4 max-sm:w-4">
           <path d="M19 12H5M11 6l-6 6 6 6" />
@@ -106,7 +106,7 @@ function PlainCoursePath() {
       </SubjectCard>
 
       {/* The playlist (2026-12-17, user's design "Topic list as a video playlist"). */}
-      <section className="relative min-w-0">
+      <section className="@container relative min-w-0">
         {total ? <SegmentSearch lessons={all} current={current} canOpen={canOpen} premium={premium} /> : null}
         {c.subjects.map((s, ui) => {
           const lessons = lessonsOf.get(s.slug) ?? [];
@@ -125,7 +125,7 @@ function PlainCoursePath() {
           if (!stops.length) descTopics(s.description).forEach((t, k) => stops.push({ soon: t, key: `d-${k}` }));
           const doneHere = lessons.filter((l) => l.completed).length;
           return (
-            <div key={s.slug} data-unit={ui} className={ui ? 'mt-14' : 'mt-5'}>
+            <div key={s.slug} data-unit={ui} className={ui ? 'mt-10' : 'mt-5'}>
               <PlaylistUnitHeader no={ui + 1} title={unitTitle(s.title)} topics={stops.length} done={doneHere} />
               {stops.length ? (
                 stops.map((x, i) =>

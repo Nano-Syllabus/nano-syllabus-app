@@ -31,6 +31,8 @@ export type PlayableLesson = {
   partTitle?: string;
   /** Only this video of the topic: no list of the others, and its end goes back to the page (`onExit`). */
   solo?: boolean;
+  /** The video sits in the page, beside the page's own playlist, instead of covering it. */
+  dock?: boolean;
 };
 
 export type OnSave = (position: number, done: boolean) => void;
@@ -42,10 +44,10 @@ const skeleton = (style: CSSProperties) => (APP_LOADERS ? <div className="skelet
 
 // `loader`: the page's own loading screen, shown in place of the frame's skeleton while an
 // interactive lesson starts, so the learner sees one loader, not two in a row.
-export function LessonBody({ lesson, onSave, onEnded, onExit, onVideoReady, onVideoError, onVideoRetry, loader }: { lesson: PlayableLesson; onSave: OnSave; onEnded?: () => void; onExit?: () => void; onVideoReady?: () => void; onVideoError?: () => void; onVideoRetry?: () => void; loader?: ReactNode }) {
+export function LessonBody({ lesson, onSave, onEnded, onExit, onVideoReady, onVideoError, onVideoRetry, loader }: { lesson: PlayableLesson; onSave: OnSave; onEnded?: () => void; onExit?: (back?: boolean) => void; onVideoReady?: () => void; onVideoError?: () => void; onVideoRetry?: () => void; loader?: ReactNode }) {
   if (lesson.kind === 'video') return <Player key={lesson.id} lesson={lesson} onSave={onSave} onEnded={onEnded} onVideoReady={onVideoReady} onVideoError={onVideoError} onVideoRetry={onVideoRetry} />;
   if (lesson.kind === 'article') return <Article key={lesson.id} lesson={lesson} onSave={onSave} />;
-  return <Interactive key={lesson.id} lesson={lesson} onSave={onSave} onExit={onExit} loader={loader} />;
+  return <Interactive key={lesson.dock ? `${lesson.id}:${lesson.part}` : lesson.id} lesson={lesson} onSave={onSave} onExit={onExit} loader={loader} />;
 }
 
 export function Unavailable({ message = "This lesson isn't available in this version of the app yet.", retry }: { message?: string; retry?: () => void }) {
@@ -133,7 +135,7 @@ function Player({ lesson, onSave, onEnded, onVideoReady, onVideoError, onVideoRe
   );
 }
 
-function Interactive({ lesson, onSave, onExit, loader }: { lesson: PlayableLesson; onSave: OnSave; onExit?: () => void; loader?: ReactNode }) {
+function Interactive({ lesson, onSave, onExit, loader }: { lesson: PlayableLesson; onSave: OnSave; onExit?: (back?: boolean) => void; loader?: ReactNode }) {
   if (lesson.moduleUrl) return <SandboxedLesson lesson={lesson} onSave={onSave} onExit={onExit} loader={loader} />;
   const Built = lesson.contentRef ? interactives[lesson.contentRef] : undefined;
   if (!Built) return <Unavailable />;
@@ -182,7 +184,7 @@ const UPRIGHT_PHONE = '(orientation: portrait) and (pointer: coarse) and (max-wi
 const SIDEWAYS_PHONE = '(orientation: landscape) and (pointer: coarse) and (max-height: 520px)';
 
 /** An interactive lesson in the sealed lesson frame (lesson frame protocol 1). */
-function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableLesson; onSave: OnSave; onExit?: () => void; loader?: ReactNode }) {
+function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableLesson; onSave: OnSave; onExit?: (back?: boolean) => void; loader?: ReactNode }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
   // Full screen on a phone that would not turn itself: the whole frame is turned
@@ -211,7 +213,12 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
   // Starts full: a topic player covers the page from the first frame, so the Watch
   // template never shows behind its loading (user, 2026-11-22). A lesson that never
   // asks for the screen drops back inline once it is shown.
-  const [full, setFull] = useState(true);
+  const [asksFull, setFull] = useState(true);
+  // Docked, the video covers the page only in its own full screen.
+  const [sideways, setSideways] = useState(false); // a phone turned by hand
+  const docked = !!lesson.dock && !wantsSide && !sideways;
+  const full = asksFull && !docked;
+  const [dockHeight, setDockHeight] = useState(0);
   const askedLayout = useRef(false);
   const exit = useRef(onExit);
   exit.current = onExit;
@@ -242,7 +249,7 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
               type: 'init',
               moduleUrl: abs(lesson.moduleUrl!),
               cssUrls: (lesson.cssUrls ?? []).map(abs),
-              lesson: { id: lesson.id, title: lesson.title, durationSeconds: lesson.durationSeconds, ...(lesson.part ? { part: lesson.part, partTitle: lesson.partTitle } : {}), ...(lesson.solo ? { solo: true } : {}) },
+              lesson: { id: lesson.id, title: lesson.title, durationSeconds: lesson.durationSeconds, ...(lesson.part ? { part: lesson.part, partTitle: lesson.partTitle } : {}), ...(lesson.solo ? { solo: true } : {}), ...(lesson.dock ? { dock: true } : {}) },
               theme: getTheme(),
             },
             '*',
@@ -268,11 +275,15 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
           setFull(m.full === true);
           break;
         case 'exit':
-          exit.current?.();
+          exit.current?.(m.back === true);
+          break;
+        case 'dock':
+          setDockHeight(Math.max(0, Math.min(3000, Number(m.height) || 0)));
           break;
         case 'fullscreen': {
           const ask = ++fullAsk.current;
           if (m.on !== true) {
+            setSideways(false);
             setWantsSide(false);
             setTip(false);
             void takeScreen(null, false);
@@ -337,9 +348,9 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
   // whole screen with its controls over the picture; upright again, it goes back. The browser's own bars go only with a
   // tap on the button (a page may not take the real screen without one).
   useEffect(() => {
-    if (!full || !shown) return;
+    if (!asksFull || !shown) return;
     const mq = matchMedia(SIDEWAYS_PHONE);
-    const tell = (on: boolean) => frame.current?.contentWindow?.postMessage({ ns: 1, type: 'fullscreen', on }, '*');
+    const tell = (on: boolean) => { setSideways(on); frame.current?.contentWindow?.postMessage({ ns: 1, type: 'fullscreen', on }, '*'); };
     const realScreen = () => !!(document.fullscreenElement || (document as Document & { webkitFullscreenElement?: Element | null }).webkitFullscreenElement);
     const onTurn = () => {
       if (mq.matches) tell(true);
@@ -348,7 +359,7 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
     if (mq.matches) tell(true);
     mq.addEventListener('change', onTurn);
     return () => mq.removeEventListener('change', onTurn);
-  }, [full, shown]);
+  }, [asksFull, shown]);
 
   // No page scroll behind a full-screen lesson.
   useEffect(() => {
@@ -361,7 +372,7 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
   }, [full, turned]);
 
   return (
-    <div ref={box} className={`lesson-frame${full || turned ? ' lesson-frame-full' : ''}${turned ? ' lesson-frame-turned' : ''}`}>
+    <div ref={box} className={`lesson-frame${docked ? ' lesson-frame-docked' : ''}${full || turned ? ' lesson-frame-full' : ''}${turned ? ' lesson-frame-turned' : ''}`}>
       {error && <Unavailable message={`This lesson didn't load. ${error}`} retry={() => setAttempt((n) => n + 1)} />}
       {APP_LOADERS && !shown && !error && (loader ?? (full ? (
         <div className="lesson-loading" role="status" aria-label="Loading the lesson">
@@ -395,7 +406,7 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
         allow="autoplay"
         title={lesson.title}
         loading="eager"
-        style={{ width: '100%', height: shown ? (full ? '100%' : height) : 0, border: 0, display: 'block', colorScheme: 'normal' }}
+        style={{ width: '100%', ...(docked ? (dockHeight ? { height: dockHeight } : { aspectRatio: '16 / 10' }) : { height: shown ? (full ? '100%' : height) : 0 }), border: 0, display: 'block', colorScheme: 'normal' }}
       />
     </div>
   );

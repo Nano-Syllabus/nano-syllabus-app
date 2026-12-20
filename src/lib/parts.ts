@@ -19,13 +19,17 @@ export function questionText(title: string): string {
 /** The video a segment belongs to: a chapter of the lecture is in the Lecture, a model question is its own. */
 const videoOf = (parts: Part[], part: string) => { const p = parts.find((x) => x.id === part); return p && isModel(p) ? p.id : LECTURE; };
 
+const seenKey = (user: string | number, lesson: number) => `ns-videos:${user}:${lesson}`;
+/** The topic's videos watched to the end on this device. */
+export function seenVideos(user: string | number, lesson: number): Set<string> {
+  try { return new Set((JSON.parse(localStorage.getItem(seenKey(user, lesson)) ?? '[]') as unknown[]).map(String)); } catch { return new Set(); }
+}
+
 /** Notes on this device that one video was watched to its end. True once every video of the topic has been: only then
  *  is the topic done. */
 export function finishedVideo(user: string | number, lesson: number, parts: Part[], part: string): boolean {
-  const key = `ns-videos:${user}:${lesson}`;
-  const seen = new Set<string>();
-  try { for (const x of JSON.parse(localStorage.getItem(key) ?? '[]')) seen.add(String(x)); } catch { /* nothing kept */ }
+  const seen = seenVideos(user, lesson);
   seen.add(videoOf(parts, part));
-  try { localStorage.setItem(key, JSON.stringify([...seen])); } catch { /* private mode */ }
+  try { localStorage.setItem(seenKey(user, lesson), JSON.stringify([...seen])); } catch { /* private mode */ }
   return [...new Set(parts.map((p) => videoOf(parts, p.id)))].every((v) => seen.has(v));
 }

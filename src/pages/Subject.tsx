@@ -135,23 +135,23 @@ export function PathStop({ title, i, filled, done, current, open, href, external
 /** The subject card on the left of the path (frame 160:4045). */
 export function SubjectCard({ hero, title, pct, summary, total, exercises, exerciseWord = 'Exercise', topics, unlock, children }: { hero: string; title: string; pct: number; summary: string; total: number; exercises?: number; exerciseWord?: string; topics?: number; unlock: string | null; children?: React.ReactNode }) {
   return (
-    <section className="rounded-[25.6px] border-[0.75px] border-[#b4b4b4] bg-white px-[32px] pb-[40px] pt-[12px] dark:border-white/20 dark:bg-[#141414] md:sticky md:top-[85px] max-sm:mx-[7px] max-sm:grid max-sm:min-h-[118px] max-sm:grid-cols-[81.3px_minmax(0,1fr)] max-sm:content-start max-sm:gap-x-[17.76px] max-sm:gap-y-[8.09px] max-sm:rounded-[17.5px] max-sm:border-[0.514px] max-sm:pb-[8.2px] max-sm:pl-[21.7px] max-sm:pr-[9.3px] max-sm:pt-[12.5px]">
-      <img src={hero} width={119} height={104} alt="" className={'h-[104px] w-[119px] object-contain object-left max-sm:row-span-2 max-sm:h-[71px] max-sm:w-[81.3px] max-sm:opacity-80 ' + (hero.includes('ic-') ? 'mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180' : '')} />
-      <div className="mt-[26px] flex items-baseline justify-between gap-4 max-sm:col-start-2 max-sm:mt-0">
-        <h1 className="font-clash text-2xl font-semibold leading-8 text-black dark:text-white max-sm:text-[14.02px] max-sm:font-medium max-sm:leading-[17.5px]">{title}</h1>
+    <section className="rounded-[25.6px] border-[0.75px] border-[#b4b4b4] bg-white px-6 pb-7 pt-4 dark:border-white/20 dark:bg-[#141414] md:sticky md:top-[85px] max-sm:mx-[7px] max-sm:grid max-sm:min-h-[118px] max-sm:grid-cols-[81.3px_minmax(0,1fr)] max-sm:content-start max-sm:gap-x-[17.76px] max-sm:gap-y-[8.09px] max-sm:rounded-[17.5px] max-sm:border-[0.514px] max-sm:pb-[8.2px] max-sm:pl-[21.7px] max-sm:pr-[9.3px] max-sm:pt-[12.5px]">
+      <img src={hero} width={119} height={104} alt="" className={'h-[88px] w-[100px] object-contain object-left max-sm:row-span-2 max-sm:h-[71px] max-sm:w-[81.3px] max-sm:opacity-80 ' + (hero.includes('ic-') ? 'mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180' : '')} />
+      <div className="mt-3 flex items-baseline justify-between gap-4 max-sm:col-start-2 max-sm:mt-0">
+        <h1 className="m-0 font-clash text-2xl font-semibold leading-8 text-black dark:text-white max-sm:text-[18px] max-sm:font-medium max-sm:leading-[22px]">{title}</h1>
         <span className="text-xl font-semibold leading-7 text-[#456dff] dark:text-white max-sm:hidden">{pct}%</span>
       </div>
-      {summary ? <p className="mt-[15px] max-w-[414px] text-base leading-6 text-[#4a4a4a] dark:text-[#b8b8b8] max-sm:col-start-2 max-sm:mt-0 max-sm:text-[9.347px] max-sm:leading-[13.135px] max-sm:text-black/60 max-sm:dark:text-[#b8b8b8]">{summary}</p> : null}
-      <span className="hidden text-center text-[8.341px] font-semibold leading-[19.1px] text-[#456dff] dark:text-white max-sm:col-start-1 max-sm:row-start-3 max-sm:block max-sm:self-center">{pct}% complete</span>
-      <div className="mt-[15px] inline-flex h-[38px] items-center whitespace-nowrap rounded-full bg-[#f5f5ff] px-4 text-xs text-[#03041f] dark:bg-white/10 dark:text-white max-sm:col-start-2 max-sm:row-start-3 max-sm:mt-0 max-sm:h-[20.8px] max-sm:w-max max-sm:px-[9px] max-sm:text-[6.568px]">
-        <span className="flex items-center gap-[9px] max-sm:gap-[4.48px]">
+      {summary ? <p className="mb-0 mt-2 max-w-[414px] text-[15px] leading-6 text-[#4a4a4a] dark:text-[#b8b8b8] max-sm:col-start-2 max-sm:mt-0 max-sm:text-[13px] max-sm:leading-[18px] max-sm:text-black/60 max-sm:dark:text-[#b8b8b8]">{summary}</p> : null}
+      <span className="hidden text-center text-[11.5px] font-semibold leading-[19.1px] text-[#456dff] dark:text-white max-sm:col-start-1 max-sm:row-start-3 max-sm:block max-sm:self-center">{pct}% complete</span>
+      <div className="mt-[15px] inline-flex h-[38px] max-w-full items-center whitespace-nowrap rounded-full bg-[#f5f5ff] px-3 text-xs text-[#03041f] dark:bg-white/10 dark:text-white max-sm:col-start-2 max-sm:row-start-3 max-sm:mt-0 max-sm:h-[30px] max-sm:w-max max-sm:px-[10px] max-sm:text-[11.5px]">
+        <span className="flex items-center gap-[6px] max-sm:gap-[4.48px]">
           <span className="flex h-[23px] w-[21px] items-center justify-center rounded-full bg-[#456dff] dark:bg-white max-sm:h-[12.4px] max-sm:w-[11.5px]">
             <svg width="9" height="11" viewBox="0 0 9 11" aria-hidden className="max-sm:h-[6px] max-sm:w-[5px]"><path d="M0 0v11l9-5.5z" className="fill-white dark:fill-[#141414]" /></svg>
           </span>
           {total} {total === 1 ? 'Lesson' : 'Lessons'}
         </span>
         <span className="mx-[6px] h-7 w-px bg-[#d7daed] dark:bg-white/20 max-sm:mx-[5px] max-sm:h-[15.5px] max-sm:w-[0.48px]" />
-        <span className="flex items-center gap-[9px] max-sm:gap-[4.48px]">
+        <span className="flex items-center gap-[6px] max-sm:gap-[4.48px]">
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="text-[#2d3044] dark:text-white max-sm:h-[12.4px] max-sm:w-[11.5px]"><path fill="currentColor" d="M2 9h3V7h2v10H5v-2H2zm20 0h-3V7h-2v10h2v-2h3zM9 11h6v2H9z" /></svg>
           {topics !== undefined ? `${topics} ${topics === 1 ? 'Topic' : 'Topics'}` : `${exercises ?? 0} ${exercises === 1 ? exerciseWord : exerciseWord + 's'}`}
         </span>

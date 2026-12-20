@@ -8,7 +8,7 @@
 // Lesson frame protocol 1 (the same as nano-syllabus-toolkit
 // engine/frame/frame.jsx, which runs `ns preview`; keep them in step):
 //   frame → page  hello · shown · height {value} · progress {value 0..1} · complete · error {message}
-//                 layout {full: bool} (the lesson asks for the whole screen) · exit (the lesson's close button) · fullscreen {on: bool} (the video's full-screen button; the page takes the real screen)
+//                 layout {full: bool} (the lesson asks for the whole screen) · exit {back?: bool} (the lesson's close button; a video played alone ended, or was skipped back out of) · dock {height} (a docked video's height) · fullscreen {on: bool} (the video's full-screen button; the page takes the real screen)
 //   page → frame  init {moduleUrl, cssUrls, lesson, theme?} · theme {theme}  · fullscreen {on: bool} (the screen was given back, or the phone was turned sideways) · turned {on: bool} (the page shows the frame turned a quarter)
 // Every message is { ns: 1, type, … }.
 //
@@ -149,6 +149,37 @@ function playAlone() {
   sheet.replaceSync('.playlist { display: none !important; } .content.wide.with-list { display: block !important; }');
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 }
+/**
+ * The video inside the page, beside the page's own playlist (2026-12-20, user: "the playlist like the youtube"): no
+ * close bar or margins, the picture as wide as the frame, and the page is told how high that makes it.
+ */
+function dock() {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`
+    .player > .topbar { display: none !important; }
+    .player, .card.card-video .scroll, .card.card-video .content.wide { padding: 0 !important; margin: 0 !important; max-width: none !important; width: 100% !important; overflow: hidden !important; }
+    .card.card-video { width: 100% !important; max-width: none !important; margin: 0 !important; }
+    .card.card-video .content.wide > .figure { width: 100% !important; margin: 0 !important; }
+    .card.card-video .content.wide .scene:not(.full) { border-radius: 0 !important; }
+    .card.card-video .content.wide .scene:not(.full) .scene-screen:not(.asking) { aspect-ratio: 16 / 9 !important; height: auto !important; }
+    .card.card-video .content.wide .scene:not(.full) .scene-screen.asking { aspect-ratio: auto !important; height: auto !important; min-height: 56.25vw !important; }
+  `);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  let told = 0;
+  const tell = () => {
+    const scene = document.querySelector('.scene');
+    if (!scene || scene.classList.contains('full')) return;
+    const h = Math.ceil(scene.getBoundingClientRect().height);
+    if (h && h !== told) { told = h; send({ type: 'dock', height: h }); }
+  };
+  const size = new ResizeObserver(tell);
+  let watched: Element | null = null;
+  new MutationObserver(() => {
+    const scene = document.querySelector('.scene');
+    if (scene && scene !== watched) { size.disconnect(); size.observe(scene); watched = scene; }
+    tell();
+  }).observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+}
 let alone = false; // the topic has other videos, and this one was opened by itself
 let left = false;
 const playing = () => [...document.querySelectorAll('.pl-item')].findIndex((b) => b.classList.contains('on'));
@@ -160,7 +191,7 @@ function leaveAlone(done: boolean) {
   seeking = true;
   for (const m of media) { m.muted = true; m.pause(); }
   if (done) send({ type: 'complete' });
-  send({ type: 'exit' });
+  send({ type: 'exit', back: !done });
 }
 function watchAlone() {
   let own = -1;
@@ -268,6 +299,7 @@ window.addEventListener('message', async (e: MessageEvent<Msg>) => {
     if (typeof mod.default !== 'function') throw new Error('this lesson has no component to show');
     const only = (m.lesson as { solo?: unknown } | undefined)?.solo === true;
     if (only) try { playAlone(); } catch { /* Safari before 16.4: the list stays */ }
+    if ((m.lesson as { dock?: unknown } | undefined)?.dock === true) try { dock(); } catch { /* Safari before 16.4: the player keeps its own bar */ }
     const Lesson = mod.default as ComponentType<Record<string, unknown>>;
     ReactDOMClient.createRoot(root).render(
       <Boundary>
