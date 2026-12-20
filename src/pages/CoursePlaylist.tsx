@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { LessonSummary } from '../lib/types';
+import { ExamThumb } from '../game/ExamThumb';
 import { bestStars } from '../game/stars';
 import { isModel, LECTURE, questionText } from '../lib/parts';
 
@@ -131,10 +132,10 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
         ) : null}
         {questions.length ? <QuestionPile questions={questions} open={open} to={toPart(questions[0].id)} title={l.title} /> : null}
         {l.hasGame ? (
-          <Link to={open ? `/games/red-pen?lesson=${l.id}` : href} aria-label={`Mock up exam: ${l.title}${l.gameMinutes ? `, about ${l.gameMinutes} minutes` : ''}${tier ? `, best ${TIER[tier].name}` : ''}${open ? '' : ', locked'}`} className={TILE + ' max-sm:col-span-2 max-sm:flex max-sm:items-center max-sm:gap-3 max-sm:bg-[#FDF8EA] max-sm:px-3 max-sm:py-2 max-sm:dark:bg-[#E0A91B]/10'}>
-            <span className={TILE_PIC + ' max-sm:aspect-auto max-sm:shrink-0'}>
-              <span aria-hidden className="absolute inset-x-0 bottom-0 flex aspect-video items-center justify-center rounded-[12px] border border-[#F0DFA8] bg-[#FDF3D3] transition group-hover:bg-[#FAE9B5] max-sm:static max-sm:aspect-auto max-sm:border-0 max-sm:bg-transparent dark:border-[#E0A91B]/30 dark:bg-[#E0A91B]/10 dark:group-hover:bg-[#E0A91B]/20 max-sm:dark:bg-transparent [&_svg]:h-[52px] [&_svg]:w-[52px] max-sm:[&_svg]:h-[30px] max-sm:[&_svg]:w-[30px]">
-                <Trophy tier={tier} />
+          <Link to={open ? `/games/red-pen?lesson=${l.id}` : href} aria-label={`Mock up exam: ${l.title}${l.gameMinutes ? `, about ${l.gameMinutes} minutes` : ''}${tier ? `, best ${TIER[tier].name}` : ''}${open ? '' : ', locked'}`} className={TILE + ' max-sm:col-span-2 max-sm:flex max-sm:items-center max-sm:gap-3 max-sm:bg-[#FDF8EA] max-sm:p-2 max-sm:dark:bg-[#E0A91B]/10'}>
+            <span className={TILE_PIC + ' max-sm:aspect-video max-sm:w-[124px] max-sm:shrink-0'}>
+              <span className="absolute inset-x-0 bottom-0 block aspect-video overflow-hidden rounded-[12px] border border-[#3A28B0] shadow-[0_2px_8px_rgba(74,53,214,0.22)] max-sm:rounded-[10px]">
+                <ExamThumb stars={tier} open={open} />
               </span>
             </span>
             <span className="mt-2 block min-w-0 flex-1 max-sm:mt-0">
