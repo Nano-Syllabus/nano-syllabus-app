@@ -2,6 +2,7 @@
 // topics"): finds a video segment ("Meaning of Software") or a topic by name and opens the lesson there. It took the
 // place of the floating Continue card; before anything is typed the next topic is offered, so Continue is still one tap.
 // It sits above the first unit and stays at the top of the screen while the path scrolls under it.
+import { isModel, questionText } from '../lib/parts';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { LessonSummary } from '../lib/types';
@@ -77,8 +78,8 @@ export function SegmentSearch({ lessons, current, canOpen, premium }: { lessons:
       out.push({ key: `l${l.id}`, title: l.title, sub: l.topic ? `Topic ${l.topic}` : 'Topic', href, open, topic: true, own: norm(l.title), hay: norm(name) });
       for (const p of l.parts ?? []) {
         // a model question is found by its question and by "model question" (2026-12-17)
-        const model = p.model || /^(model (question|answer)|past (paper|question))/i.test(p.title);
-        out.push({ key: `l${l.id}-${p.id}`, title: p.title, sub: model ? `Model question · ${name}` : name, href: open ? `${href}?part=${encodeURIComponent(p.id)}` : premium, open, topic: false, own: norm(p.title), hay: norm(`${p.title} ${model ? 'model question past question' : ''} ${name}`) });
+        const model = isModel(p);
+        out.push({ key: `l${l.id}-${p.id}`, title: model ? questionText(p.title) : p.title, sub: model ? `Model question · ${name}` : name, href: open ? `${href}?part=${encodeURIComponent(p.id)}` : premium, open, topic: false, own: norm(p.title), hay: norm(`${p.title} ${model ? 'model question past question' : ''} ${name}`) });
       }
     }
     return out;

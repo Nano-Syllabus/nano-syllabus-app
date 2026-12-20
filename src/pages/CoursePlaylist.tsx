@@ -1,11 +1,12 @@
 // The course page as a video playlist (2026-12-17, user's design "Topic list as a video playlist", then simplified:
 // "too many buttons, too much info"): Unit header → ONE card per topic: the Lecture, each model question, and the
-// Mock up exam (its Red Pen game, with the trophy it earns) as rows you click. Each row opens the player at that
-// segment (`?part=`). Per-segment progress isn't tracked, so only the topic says Done.
+// Mock up exam (its Red Pen game, with the trophy it earns) as rows you click. Each row opens that
+// video alone (`?part=`, lib/parts.ts). Per-segment progress isn't tracked, so only the topic says Done.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { LessonSummary } from '../lib/types';
 import { bestStars } from '../game/stars';
+import { isModel, LECTURE, questionText } from '../lib/parts';
 
 const TIER = [
   { name: 'Not played', fill: '#D3D5DB' },
@@ -13,7 +14,6 @@ const TIER = [
   { name: 'Silver', fill: '#8E95A3' },
   { name: 'Gold', fill: '#E0A91B' },
 ];
-const isModel = (p: { title: string; model?: boolean }) => p.model === true || /^(model (question|answer)|past (paper|question))/i.test(p.title.trim());
 
 function Trophy({ tier, dim }: { tier: number; dim?: boolean }) {
   const t = TIER[tier];
@@ -127,13 +127,13 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
       </header>
       <ol className="flex flex-col gap-[2px] px-2 pb-2">
         {lecture ? (
-          <Row to={href} poster={lecturePoster} open={open} up={current} label={chapters.length > 1 ? `Lecture · ${chapters.length} chapters` : 'Lecture'} tone="bg-[linear-gradient(135deg,#3F51E0,#6C7BF0)] [&>span]:text-white">
-            <span className="line-clamp-1 text-[14.5px] font-medium leading-[1.4] text-[#111318] dark:text-[#e5e5e5]">{chapters.length > 1 ? chapters.join(' · ') : `${l.title}`}</span>
+          <Row to={questions.length ? toPart(LECTURE) : href} poster={lecturePoster} open={open} up={current} label={chapters.length > 1 ? `Lecture · ${chapters.length} chapters` : 'Lecture'} tone="bg-[linear-gradient(135deg,#3F51E0,#6C7BF0)] [&>span]:text-white">
+            <span className="line-clamp-2 text-[14.5px] font-medium leading-[1.4] text-[#111318] dark:text-[#e5e5e5]">{chapters.length > 1 ? chapters.join(' · ') : `${l.title}`}</span>
           </Row>
         ) : null}
         {shown.map((p, i) => (
           <Row key={p.id} to={toPart(p.id)} poster={p.poster} open={open} label={`Model question ${i + 1}`} tone="bg-[#FBEDEC] dark:bg-[#B3261E]/20 [&>span]:text-[#B3261E]">
-            {bare(p.title) ? null : <Marquee text={p.title} className="text-[14.5px] font-medium leading-[1.4] text-[#B3261E] dark:text-[#ff8a8a]" />}
+            {bare(p.title) ? null : <Marquee text={questionText(p.title)} className="text-[14.5px] font-medium leading-[1.4] text-[#B3261E] dark:text-[#ff8a8a]" />}
           </Row>
         ))}
         {questions.length > SHOW_QUESTIONS ? (

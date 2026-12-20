@@ -29,6 +29,8 @@ export type PlayableLesson = {
   /** Open the player at this segment (its first slide's id), from the course page's search. */
   part?: string;
   partTitle?: string;
+  /** Only this video of the topic: no list of the others, and its end goes back to the page (`onExit`). */
+  solo?: boolean;
 };
 
 export type OnSave = (position: number, done: boolean) => void;
@@ -240,7 +242,7 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
               type: 'init',
               moduleUrl: abs(lesson.moduleUrl!),
               cssUrls: (lesson.cssUrls ?? []).map(abs),
-              lesson: { id: lesson.id, title: lesson.title, durationSeconds: lesson.durationSeconds, ...(lesson.part ? { part: lesson.part, partTitle: lesson.partTitle } : {}) },
+              lesson: { id: lesson.id, title: lesson.title, durationSeconds: lesson.durationSeconds, ...(lesson.part ? { part: lesson.part, partTitle: lesson.partTitle } : {}), ...(lesson.solo ? { solo: true } : {}) },
               theme: getTheme(),
             },
             '*',

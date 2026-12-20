@@ -81,6 +81,9 @@ addEventListener('click', (e) => {
   e.preventDefault();
 }, true);
 
+// A video's name in the player's list; a model question's is its question (players since 2026-12-15).
+const NAME = ':is(.pl-title, .pl-marquee)';
+
 /**
  * Start at the segment picked in the course page's search (2026-12-15, user: "directly start from that segment").
  * Players built since then start there by themselves (lesson.part). Lessons already live have an older player: it is
@@ -90,15 +93,17 @@ addEventListener('click', (e) => {
 async function startAtSegment(title: string) {
   const plain = (s?: string | null) => (s ?? '').replace(/\s*[-–—(]?\s*\b(contd|cont'?d|continued|cont)\b\.?\)?\s*$/i, '').replace(/[$\s]+/g, ' ').trim().toLowerCase();
   const want = plain(title);
-  const text = (q: string) => plain(document.querySelector(q)?.textContent);
-  const here = () => text('.scene-chap') === want || text('.pl-item.on .pl-title') === want;
+  // the site keeps a question's first 160 characters
+  const is = (s?: string | null) => { const name = plain(s); return name === want || (want.length > 120 && name.startsWith(want)); };
+  const text = (q: string) => document.querySelector(q)?.textContent;
+  const here = () => is(text('.scene-chap')) || is(text(`.pl-item.on ${NAME}`));
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const capture = Element.prototype.setPointerCapture;
   seeking = true;
   root.style.opacity = '0';
   try {
     for (const end = Date.now() + 6000; Date.now() < end && !here(); await wait(60)) {
-      const item = [...document.querySelectorAll<HTMLElement>('.pl-item')].find((b) => plain(b.querySelector('.pl-title')?.textContent) === want);
+      const item = [...document.querySelectorAll<HTMLElement>('.pl-item')].find((b) => is(b.querySelector(NAME)?.textContent));
       if (item) { item.click(); await wait(150); continue; }
       const bar = document.querySelector<HTMLElement>('.scene-progress');
       const breaks = bar ? [...bar.querySelectorAll<HTMLElement>('.sp-chap')] : [];
@@ -115,7 +120,7 @@ async function startAtSegment(title: string) {
         await wait(40);
         const tip = bar.querySelector('.sp-tip')?.cloneNode(true) as HTMLElement | undefined;
         tip?.querySelector('small')?.remove();
-        if (plain(tip?.textContent) !== want) continue;
+        if (!is(tip?.textContent)) continue;
         Element.prototype.setPointerCapture = () => {}; // refuses a pointer that is not a real one
         point('pointerdown', x);
         await wait(40);
@@ -132,6 +137,41 @@ async function startAtSegment(title: string) {
     for (const m of media) m.muted = false;
     root.style.opacity = '';
   }
+}
+
+/**
+ * One video of the topic alone (2026-12-20, user: "going inside video will open that video part only nothing else"):
+ * the player's list of the topic's videos is hidden, and instead of playing on into the next one the lesson closes.
+ * The list stays in the page, unseen: its marked row says which video plays, in every player already live.
+ */
+function playAlone() {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync('.playlist { display: none !important; } .content.wide.with-list { display: block !important; }');
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+}
+let alone = false; // the topic has other videos, and this one was opened by itself
+let left = false;
+const playing = () => [...document.querySelectorAll('.pl-item')].findIndex((b) => b.classList.contains('on'));
+/** The video ended (`done`) or was skipped back out of: nothing of the next one is seen or heard. */
+function leaveAlone(done: boolean) {
+  if (left) return;
+  left = true;
+  root.style.opacity = '0';
+  seeking = true;
+  for (const m of media) { m.muted = true; m.pause(); }
+  if (done) send({ type: 'complete' });
+  send({ type: 'exit' });
+}
+function watchAlone() {
+  let own = -1;
+  const look = () => {
+    const now = playing();
+    if (now < 0) return; // no list: one video in this topic, or the player's own last screen
+    if (own < 0) { own = now; alone = true; }
+    else if (now !== own) leaveAlone(now > own);
+  };
+  look();
+  new MutationObserver(look).observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 }
 
 type Msg = { ns: 1; type: string; [k: string]: unknown };
@@ -226,12 +266,14 @@ window.addEventListener('message', async (e: MessageEvent<Msg>) => {
     await Promise.all(((m.cssUrls as string[]) ?? []).map(loadCss));
     const mod = await import(/* @vite-ignore */ moduleUrl);
     if (typeof mod.default !== 'function') throw new Error('this lesson has no component to show');
+    const only = (m.lesson as { solo?: unknown } | undefined)?.solo === true;
+    if (only) try { playAlone(); } catch { /* Safari before 16.4: the list stays */ }
     const Lesson = mod.default as ComponentType<Record<string, unknown>>;
     ReactDOMClient.createRoot(root).render(
       <Boundary>
         <Lesson
           lesson={m.lesson}
-          onComplete={() => send({ type: 'complete' })}
+          onComplete={() => (alone ? leaveAlone(true) : send({ type: 'complete' }))}
           onProgress={(f: number) => send({ type: 'progress', value: Math.max(0, Math.min(1, Number(f) || 0)) })}
           onLayout={(l: { full?: boolean }) => send({ type: 'layout', full: l?.full === true })}
           onExit={() => send({ type: 'exit' })}
@@ -240,7 +282,8 @@ window.addEventListener('message', async (e: MessageEvent<Msg>) => {
     );
     requestAnimationFrame(() => send({ type: 'shown' }));
     const picked = (m.lesson as { partTitle?: unknown } | undefined)?.partTitle;
-    if (typeof picked === 'string' && picked) void startAtSegment(picked);
+    if (typeof picked === 'string' && picked) await startAtSegment(picked);
+    if (only) watchAlone();
   } catch (err) {
     const message = String((err as Error)?.message ?? err);
     send({ type: 'error', message });

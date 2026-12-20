@@ -1,0 +1,31 @@
+// A topic's videos (2026-12-20, user: "going inside video will open that video part only nothing else"): the Lecture
+// (all its chapters) and each model question. A row of the course page opens one of them alone: /app/watch/:id?part=
+// LECTURE or a segment's id.
+import type { LessonSummary } from './types';
+
+type Part = NonNullable<LessonSummary['parts']>[number];
+export const LECTURE = 'lecture';
+export const isModel = (p: { title: string; model?: boolean }) => p.model === true || /^(model (question|answer)|past (paper|question))/i.test(p.title.trim());
+
+/** A model question as the page prints it (2026-12-20): some were saved with what the lecturer says after them ("Nothing
+ *  is given here. We are asked two things…"), some start in lower case, and the site keeps only 160 characters. */
+export function questionText(title: string): string {
+  const t = title.trim();
+  const said = t.search(/(?<=[.?!])\s+(Nothing is given|What is given\?|We are (asked|given)|So we |Here we |Let us |Let's )/);
+  const q = said > 0 ? t.slice(0, said) : t.length >= 160 ? `${t.slice(0, t.lastIndexOf(' '))}…` : t;
+  return q.charAt(0).toUpperCase() + q.slice(1);
+}
+
+/** The video a segment belongs to: a chapter of the lecture is in the Lecture, a model question is its own. */
+const videoOf = (parts: Part[], part: string) => { const p = parts.find((x) => x.id === part); return p && isModel(p) ? p.id : LECTURE; };
+
+/** Notes on this device that one video was watched to its end. True once every video of the topic has been: only then
+ *  is the topic done. */
+export function finishedVideo(user: string | number, lesson: number, parts: Part[], part: string): boolean {
+  const key = `ns-videos:${user}:${lesson}`;
+  const seen = new Set<string>();
+  try { for (const x of JSON.parse(localStorage.getItem(key) ?? '[]')) seen.add(String(x)); } catch { /* nothing kept */ }
+  seen.add(videoOf(parts, part));
+  try { localStorage.setItem(key, JSON.stringify([...seen])); } catch { /* private mode */ }
+  return [...new Set(parts.map((p) => videoOf(parts, p.id)))].every((v) => seen.has(v));
+}

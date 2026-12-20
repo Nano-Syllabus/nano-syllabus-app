@@ -7,6 +7,7 @@ import { APP_LOADERS, LessonBody } from '../content/LessonBody';
 import { api, prefetch, refreshLater, setCached, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { duration } from '../lib/format';
+import { finishedVideo, LECTURE } from '../lib/parts';
 import { SITE, useSeo } from '../lib/seo';
 import type { Lesson, SubjectDetail } from '../lib/types';
 import { Bolt, Sparkles, usePoints } from '../ui/TopNav';
@@ -101,6 +102,13 @@ export default function Watch() {
     [l, key, subjectKey, guest],
   );
 
+  // One video opened alone: its end completes the topic only when the topic's other videos were watched too.
+  const solo = !!part && !!l?.parts?.length;
+  const saveSolo = useCallback(
+    (position: number, completed: boolean) => save(position, completed && !!user && !!l?.parts && !!part && finishedVideo(user.id, l.id, l.parts, part)),
+    [save, user, l, part],
+  );
+
   if (error?.status === 404) return <NotFound />;
   if (error) return <main className="wrap page"><ErrorBox message={error.message} retry={() => window.location.reload()} /></main>;
   if (!l) return APP_LOADERS ? <LessonLoadingScreen title={hint?.lessonTitle} topic={hint?.topic} durationSeconds={hint?.durationSeconds} /> : null;
@@ -149,8 +157,8 @@ export default function Watch() {
               </div>
             ) : (
               <LessonBody
-                lesson={part ? { ...l, part, partTitle: l.parts?.find((x) => x.id === part)?.title } : l}
-                onSave={save}
+                lesson={part ? { ...l, solo, ...(part === LECTURE ? {} : { part, partTitle: l.parts?.find((x) => x.id === part)?.title }) } : l}
+                onSave={solo ? saveSolo : save}
                 onEnded={() => l.nextId && !guest && navigate(`/app/watch/${l.nextId}`)}
                 onExit={() => navigate(back)}
                 onVideoReady={() => setVideoReadyId(l.id)}
