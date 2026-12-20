@@ -4,13 +4,13 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
 import { prefetchLesson } from '../content/host';
 import { APP_LOADERS, LessonBody } from '../content/LessonBody';
-import { api, prefetch, refreshLater, setCached, useQuery } from '../lib/api';
+import { api, prefetch, refreshLater, setCached, useQueries, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { duration } from '../lib/format';
-import { finishedVideo, isModel, LECTURE } from '../lib/parts';
+import { finishedVideo, isModel, LECTURE, prepLessons } from '../lib/parts';
 import { QuestionPlaylist } from './QuestionPlaylist';
 import { SITE, useSeo } from '../lib/seo';
-import type { Lesson, SubjectDetail } from '../lib/types';
+import type { CourseDetail, Lesson, SubjectDetail } from '../lib/types';
 import { Bolt, Sparkles, usePoints } from '../ui/TopNav';
 
 type LessonLoadingHint = { lessonTitle: string; topic?: string; durationSeconds: number };
@@ -57,6 +57,7 @@ export default function Watch() {
   const routeLocation = useLocation();
   const navigate = useNavigate();
   const part = new URLSearchParams(routeLocation.search).get('part') ?? undefined;
+  const prep = new URLSearchParams(routeLocation.search).has('prep'); // Last Minute Prep: the whole subject's model questions
   // Signed out: only demo (preview) lessons play; everything else asks to sign up, and no progress is saved.
   const { user } = useAuth();
   const guest = !user;
@@ -72,6 +73,13 @@ export default function Watch() {
     subjectKey,
     l ? `/api/courses/${encodeURIComponent(l.course.slug)}/subjects/${encodeURIComponent(l.subject.slug)}` : '',
   );
+  // The same keys as the course page, so nothing is fetched again when it was opened from there.
+  const prepSlug = prep ? l?.course.slug : undefined;
+  const { data: course } = useQuery<CourseDetail>(prepSlug ? `course:${prepSlug}` : null, prepSlug ? `/api/courses/${encodeURIComponent(prepSlug)}` : '');
+  const units = useQueries<SubjectDetail>(
+    (prepSlug && course ? course.subjects : []).filter((s) => s.lessonCount > 0).map((s) => [`subject:${prepSlug}/${s.slug}`, `/api/courses/${encodeURIComponent(prepSlug!)}/subjects/${encodeURIComponent(s.slug)}`]),
+  );
+  const prepList = prep && course && units.every(Boolean) ? prepLessons(course, units as SubjectDetail[]) : null;
   useSeo({ title: `${l?.title ?? 'Lesson'} · ${SITE}`, noindex: true });
 
   // Warm the next lesson (its data and its code) so "Next" opens instantly.
@@ -120,8 +128,9 @@ export default function Watch() {
 
   // A model question plays in the page with the unit's model questions beside it, like a video site's playlist.
   if (solo && !l.locked && l.parts?.some((p) => p.id === part && isModel(p))) {
-    return <QuestionPlaylist l={l} part={part!} lessons={subject?.lessons ?? []} owned={!!subject?.owned} unit={l.subject.title} back={back} userId={user?.id} onSave={saveSolo}
-      to={(lid, p, open) => (open ? `${watchTo(lid)}?part=${encodeURIComponent(p)}` : guest ? signup(`/app/watch/${lid}?part=${p}`) : `/app/premium/${l.course.slug}`)} />;
+    const q = (p: string) => `?part=${encodeURIComponent(p)}${prep && p !== LECTURE ? '&prep=1' : ''}`;
+    return <QuestionPlaylist l={l} part={part!} lessons={prepList ?? subject?.lessons ?? []} prep={prep} owned={!!subject?.owned} unit={l.subject.title} back={back} userId={user?.id} onSave={saveSolo}
+      to={(lid, p, open) => (open ? `${watchTo(lid)}${q(p)}` : guest ? signup(`/app/watch/${lid}${q(p)}`) : `/app/premium/${l.course.slug}`)} />;
   }
 
   const kindLabel = (k: string) => (k === 'interactive' ? 'Interactive' : k === 'article' ? 'Reading' : 'Video');

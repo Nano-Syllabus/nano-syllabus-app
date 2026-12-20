@@ -213,3 +213,16 @@ html[data-motion="reduce"] *::after {
 
 /* A full-screen lesson is never zoomed (iPad too): the frame takes the real screen, edge to edge. */
 :root:has(.lesson-frame-full) { zoom: 1; --z: 1; }
+
+/* Last Minute Prep, the button on fire (components/FireButton.tsx, 2026-12-20) */
+.fire-btn { position: relative; isolation: isolate; display: block; margin-top: 34px; border-radius: 999px; text-decoration: none; }
+.fire-btn:focus-visible { outline: 2px solid #d9480f; outline-offset: 4px; }
+.fire-face { display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 999px; color: #fff; font-size: 15.5px; font-weight: 700; text-shadow: 0 1px 2px rgb(110 20 0 / .55); background: linear-gradient(180deg, #e8590c, #c92a0a); box-shadow: 0 4px 0 #8f1d06, 0 8px 26px rgb(240 80 20 / .45), inset 0 1.5px 0 rgb(255 210 130 / .75); transition: filter .15s, transform .1s; }
+.fire-btn:hover .fire-face { filter: brightness(1.07); }
+.fire-btn:active .fire-face { transform: translateY(2px); }
+.fire-flames { position: absolute; z-index: -1; inset: auto 12px 24px; height: 24px; pointer-events: none; }
+.fire-flames svg { position: absolute; bottom: 0; margin-bottom: 8px; transform-origin: 50% 100%; overflow: visible; animation: fire-lick 1.2s ease-in-out infinite alternate; }
+.fire-flames i { position: absolute; bottom: 20px; width: 4px; height: 4px; border-radius: 50%; background: #ff8a1f; opacity: 0; animation: fire-spark 2.4s linear infinite; }
+@keyframes fire-lick { 0% { transform: scale(1, .72) skewX(-5deg); } 35% { transform: scale(.9, 1.05) skewX(4deg); } 70% { transform: scale(1.06, .85) skewX(-3deg); } 100% { transform: scale(.94, 1.15) skewX(5deg); } }
+@keyframes fire-spark { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(7px, -46px) scale(.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fire-flames svg, .fire-flames i { animation: none; } }

@@ -9,6 +9,8 @@ import { useQueries, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { SITE, useSeo } from '../lib/seo';
 import type { CourseDetail, LessonSummary, SubjectDetail } from '../lib/types';
+import { FireButton } from '../components/FireButton';
+import { isModel, prepLessons, seenVideos } from '../lib/parts';
 import { SegmentSearch } from '../components/SegmentSearch';
 import { SubjectCard } from './Subject';
 import { PlaylistUnitHeader, SoonGroup, TopicGroup } from './CoursePlaylist';
@@ -75,6 +77,10 @@ function PlainCoursePath() {
   const exercises = all.filter((l) => l.hasGame).length; // the Mock up exams
   const current = all.find((l) => !l.completed && canOpen(l)) ?? null;
   const premium = `/app/premium/${slug}`;
+  // Last Minute Prep starts at the first model question not watched yet on this device.
+  const asked = prepLessons(c, details as SubjectDetail[]).flatMap((l) => (l.parts ?? []).filter(isModel).map((m) => ({ l, part: m.id })));
+  const playable = asked.filter((x) => canOpen(x.l));
+  const prep = playable.find((x) => !x.l.completed && !(user && seenVideos(user.id, x.l.id).has(x.part))) ?? playable[0];
   // The same icon as this course's tile on Topics: the studio's choice for the programme subject, else the guess from its title.
   const tile = courseSubject(c, programs, user?.program);
   const hero = subjectIcon(tile?.subject.title ?? c.title, tile?.index ?? 0, tile?.subject.icon);
@@ -93,8 +99,14 @@ function PlainCoursePath() {
         </svg>
       </Link>
       <SubjectCard hero={hero} title={c.title} pct={pct} summary={c.tagline || c.description} total={total} exercises={exercises} exerciseWord="Mock exam" unlock={has ? null : premium}>
-        {/* The page's one main action: the next topic (2026-12-17). */}
-        {current ? (
+        {/* The page's one main action (2026-12-20, user): every model question of the subject, one after another. A
+            subject without any keeps Start. */}
+        {prep ? (
+          <div className="max-sm:col-span-2 max-sm:mt-1">
+            <FireButton to={`/app/watch/${prep.l.id}?part=${encodeURIComponent(prep.part)}&prep=1`} label={`Last Minute Prep: all ${asked.length} model questions of ${c.title}`}>Last Minute Prep</FireButton>
+            <p className="mb-0 mt-[14px] text-center text-[12.5px] text-[#5B5F6B] dark:text-[#a3a3a3] max-sm:mb-1 max-sm:mt-3">{asked.length === 1 ? '1 model question' : `All ${asked.length} model questions, one by one`}</p>
+          </div>
+        ) : current ? (
           <div className="mt-6 max-sm:col-span-2 max-sm:mt-2">
             <p className="mb-2 truncate text-[12.5px] text-[#5B5F6B] dark:text-[#a3a3a3] max-sm:hidden">Up next: <span className="font-medium text-[#111318] dark:text-white">{current.topic ? `${current.topic} ` : ''}{current.title}</span></p>
             <Link to={`/app/watch/${current.id}`} aria-label={`${done ? 'Continue' : 'Start'} with ${current.title}`} className="flex h-11 items-center justify-center gap-2 rounded-full bg-[#3F51E0] px-4 text-sm font-semibold text-white shadow-[0_4px_0_#2c3bb0] transition hover:brightness-105 max-sm:h-10">

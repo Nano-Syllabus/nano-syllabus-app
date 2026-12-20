@@ -1,31 +1,32 @@
 // A model question as a video site plays a playlist (2026-12-20, user: "playlist format for the model questions … like
 // the youtube"): the video in the page, and beside it (under it on a phone) every model question of the unit, in order.
+// Last Minute Prep (`prep`, the same day) lists the whole subject's questions, unit by unit.
 // When one ends the next starts by itself; after the last one the page closes. The Lecture still opens alone.
-import { useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LessonBody, type OnSave } from '../content/LessonBody';
 import { prefetchLesson } from '../content/host';
 import { prefetch } from '../lib/api';
-import { isModel, LECTURE, questionText, seenVideos } from '../lib/parts';
+import { isModel, LECTURE, questionText, seenVideos, type PrepLesson } from '../lib/parts';
 import type { Lesson, LessonSummary } from '../lib/types';
 
-type Item = { key: string; lesson: LessonSummary; part: string; title: string; poster?: string; open: boolean; seen: boolean; href: string };
+type Item = { key: string; lesson: LessonSummary; part: string; title: string; poster?: string; open: boolean; seen: boolean; href: string; unit?: string };
 const bare = (t: string) => /^(model (question|answer)|past (paper|question))\s*\d*\s*$/i.test(t.trim());
 
-export function QuestionPlaylist({ l, part, lessons, owned, unit, back, userId, onSave, to }: {
-  l: Lesson; part: string; lessons: LessonSummary[]; owned: boolean; unit: string; back: string; userId?: string | number; onSave: OnSave;
+export function QuestionPlaylist({ l, part, lessons, prep, owned, unit, back, userId, onSave, to }: {
+  l: Lesson; part: string; lessons: (LessonSummary | PrepLesson)[]; prep?: boolean; owned: boolean; unit: string; back: string; userId?: string | number; onSave: OnSave;
   to: (lesson: number, part: string, open: boolean) => string;
 }) {
   const navigate = useNavigate();
-  const items = useMemo<Item[]>(() => (lessons.length ? [...lessons].sort((a, b) => (a.topic ?? '').localeCompare(b.topic ?? '', undefined, { numeric: true })) : [l]).flatMap((x) => {
+  const items = useMemo<Item[]>(() => (prep && lessons.length ? lessons : lessons.length ? [...lessons].sort((a, b) => (a.topic ?? '').localeCompare(b.topic ?? '', undefined, { numeric: true })) : [l]).flatMap((x) => {
     const open = x.id === l.id || owned || x.isPreview;
     const seen = userId != null ? seenVideos(userId, x.id) : new Set<string>();
     return (x.parts ?? []).filter(isModel).map((p, i) => ({
       key: `${x.id}:${p.id}`, lesson: x, part: p.id, title: bare(p.title) ? `${x.title}: model question ${i + 1}` : questionText(p.title),
-      poster: p.poster, open, seen: x.completed || seen.has(p.id), href: to(x.id, p.id, open),
+      poster: p.poster, open, seen: x.completed || seen.has(p.id), href: to(x.id, p.id, open), unit: 'unit' in x ? x.unit : undefined,
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [lessons, l, owned, userId, part]);
+  }), [lessons, l, owned, userId, part, prep]);
   const at = items.findIndex((x) => x.lesson.id === l.id && x.part === part);
   const now = items[at];
   const next = items.slice(at + 1).find((x) => x.open);
@@ -49,6 +50,7 @@ export function QuestionPlaylist({ l, part, lessons, owned, unit, back, userId, 
   useEffect(() => { window.scrollTo(0, 0); }, [l.id, part]);
 
   const title = now?.title ?? l.title;
+  const asked = (l.parts ?? []).filter(isModel);
   const topic = [l.topic ?? now?.lesson.topic, l.title].filter(Boolean).join(' ');
   return (
     <div className="min-h-[calc(100dvh/var(--z,1))] bg-white text-[#111318] dark:bg-[#0f0f10] dark:text-white">
@@ -63,7 +65,7 @@ export function QuestionPlaylist({ l, part, lessons, owned, unit, back, userId, 
         <main className="min-w-0">
           <div className="mx-auto overflow-hidden rounded-[14px] border border-[#E1E3E8] bg-white max-sm:rounded-none max-sm:border-x-0 dark:border-white/12" style={{ maxWidth: 'max(320px, calc((100dvh / var(--z, 1) - 250px) * 16 / 9))' }}>
             <LessonBody
-              lesson={{ ...l, solo: true, dock: true, part, partTitle: l.parts?.find((x) => x.id === part)?.title }}
+              lesson={{ ...l, solo: true, dock: true, part, partTitle: l.parts?.find((x) => x.id === part)?.title, partAt: asked.findIndex((x) => x.id === part), partOf: asked.length }}
               onSave={onSave}
               onExit={(wentBack) => {
                 const go = wentBack ? prev : next;
@@ -79,12 +81,12 @@ export function QuestionPlaylist({ l, part, lessons, owned, unit, back, userId, 
             </p>
           </div>
         </main>
-        <aside aria-label="Model questions playlist" className="min-w-0 max-sm:px-3">
+        <aside aria-label={prep ? 'Last Minute Prep playlist' : 'Model questions playlist'} className="min-w-0 max-sm:px-3">
           <div className="flex max-h-[calc(100dvh/var(--z,1)-84px)] flex-col overflow-hidden rounded-[14px] border border-[#E1E3E8] max-lg:max-h-none dark:border-white/12">
-            <div className="border-b border-[#E1E3E8] bg-[#F3EAF9] px-4 py-3 dark:border-white/12 dark:bg-[#7030A0]/25">
-              <h2 className="m-0 text-[17px] font-bold leading-6 text-[#7030A0] dark:text-[#d3b3ef]">Model questions</h2>
+            <div className={'border-b px-4 py-3 ' + (prep ? 'border-[#F3C9AE] bg-[#FFEFE4] dark:border-white/12 dark:bg-[#D9480F]/25' : 'border-[#E1E3E8] bg-[#F3EAF9] dark:border-white/12 dark:bg-[#7030A0]/25')}>
+              <h2 className={'m-0 text-[17px] font-bold leading-6 ' + (prep ? 'text-[#B93A08] dark:text-[#ffb38a]' : 'text-[#7030A0] dark:text-[#d3b3ef]')}>{prep ? 'Last Minute Prep' : 'Model questions'}</h2>
               <p className="mb-0 mt-[2px] flex gap-2 text-[13px] text-[#5B5F6B] dark:text-[#a3a3a3]">
-                <span className="truncate">{unit}</span>
+                <span className="truncate">{prep ? 'All model questions' : unit}</span>
                 <span className="shrink-0" aria-live="polite">{at + 1} / {items.length}</span>
               </p>
             </div>
@@ -112,7 +114,12 @@ export function QuestionPlaylist({ l, part, lessons, owned, unit, back, userId, 
                     {x.open && x.seen ? <span className="sr-only">Watched</span> : null}
                   </span>
                 );
-                return <li key={x.key} aria-current={on ? 'true' : undefined}>{on ? row : <Link to={x.href} className="block">{row}</Link>}</li>;
+                return (
+                  <Fragment key={x.key}>
+                    {prep && x.unit && x.unit !== items[i - 1]?.unit ? <li className="px-4 pb-1 pt-3 text-[12.5px] font-bold leading-[18px] text-[#B93A08] first:pt-1 dark:text-[#ffb38a]">{x.unit}</li> : null}
+                    <li aria-current={on ? 'true' : undefined}>{on ? row : <Link to={x.href} className="block">{row}</Link>}</li>
+                  </Fragment>
+                );
               })}
             </ol>
           </div>

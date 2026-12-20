@@ -115,7 +115,7 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
         {lecture ? (
           <Link to={questions.length ? toPart(LECTURE) : href} aria-current={current ? 'step' : undefined} aria-label={`Concept Video: ${l.title}${open ? '' : ', locked'}`} className={TILE}>
             <span className={TILE_PIC}>
-              <span aria-hidden className={'absolute inset-x-0 bottom-0 flex aspect-video items-center justify-center overflow-hidden rounded-[12px] border border-[#E1E3E8] transition group-hover:border-[#AEB6F2] dark:border-white/15 ' + (lecturePoster ? 'bg-[#E9EAEE]' : 'bg-[linear-gradient(135deg,#3F51E0,#6C7BF0)]')}>
+              <span aria-hidden className={'absolute inset-x-0 bottom-0 flex aspect-video items-center justify-center overflow-hidden rounded-[12px] border border-[#3F51E0] shadow-[0_2px_8px_rgba(63,81,224,0.18)] dark:border-[#8ea4ff] ' + (lecturePoster ? 'bg-[#E9EAEE]' : 'bg-[linear-gradient(135deg,#3F51E0,#6C7BF0)]')}>
                 {lecturePoster ? <Pic src={lecturePoster} className="absolute inset-0 h-full w-full object-cover" /> : null}
                 <BigPlay open={open} />
               </span>

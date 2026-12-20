@@ -28,6 +28,9 @@ export type PlayableLesson = {
   cssUrls?: string[];
   /** Open the player at this segment (its first slide's id), from the course page's search. */
   part?: string;
+  /** Which of the topic's model questions `part` is (from 0), and how many it has: older players name them differently. */
+  partAt?: number;
+  partOf?: number;
   partTitle?: string;
   /** Only this video of the topic: no list of the others, and its end goes back to the page (`onExit`). */
   solo?: boolean;
@@ -249,7 +252,7 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
               type: 'init',
               moduleUrl: abs(lesson.moduleUrl!),
               cssUrls: (lesson.cssUrls ?? []).map(abs),
-              lesson: { id: lesson.id, title: lesson.title, durationSeconds: lesson.durationSeconds, ...(lesson.part ? { part: lesson.part, partTitle: lesson.partTitle } : {}), ...(lesson.solo ? { solo: true } : {}), ...(lesson.dock ? { dock: true } : {}) },
+              lesson: { id: lesson.id, title: lesson.title, durationSeconds: lesson.durationSeconds, ...(lesson.part ? { part: lesson.part, partTitle: lesson.partTitle, partAt: lesson.partAt, partOf: lesson.partOf } : {}), ...(lesson.solo ? { solo: true } : {}), ...(lesson.dock ? { dock: true } : {}) },
               theme: getTheme(),
             },
             '*',

@@ -1,7 +1,7 @@
 // A topic's videos (2026-12-20, user: "going inside video will open that video part only nothing else"): the Lecture
 // (all its chapters) and each model question. A row of the course page opens one of them alone: /app/watch/:id?part=
 // LECTURE or a segment's id.
-import type { LessonSummary } from './types';
+import type { CourseDetail, LessonSummary, SubjectDetail } from './types';
 
 type Part = NonNullable<LessonSummary['parts']>[number];
 export const LECTURE = 'lecture';
@@ -32,4 +32,15 @@ export function finishedVideo(user: string | number, lesson: number, parts: Part
   seen.add(videoOf(parts, part));
   try { localStorage.setItem(seenKey(user, lesson), JSON.stringify([...seen])); } catch { /* private mode */ }
   return [...new Set(parts.map((p) => videoOf(parts, p.id)))].every((v) => seen.has(v));
+}
+
+/** A lesson with the unit it is in ("Unit 2 · Problem solving using computer"), for Last Minute Prep. */
+export type PrepLesson = LessonSummary & { unit: string };
+const byTopic = (a: LessonSummary, b: LessonSummary) => (a.topic ?? '').localeCompare(b.topic ?? '', undefined, { numeric: true });
+/** Every lesson of the subject in syllabus order: unit by unit, topic by topic. */
+export function prepLessons(c: CourseDetail, details: SubjectDetail[]): PrepLesson[] {
+  return c.subjects.flatMap((s, i) => {
+    const unit = `Unit ${i + 1} · ${s.title.replace(/^Unit \d+\s*·\s*/, '')}`;
+    return [...(details.find((d) => d.slug === s.slug)?.lessons ?? [])].sort(byTopic).map((l) => ({ ...l, unit }));
+  });
 }

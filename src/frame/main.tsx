@@ -90,20 +90,25 @@ const NAME = ':is(.pl-title, .pl-marquee)';
  * moved by its own controls, the playlist for a model question and the progress bar for a segment of the video. The
  * picture is hidden and silent meanwhile, at most 6 s; if the segment is not found the lesson plays from its start.
  */
-async function startAtSegment(title: string) {
+async function startAtSegment(title: string, nth = -1, count = 0) {
   const plain = (s?: string | null) => (s ?? '').replace(/\s*[-–—(]?\s*\b(contd|cont'?d|continued|cont)\b\.?\)?\s*$/i, '').replace(/[$\s]+/g, ' ').trim().toLowerCase();
   const want = plain(title);
   // the site keeps a question's first 160 characters
   const is = (s?: string | null) => { const name = plain(s); return name === want || (want.length > 120 && name.startsWith(want)); };
   const text = (q: string) => document.querySelector(q)?.textContent;
-  const here = () => is(text('.scene-chap')) || is(text(`.pl-item.on ${NAME}`));
+  // The player's list is the concept video, then the model questions in the page's order. Its names can differ from the
+  // page's (2026-12-20: "Model Question 2", or none, in older lessons), so a question is found by its place when the
+  // two lists are as long.
+  const list = () => [...document.querySelectorAll<HTMLElement>('.pl-item')];
+  const placed = () => { const all = list(), at = all.length - count + nth; return nth >= 0 && (all.length === count + 1 || all.length === count) ? all[at] : undefined; };
+  const here = () => { const p = placed(); return p ? p.classList.contains('on') : is(text('.scene-chap')) || is(text(`.pl-item.on ${NAME}`)); };
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const capture = Element.prototype.setPointerCapture;
   seeking = true;
   root.style.opacity = '0';
   try {
     for (const end = Date.now() + 6000; Date.now() < end && !here(); await wait(60)) {
-      const item = [...document.querySelectorAll<HTMLElement>('.pl-item')].find((b) => is(b.querySelector(NAME)?.textContent));
+      const item = placed() ?? list().find((b) => is(b.querySelector(NAME)?.textContent));
       if (item) { item.click(); await wait(150); continue; }
       const bar = document.querySelector<HTMLElement>('.scene-progress');
       const breaks = bar ? [...bar.querySelectorAll<HTMLElement>('.sp-chap')] : [];
@@ -314,7 +319,8 @@ window.addEventListener('message', async (e: MessageEvent<Msg>) => {
     );
     requestAnimationFrame(() => send({ type: 'shown' }));
     const picked = (m.lesson as { partTitle?: unknown } | undefined)?.partTitle;
-    if (typeof picked === 'string' && picked) await startAtSegment(picked);
+    const { partAt, partOf } = (m.lesson ?? {}) as { partAt?: number; partOf?: number };
+    if (typeof picked === 'string' && picked) await startAtSegment(picked, partAt, partOf);
     if (only) watchAlone();
   } catch (err) {
     const message = String((err as Error)?.message ?? err);
