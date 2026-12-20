@@ -8,10 +8,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { LessonBody, type OnSave } from '../content/LessonBody';
 import { prefetchLesson } from '../content/host';
 import { prefetch } from '../lib/api';
-import { isModel, LECTURE, questionText, seenVideos, type PrepLesson } from '../lib/parts';
+import { VideoLength } from '../components/VideoLength';
+import { isModel, LECTURE, questionText, seenVideos, videoSeconds, type PrepLesson } from '../lib/parts';
 import type { Lesson, LessonSummary } from '../lib/types';
 
-type Item = { key: string; lesson: LessonSummary; part: string; title: string; poster?: string; open: boolean; seen: boolean; href: string; unit?: string };
+type Item = { key: string; lesson: LessonSummary; part: string; title: string; poster?: string; seconds: number; open: boolean; seen: boolean; href: string; unit?: string };
 const bare = (t: string) => /^(model (question|answer)|past (paper|question))\s*\d*\s*$/i.test(t.trim());
 
 export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, unit, back, userId, onSave, to }: {
@@ -19,19 +20,21 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
   to: (lesson: number, part: string, open: boolean) => string;
 }) {
   const navigate = useNavigate();
+  // the Concept Video, from its start or from one of its chapters (the course page's search)
+  const lecture = part === LECTURE || !!l.parts?.some((p) => p.id === part && !isModel(p));
   const items = useMemo<Item[]>(() => (prep && lessons.length ? lessons : lessons.length ? [...lessons].sort((a, b) => (a.topic ?? '').localeCompare(b.topic ?? '', undefined, { numeric: true })) : [l]).flatMap((x) => {
     const open = x.id === l.id || owned || x.isPreview;
     const seen = userId != null ? seenVideos(userId, x.id) : new Set<string>();
     const concept: Item[] = topicOnly && x.parts?.some((p) => !isModel(p)) ? [{
-      key: `${x.id}:${LECTURE}`, lesson: x, part: LECTURE, title: 'Concept Video', poster: x.parts.find((p) => !isModel(p))?.poster, open, seen: x.completed || seen.has(LECTURE), href: to(x.id, LECTURE, open),
+      key: `${x.id}:${LECTURE}`, lesson: x, part: LECTURE, title: 'Concept Video', poster: x.parts.find((p) => !isModel(p))?.poster, seconds: videoSeconds(x.parts, LECTURE), open, seen: x.completed || seen.has(LECTURE), href: to(x.id, LECTURE, open),
     }] : [];
     return concept.concat((x.parts ?? []).filter(isModel).map((p, i) => ({
       key: `${x.id}:${p.id}`, lesson: x, part: p.id, title: bare(p.title) ? `${x.title}: model question ${i + 1}` : questionText(p.title),
-      poster: p.poster, open, seen: x.completed || seen.has(p.id), href: to(x.id, p.id, open), unit: 'unit' in x ? x.unit : undefined,
+      poster: p.poster, seconds: p.seconds ?? 0, open, seen: x.completed || seen.has(p.id), href: to(x.id, p.id, open), unit: 'unit' in x ? x.unit : undefined,
     })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [lessons, l, owned, userId, part, prep, topicOnly]);
-  const at = items.findIndex((x) => x.lesson.id === l.id && x.part === part);
+  const at = items.findIndex((x) => x.lesson.id === l.id && x.part === (lecture ? LECTURE : part));
   const now = items[at];
   const next = items.slice(at + 1).find((x) => x.open);
   const prev = items.slice(0, Math.max(0, at)).reverse().find((x) => x.open);
@@ -53,7 +56,6 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
   }, [at, items.length]);
   useEffect(() => { window.scrollTo(0, 0); }, [l.id, part]);
 
-  const lecture = part === LECTURE;
   const title = lecture ? l.title : now?.title ?? l.title;
   const asked = (l.parts ?? []).filter(isModel);
   const topic = [l.topic ?? now?.lesson.topic, l.title].filter(Boolean).join(' ');
@@ -71,7 +73,7 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
           <div className="mx-auto overflow-hidden rounded-[14px] border border-[#E1E3E8] bg-white max-sm:rounded-none max-sm:border-x-0 dark:border-white/12" style={{ maxWidth: 'max(320px, calc((100dvh / var(--z, 1) - 250px) * 16 / 9))' }}>
             <LessonBody
               key={lecture ? `${l.id}:lecture` : 'question'}
-              lesson={lecture ? { ...l, solo: true, dock: true } : { ...l, solo: true, dock: true, part, partTitle: l.parts?.find((x) => x.id === part)?.title, partAt: asked.findIndex((x) => x.id === part), partOf: asked.length }}
+              lesson={lecture ? { ...l, solo: true, dock: true, ...(part === LECTURE ? {} : { part, partTitle: l.parts?.find((x) => x.id === part)?.title }) } : { ...l, solo: true, dock: true, part, partTitle: l.parts?.find((x) => x.id === part)?.title, partAt: asked.findIndex((x) => x.id === part), partOf: asked.length }}
               onSave={onSave}
               onExit={(wentBack) => {
                 const go = wentBack ? prev : next;
@@ -109,8 +111,9 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
                       {!x.open ? (
                         <span className="absolute inset-0 flex items-center justify-center text-[#3a3d46]"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg></span>
                       ) : x.seen ? (
-                        <span className="absolute bottom-1 right-1 flex items-center gap-1 rounded-[4px] bg-black/75 px-[5px] text-[10.5px] font-semibold leading-[16px] text-white">Watched</span>
+                        <span className="absolute left-1 top-1 rounded-[4px] bg-black/75 px-[5px] text-[10.5px] font-semibold leading-[16px] text-white">Watched</span>
                       ) : null}
+                      <VideoLength seconds={x.seconds} small />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 text-[14px] font-semibold leading-[1.35]">{x.title}</span>

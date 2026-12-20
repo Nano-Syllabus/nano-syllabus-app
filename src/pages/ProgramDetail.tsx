@@ -7,7 +7,9 @@ import { PHONE, PHONE_INTL } from '../lib/contact';
 import { useAuth } from '../lib/auth';
 import { plural } from '../lib/format';
 import { SITE, useSeo } from '../lib/seo';
-import type { CourseCard, CourseDetail, User } from '../lib/types';
+import { isModel, LECTURE, videoSeconds } from '../lib/parts';
+import type { CourseCard, CourseDetail, Lesson, User } from '../lib/types';
+import { VideoLength } from '../components/VideoLength';
 import { subjectIcon } from './Topics';
 import { SiteFooter, SiteHeader } from '../components/SiteChrome';
 
@@ -36,6 +38,12 @@ const hours = (min: number | undefined) => (min === undefined ? '—' : `${Math.
 /** The card shows the very video it opens (2026-12-07, user): its poster when the studio made one, else the real
  *  player paused on the first slide (the sealed lesson frame in still mode, `?still=first.0.0` = first video,
  *  first beat), laid out at 1280×720 and scaled to fit the card. Nothing is laid over it but the play button (user 2026-12-07: no number, title or shade). */
+/** Its length, bottom right: the Concept Video's, which is what the card opens. */
+function DemoLength({ lesson }: { lesson?: number }) {
+  const { data } = useQuery<Pick<Lesson, 'parts' | 'durationSeconds'>>(lesson ? `lesson:${lesson}` : null, lesson ? `/api/lessons/${lesson}` : '');
+  return data ? <span className="pointer-events-none"><VideoLength seconds={data.parts?.length ? videoSeconds(data.parts, data.parts.some((p) => isModel(p)) ? LECTURE : undefined) : data.durationSeconds} /></span> : null;
+}
+
 function DemoThumb({ lesson }: { lesson?: number }) {
   const { data } = useQuery<{ posterUrl?: string; moduleUrl?: string; cssUrls?: string[]; title?: string; id?: number }>(lesson ? `lesson:${lesson}` : null, lesson ? `/api/lessons/${lesson}` : '');
   if (!data) return null;
@@ -268,6 +276,7 @@ export default function ProgramDetail() {
                 </span>
               </Link>
               <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-white px-3.5 py-1.5 text-[13px] font-semibold text-[#0f1713] shadow-sm">Free preview lesson</span>
+              <DemoLength lesson={firstDemo?.d?.lesson} />
             </div>
 
             {/* Body: black, as asked; only this card's lower part. */}

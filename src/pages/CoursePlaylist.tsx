@@ -7,7 +7,9 @@ import { Link } from 'react-router-dom';
 import type { LessonSummary } from '../lib/types';
 import { ExamThumb } from '../game/ExamThumb';
 import { bestStars } from '../game/stars';
-import { isModel, LECTURE } from '../lib/parts';
+import { VideoLength } from '../components/VideoLength';
+import { duration } from '../lib/format';
+import { isModel, LECTURE, videoSeconds } from '../lib/parts';
 
 const TIER = [
   { name: 'Not played', fill: '#D3D5DB' },
@@ -60,6 +62,7 @@ const TILE_PIC = 'relative isolate block aspect-[5/3]';
 function QuestionPile({ questions, open, to, title }: { questions: NonNullable<LessonSummary['parts']>; open: boolean; to: string; title: string }) {
   const n = questions.length;
   const [top, back] = questions;
+  const secs = videoSeconds(questions);
   const card = 'absolute bottom-0 left-0 aspect-video overflow-hidden rounded-[12px] border border-[#C39BDD] bg-white shadow-[0_2px_8px_rgba(112,48,160,0.18)] dark:border-[#9A6BC0] dark:bg-[#2a1a3a] ';
   return (
     <Link to={to} aria-label={`Model questions of ${title}: ${n} ${n === 1 ? 'question' : 'questions'}${open ? '' : ', locked'}`} className={TILE}>
@@ -72,7 +75,7 @@ function QuestionPile({ questions, open, to, title }: { questions: NonNullable<L
         <span aria-hidden className={card + 'flex items-center justify-center ' + (back ? 'w-[92%]' : 'w-full')}>
           {top.poster ? <Pic src={top.poster} className="absolute inset-0 h-full w-full object-cover" /> : null}
           <BigPlay open={open} />
-          <span className="absolute bottom-[6px] right-[6px] rounded-[6px] bg-[#7030A0] px-2 text-[12px] font-semibold leading-[20px] text-white">{n} {n === 1 ? 'question' : 'questions'}</span>
+          <span className="absolute bottom-[6px] right-[6px] rounded-[6px] bg-[#7030A0] px-2 text-[12px] font-semibold leading-[20px] text-white">{n} {n === 1 ? 'question' : 'questions'}{secs ? ` · ${duration(secs)}` : ''}</span>
         </span>
       </span>
       <span className="mt-2 block text-[13.5px] font-semibold leading-[20px] text-[#7030A0] dark:text-[#d3b3ef]">Model questions</span>
@@ -90,7 +93,7 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
   const questions = parts.filter((p) => isModel(p));
   const lecturePoster = parts.find((p) => !isModel(p) && p.poster)?.poster ?? l.posterUrl;
   const count = (lecture ? 1 : 0) + questions.length;
-  const meta = [`${count} ${count === 1 ? 'video' : 'videos'}`, mins(l.durationSeconds)].filter(Boolean).join(' · ');
+  const meta = [`${count} ${count === 1 ? 'video' : 'videos'}`, mins(videoSeconds(parts) || l.durationSeconds)].filter(Boolean).join(' · ');
   return (
     <section
       className={'rounded-[20px] border bg-white dark:bg-[#141414] ' + (current ? 'border-[#AEB6F2] shadow-[0_6px_20px_rgba(63,81,224,0.10)] dark:border-[#3F51E0]/70' : 'border-[#E1E3E8] dark:border-white/12') + (first ? ' mt-3' : ' mt-4')}
@@ -118,6 +121,7 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
               <span aria-hidden className={'absolute inset-x-0 bottom-0 flex aspect-video items-center justify-center overflow-hidden rounded-[12px] border border-[#3F51E0] shadow-[0_2px_8px_rgba(63,81,224,0.18)] dark:border-[#8ea4ff] ' + (lecturePoster ? 'bg-[#E9EAEE]' : 'bg-[linear-gradient(135deg,#3F51E0,#6C7BF0)]')}>
                 {lecturePoster ? <Pic src={lecturePoster} className="absolute inset-0 h-full w-full object-cover" /> : null}
                 <BigPlay open={open} />
+                <VideoLength seconds={parts.length ? videoSeconds(parts, LECTURE) : l.durationSeconds} />
               </span>
             </span>
             <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] font-semibold leading-[20px] text-[#3F51E0] dark:text-[#8ea4ff]">

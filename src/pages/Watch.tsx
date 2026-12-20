@@ -56,7 +56,7 @@ export default function Watch() {
   const { id = '' } = useParams();
   const routeLocation = useLocation();
   const navigate = useNavigate();
-  const part = new URLSearchParams(routeLocation.search).get('part') ?? undefined;
+  const picked = new URLSearchParams(routeLocation.search).get('part') ?? undefined;
   const prep = new URLSearchParams(routeLocation.search).has('prep'); // Last Minute Prep: the whole subject's model questions
   // Signed out: only demo (preview) lessons play; everything else asks to sign up, and no progress is saved.
   const { user } = useAuth();
@@ -68,6 +68,9 @@ export default function Watch() {
   const [videoErrorId, setVideoErrorId] = useState<number | null>(null);
   const key = `lesson:${id}`;
   const { data: l, error } = useQuery<Lesson>(key, `/api/lessons/${encodeURIComponent(id)}`);
+  // Opened without saying which video (a free preview, the demo): the Concept Video, with the topic's videos beside it,
+  // not the player's own old list (2026-12-20, user: "show right videos in playlist").
+  const part = picked ?? (l?.parts?.some((p) => isModel(p)) && l.parts.some((p) => !isModel(p)) ? LECTURE : undefined);
   const subjectKey = l ? `subject:${l.course.slug}/${l.subject.slug}` : null;
   const { data: subject } = useQuery<SubjectDetail>(
     subjectKey,
@@ -129,8 +132,8 @@ export default function Watch() {
   // The Concept Video has the topic's own list beside it: itself and its model questions (2026-12-20, user: "i want it
   // back"). `list=topic` keeps that list while going through it.
   // A model question plays in the page with the unit's model questions beside it, like a video site's playlist.
-  if (solo && !l.locked && (part === LECTURE || l.parts?.some((p) => p.id === part && isModel(p)))) {
-    const topic = part === LECTURE || new URLSearchParams(routeLocation.search).get('list') === 'topic';
+  if (solo && !l.locked && (part === LECTURE || l.parts?.some((p) => p.id === part))) {
+    const topic = !l.parts!.some((p) => p.id === part && isModel(p)) || new URLSearchParams(routeLocation.search).get('list') === 'topic';
     const q = (p: string) => `?part=${encodeURIComponent(p)}${p === LECTURE ? '' : topic ? '&list=topic' : prep ? '&prep=1' : ''}`;
     return <QuestionPlaylist l={l} part={part!} lessons={topic ? lessons.filter((x) => x.id === l.id) : prepList ?? subject?.lessons ?? []} prep={prep && !topic} topicOnly={topic} owned={!!subject?.owned} unit={l.subject.title} back={back} userId={user?.id} onSave={saveSolo}
       to={(lid, p, open) => (open ? `${watchTo(lid)}${q(p)}` : guest ? signup(`/app/watch/${lid}${q(p)}`) : `/app/premium/${l.course.slug}`)} />;

@@ -19,6 +19,13 @@ export function questionText(title: string): string {
 /** The video a segment belongs to: a chapter of the lecture is in the Lecture, a model question is its own. */
 const videoOf = (parts: Part[], part: string) => { const p = parts.find((x) => x.id === part); return p && isModel(p) ? p.id : LECTURE; };
 
+/** How long a topic's video plays, in seconds: the Concept Video (all its chapters), one model question by its id, or
+ *  everything when `part` is left out. 0 = not known (then no length is shown, never a guess). */
+export function videoSeconds(parts: Part[] | undefined, part?: string): number {
+  const mine = (parts ?? []).filter((p) => (part === undefined ? true : part === LECTURE ? !isModel(p) : p.id === part));
+  return mine.every((p) => p.seconds) ? mine.reduce((n, p) => n + p.seconds!, 0) : 0;
+}
+
 const seenKey = (user: string | number, lesson: number) => `ns-videos:${user}:${lesson}`;
 /** The topic's videos watched to the end on this device. */
 export function seenVideos(user: string | number, lesson: number): Set<string> {
