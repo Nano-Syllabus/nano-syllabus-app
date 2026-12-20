@@ -2,6 +2,7 @@
 // 160:4402): the subject card on the left; on the right the unit header and
 // a winding path of lessons, the current one marked by the mascot, with a
 // floating search over topics and video segments. Lessons are the subject's real lessons.
+import { UnitHeading } from './CoursePlaylist';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
 import { SegmentSearch } from '../components/SegmentSearch';
@@ -166,18 +167,6 @@ export function SubjectCard({ hero, title, pct, summary, total, exercises, exerc
   );
 }
 
-/** The "Unit N" header card above a unit's path. */
-export function UnitHeader({ no, title }: { no: number; title: string }) {
-  return (
-    <div className="rounded-[20.7px] bg-[#7491ff] pb-[5px] dark:bg-[#2c4ff0]">
-      <div className="rounded-[18.1px] border border-[#7491ff] bg-white px-6 pb-[12.29px] pt-[11.26px] text-center dark:border-[#2c4ff0] dark:bg-[#141414]">
-        <p className="text-xs font-semibold leading-4 tracking-[0.12px] text-[#3d5bd9] dark:text-[#5b7bff] max-sm:text-[#7491ff]">Unit {no}</p>
-        <p className="mt-[3px] font-clash text-[15.52px] font-medium leading-[23.28px] text-black dark:text-white">{title}</p>
-      </div>
-    </div>
-  );
-}
-
 export default function Subject() {
   const { slug = '', subject = '' } = useParams();
   const { user } = useAuth();
@@ -217,7 +206,7 @@ export default function Subject() {
 
       <section className="relative min-w-0">
         {total ? <SegmentSearch lessons={s.lessons} current={current} canOpen={canOpen} premium={premium} /> : null}
-        <UnitHeader no={unitNo} title={s.title.replace(/^Unit \d+\s*·\s*/, '')} />
+        <UnitHeading no={unitNo} title={s.title.replace(/^Unit \d+\s*·\s*/, '')} />
         {total === 0 ? (
           <p className="mt-16 text-center text-sm text-[#6d7971]">Lessons for this subject are on the way.</p>
         ) : (

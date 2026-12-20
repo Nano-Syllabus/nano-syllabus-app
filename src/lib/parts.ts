@@ -34,13 +34,13 @@ export function finishedVideo(user: string | number, lesson: number, parts: Part
   return [...new Set(parts.map((p) => videoOf(parts, p.id)))].every((v) => seen.has(v));
 }
 
-/** A lesson with the unit it is in ("Unit 2 · Problem solving using computer"), for Last Minute Prep. */
+/** A lesson with the unit it is in ("Unit 2: Problem solving using computer"), for Last Minute Prep. */
 export type PrepLesson = LessonSummary & { unit: string };
 const byTopic = (a: LessonSummary, b: LessonSummary) => (a.topic ?? '').localeCompare(b.topic ?? '', undefined, { numeric: true });
 /** Every lesson of the subject in syllabus order: unit by unit, topic by topic. */
 export function prepLessons(c: CourseDetail, details: SubjectDetail[]): PrepLesson[] {
   return c.subjects.flatMap((s, i) => {
-    const unit = `Unit ${i + 1} · ${s.title.replace(/^Unit \d+\s*·\s*/, '')}`;
+    const unit = `Unit ${i + 1}: ${s.title.replace(/^Unit \d+\s*·\s*/, '')}`;
     return [...(details.find((d) => d.slug === s.slug)?.lessons ?? [])].sort(byTopic).map((l) => ({ ...l, unit }));
   });
 }

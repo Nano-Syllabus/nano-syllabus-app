@@ -9,11 +9,10 @@ import { useQueries, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { SITE, useSeo } from '../lib/seo';
 import type { CourseDetail, LessonSummary, SubjectDetail } from '../lib/types';
-import { FireButton } from '../components/FireButton';
 import { isModel, prepLessons, seenVideos } from '../lib/parts';
 import { SegmentSearch } from '../components/SegmentSearch';
 import { SubjectCard } from './Subject';
-import { PlaylistUnitHeader, SoonGroup, TopicGroup } from './CoursePlaylist';
+import { UnitHeading, SoonGroup, TopicGroup } from './CoursePlaylist';
 import { subjectIcon } from './Topics';
 import { courseSubject, usePrograms } from '../data/curriculum';
 
@@ -102,9 +101,9 @@ function PlainCoursePath() {
         {/* The page's one main action (2026-12-20, user): every model question of the subject, one after another. A
             subject without any keeps Start. */}
         {prep ? (
-          <div className="max-sm:col-span-2 max-sm:mt-1">
-            <FireButton to={`/app/watch/${prep.l.id}?part=${encodeURIComponent(prep.part)}&prep=1`} label={`Last Minute Prep: all ${asked.length} model questions of ${c.title}`}>Last Minute Prep</FireButton>
-            <p className="mb-0 mt-[14px] text-center text-[12.5px] text-[#5B5F6B] dark:text-[#a3a3a3] max-sm:mb-1 max-sm:mt-3">{asked.length === 1 ? '1 model question' : `All ${asked.length} model questions, one by one`}</p>
+          <div className="mt-6 max-sm:col-span-2 max-sm:mt-3">
+            <Link to={`/app/watch/${prep.l.id}?part=${encodeURIComponent(prep.part)}&prep=1`} aria-label={`Last Minute Prep: all ${asked.length} model questions of ${c.title}`} className="flex h-11 items-center justify-center rounded-full border-[1.5px] border-[#3F51E0] px-4 text-[15px] font-semibold text-[#3F51E0] transition hover:bg-[#F1F2FD] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3F51E0] dark:border-[#8ea4ff] dark:text-[#b4c1ff] dark:hover:bg-white/8">Last Minute Prep</Link>
+            <p className="mb-0 mt-2.5 text-center text-[12.5px] text-[#5B5F6B] dark:text-[#a3a3a3] max-sm:mb-1">{asked.length === 1 ? '1 model question' : `All ${asked.length} model questions, one by one`}</p>
           </div>
         ) : current ? (
           <div className="mt-6 max-sm:col-span-2 max-sm:mt-2">
@@ -135,10 +134,9 @@ function PlainCoursePath() {
           // No topics or lessons yet: the unit's description lists its syllabus
           // topics, so show those as greyed stops on the path.
           if (!stops.length) descTopics(s.description).forEach((t, k) => stops.push({ soon: t, key: `d-${k}` }));
-          const doneHere = lessons.filter((l) => l.completed).length;
           return (
             <div key={s.slug} data-unit={ui} className={ui ? 'mt-10' : 'mt-5'}>
-              <PlaylistUnitHeader no={ui + 1} title={unitTitle(s.title)} topics={stops.length} done={doneHere} />
+              <UnitHeading no={ui + 1} title={unitTitle(s.title)} />
               {stops.length ? (
                 stops.map((x, i) =>
                   'lesson' in x ? (

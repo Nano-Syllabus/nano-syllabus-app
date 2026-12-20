@@ -157,13 +157,7 @@ export function SoonGroup({ title, first }: { title: string; first: boolean }) {
   );
 }
 
-/** "Unit N" header with the unit's counts: one line where it fits (2026-12-20). */
-export function PlaylistUnitHeader({ no, title, topics, done }: { no: number; title: string; topics: number; done: number }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[16px] border border-[#AEB6F2] border-b-[4px] border-b-[#7C8BEA] bg-white px-4 py-3 dark:border-[#3F51E0]/60 dark:bg-[#141414]">
-      <span className="shrink-0 rounded-full bg-[#3F51E0] px-[10px] text-[12.5px] font-semibold leading-[24px] text-white">Unit {no}</span>
-      <h2 className="m-0 min-w-0 flex-1 basis-[220px] font-clash text-[17px] font-medium leading-[1.3] text-[#111318] dark:text-white">{title}</h2>
-      <span className="text-[13px] text-[#5B5F6B] dark:text-[#a3a3a3]">{done ? `${done} of ${topics} topics done` : `${topics} ${topics === 1 ? 'topic' : 'topics'}`}</span>
-    </div>
-  );
+/** A unit's heading, plain text "Unit 1: name" with no card around it (2026-12-20, user). */
+export function UnitHeading({ no, title }: { no: number; title: string }) {
+  return <h2 className="m-0 px-1 font-clash text-[20px] font-medium leading-[1.3] text-[#111318] dark:text-white max-sm:text-[18px]">Unit {no}: {title}</h2>;
 }

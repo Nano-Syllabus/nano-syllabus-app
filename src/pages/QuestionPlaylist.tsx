@@ -83,8 +83,8 @@ export function QuestionPlaylist({ l, part, lessons, prep, owned, unit, back, us
         </main>
         <aside aria-label={prep ? 'Last Minute Prep playlist' : 'Model questions playlist'} className="min-w-0 max-sm:px-3">
           <div className="flex max-h-[calc(100dvh/var(--z,1)-84px)] flex-col overflow-hidden rounded-[14px] border border-[#E1E3E8] max-lg:max-h-none dark:border-white/12">
-            <div className={'border-b px-4 py-3 ' + (prep ? 'border-[#F3C9AE] bg-[#FFEFE4] dark:border-white/12 dark:bg-[#D9480F]/25' : 'border-[#E1E3E8] bg-[#F3EAF9] dark:border-white/12 dark:bg-[#7030A0]/25')}>
-              <h2 className={'m-0 text-[17px] font-bold leading-6 ' + (prep ? 'text-[#B93A08] dark:text-[#ffb38a]' : 'text-[#7030A0] dark:text-[#d3b3ef]')}>{prep ? 'Last Minute Prep' : 'Model questions'}</h2>
+            <div className="border-b border-[#E1E3E8] bg-[#F3EAF9] px-4 py-3 dark:border-white/12 dark:bg-[#7030A0]/25">
+              <h2 className="m-0 text-[17px] font-bold leading-6 text-[#7030A0] dark:text-[#d3b3ef]">{prep ? 'Last Minute Prep' : 'Model questions'}</h2>
               <p className="mb-0 mt-[2px] flex gap-2 text-[13px] text-[#5B5F6B] dark:text-[#a3a3a3]">
                 <span className="truncate">{prep ? 'All model questions' : unit}</span>
                 <span className="shrink-0" aria-live="polite">{at + 1} / {items.length}</span>
@@ -116,7 +116,7 @@ export function QuestionPlaylist({ l, part, lessons, prep, owned, unit, back, us
                 );
                 return (
                   <Fragment key={x.key}>
-                    {prep && x.unit && x.unit !== items[i - 1]?.unit ? <li className="px-4 pb-1 pt-3 text-[12.5px] font-bold leading-[18px] text-[#B93A08] first:pt-1 dark:text-[#ffb38a]">{x.unit}</li> : null}
+                    {prep && x.unit && x.unit !== items[i - 1]?.unit ? <li className="px-4 pb-1 pt-3 text-[12.5px] font-bold leading-[18px] text-[#7030A0] first:pt-1 dark:text-[#d3b3ef]">{x.unit}</li> : null}
                     <li aria-current={on ? 'true' : undefined}>{on ? row : <Link to={x.href} className="block">{row}</Link>}</li>
                   </Fragment>
                 );
