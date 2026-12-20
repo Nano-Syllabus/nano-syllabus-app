@@ -159,5 +159,5 @@ export function SoonGroup({ title, first }: { title: string; first: boolean }) {
 
 /** A unit's heading, plain text "Unit 1: name" with no card around it (2026-12-20, user). */
 export function UnitHeading({ no, title }: { no: number; title: string }) {
-  return <h2 className="m-0 px-1 font-clash text-[20px] font-medium leading-[1.3] text-[#111318] dark:text-white max-sm:text-[18px]">Unit {no}: {title}</h2>;
+  return <h2 className="m-0 px-1 pb-[5px] pt-[10px] font-clash text-[20px] font-semibold leading-[1.3] text-[#111318] dark:text-white max-sm:text-[18px]">Unit {no}: {title}</h2>;
 }

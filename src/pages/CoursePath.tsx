@@ -102,7 +102,7 @@ function PlainCoursePath() {
             subject without any keeps Start. */}
         {prep ? (
           <div className="mt-6 max-sm:col-span-2 max-sm:mt-3">
-            <Link to={`/app/watch/${prep.l.id}?part=${encodeURIComponent(prep.part)}&prep=1`} aria-label={`Last Minute Prep: all ${asked.length} model questions of ${c.title}`} className="flex h-11 items-center justify-center rounded-full border-[1.5px] border-[#3F51E0] px-4 text-[15px] font-semibold text-[#3F51E0] transition hover:bg-[#F1F2FD] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3F51E0] dark:border-[#8ea4ff] dark:text-[#b4c1ff] dark:hover:bg-white/8">Last Minute Prep</Link>
+            <Link to={`/app/watch/${prep.l.id}?part=${encodeURIComponent(prep.part)}&prep=1`} aria-label={`Last Minute Prep: all ${asked.length} model questions of ${c.title}`} className="flex h-11 items-center justify-center rounded-full border-[1.5px] border-[#3F51E0] px-4 text-[15px] font-semibold text-[#3F51E0] transition hover:bg-[#F1F2FD] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3F51E0] dark:border-[#8ea4ff] dark:text-[#b4c1ff] dark:hover:bg-white/8"><span aria-hidden className="mr-2">🔥</span>Last Minute Prep</Link>
             <p className="mb-0 mt-2.5 text-center text-[12.5px] text-[#5B5F6B] dark:text-[#a3a3a3] max-sm:mb-1">{asked.length === 1 ? '1 model question' : `All ${asked.length} model questions, one by one`}</p>
           </div>
         ) : current ? (
