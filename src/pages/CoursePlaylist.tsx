@@ -116,7 +116,7 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
       </header>
       <div className="grid grid-cols-3 gap-[18px] px-4 pb-4 max-sm:grid-cols-2 max-sm:gap-x-[14px] max-sm:gap-y-3 max-sm:px-3 max-sm:pb-3">
         {lecture ? (
-          <Link to={questions.length ? toPart(LECTURE) : href} aria-current={current ? 'step' : undefined} aria-label={`Concept Video: ${l.title}${open ? '' : ', locked'}`} className={TILE}>
+          <Link to={questions.length ? toPart(LECTURE) : href} aria-current={current ? 'step' : undefined} aria-label={`Deep Dive into Concept: ${l.title}${open ? '' : ', locked'}`} className={TILE}>
             <span className={TILE_PIC}>
               <span aria-hidden className={'absolute inset-x-0 bottom-0 flex aspect-video items-center justify-center overflow-hidden rounded-[12px] border border-[#3F51E0] shadow-[0_2px_8px_rgba(63,81,224,0.18)] dark:border-[#8ea4ff] ' + (lecturePoster ? 'bg-[#E9EAEE]' : 'bg-[linear-gradient(135deg,#3F51E0,#6C7BF0)]')}>
                 {lecturePoster ? <Pic src={lecturePoster} className="absolute inset-0 h-full w-full object-cover" /> : null}
@@ -125,8 +125,7 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
               </span>
             </span>
             <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] font-semibold leading-[20px] text-[#3F51E0] dark:text-[#8ea4ff]">
-              Concept Video
-              {current ? <span className="rounded-full bg-[#3F51E0] px-2 text-[11.5px] text-white">Up next</span> : null}
+              Deep Dive into Concept
             </span>
           </Link>
         ) : null}

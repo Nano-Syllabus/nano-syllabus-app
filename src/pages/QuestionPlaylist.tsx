@@ -26,7 +26,7 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
     const open = x.id === l.id || owned || x.isPreview;
     const seen = userId != null ? seenVideos(userId, x.id) : new Set<string>();
     const concept: Item[] = topicOnly && x.parts?.some((p) => !isModel(p)) ? [{
-      key: `${x.id}:${LECTURE}`, lesson: x, part: LECTURE, title: 'Concept Video', poster: x.parts.find((p) => !isModel(p))?.poster, seconds: videoSeconds(x.parts, LECTURE), open, seen: x.completed || seen.has(LECTURE), href: to(x.id, LECTURE, open),
+      key: `${x.id}:${LECTURE}`, lesson: x, part: LECTURE, title: 'Deep Dive into Concept', poster: x.parts.find((p) => !isModel(p))?.poster, seconds: videoSeconds(x.parts, LECTURE), open, seen: x.completed || seen.has(LECTURE), href: to(x.id, LECTURE, open),
     }] : [];
     return concept.concat((x.parts ?? []).filter(isModel).map((p, i) => ({
       key: `${x.id}:${p.id}`, lesson: x, part: p.id, title: bare(p.title) ? `${x.title}: model question ${i + 1}` : questionText(p.title),
@@ -84,7 +84,7 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
           <div className="max-sm:px-4">
             <h1 className="mb-0 mt-4 text-[20px] font-semibold leading-[1.35] max-sm:mt-3 max-sm:text-[17px]">{title}</h1>
             <p className="mb-0 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[#5B5F6B] dark:text-[#a3a3a3]">
-              <span>{lecture ? `${topic} · Concept Video` : topic}</span>
+              <span>{lecture ? `${topic} · Deep Dive into Concept` : topic}</span>
               {!lecture && !topicOnly && l.parts?.some((p) => !isModel(p)) ? <Link to={to(l.id, LECTURE, true)} className="font-semibold text-[#3F51E0] hover:underline dark:text-[#8ea4ff]">Watch the lecture</Link> : null}
             </p>
           </div>
@@ -94,7 +94,7 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
             <div className="border-b border-[#E1E3E8] bg-[#F3EAF9] px-4 py-3 dark:border-white/12 dark:bg-[#7030A0]/25">
               <h2 className="m-0 text-[17px] font-bold leading-6 text-[#7030A0] dark:text-[#d3b3ef]">{prep ? 'Last Minute Prep' : topicOnly ? topic : 'Model questions'}</h2>
               <p className="mb-0 mt-[2px] flex gap-2 text-[13px] text-[#5B5F6B] dark:text-[#a3a3a3]">
-                <span className="truncate">{prep ? 'All model questions' : topicOnly ? 'Concept Video and model questions' : unit}</span>
+                <span className="truncate">{prep ? 'All model questions' : topicOnly ? 'Deep Dive into Concept and model questions' : unit}</span>
                 <span className="shrink-0" aria-live="polite">{at + 1} / {items.length}</span>
               </p>
             </div>
