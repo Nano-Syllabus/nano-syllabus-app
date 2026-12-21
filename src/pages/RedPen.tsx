@@ -4,7 +4,10 @@
 // Public on purpose (no sign-in), so shared links can send anyone straight into a round. Bests stay in this browser.
 // /games/red-pen?lesson=<id>: that topic's own game, made in the studio and shipped with the lesson (gameUrl, sent only
 // when the lecture is open). It lists its model questions (`models`); each round clears one step of one of them (`mq`,
-// `skill`). They play in the answer's order, and the results say which are cleared and offer the rest again.
+// `skill`). The results say which are cleared and offer the rest again.
+// 2026-12-21 tickets: one wrong call fails the game ("You failed", then back to the topic page, no answer shown), and
+// the model questions and their rounds play in a new random order each time (options were already shuffled), so the
+// answers can't be learnt as a pattern.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { pickRound, shuffle, type ModelQuestion, type RedPenQuestion, type RoundKind } from '../game/questions';
@@ -141,16 +144,16 @@ function RedPenGame({ topic }: { topic?: TopicGame }) {
     description: 'You are the examiner. Mark real IOE-style answers line by line, catch the mistake and correct it. Free to play.',
   });
   const bestKey = topic ? `${BEST_KEY}:${topic.lessonId}` : BEST_KEY;
-  const [screen, setScreen] = useState<'intro' | 'play' | 'done'>('intro');
+  const [screen, setScreen] = useState<'intro' | 'play' | 'done' | 'failed'>('intro');
   const [round, setRound] = useState<RedPenQuestion[]>([]);
   const [play, setPlay] = useState<Play | null>(null);
   const [best, setBest] = useState(() => readBest(bestKey));
+  const nav = useNavigate();
 
-  // A game with model questions plays them in order, each one's steps in the answer's order. `again` = only these
-  // rounds (what was not right last time).
+  // A new random order every play. `again` = only these rounds (what was not right last time).
   const start = (again?: RedPenQuestion[]) => {
     sfx('next');
-    setRound(again ?? (topic ? (topic.models.length ? playOrder(topic) : shuffle(topic.rounds.slice())) : pickRound(ROUND)));
+    setRound(again ? shuffle(again.slice()) : topic ? (topic.models.length ? playOrder(topic) : shuffle(topic.rounds.slice())) : pickRound(ROUND));
     setPlay(null);
     setScreen('play');
     window.scrollTo(0, 0);
@@ -165,18 +168,47 @@ function RedPenGame({ topic }: { topic?: TopicGame }) {
     window.scrollTo(0, 0);
   };
 
+  // Failed: a topic's game goes back to the topic page it was opened from; the open game to its start.
+  const leave = () => {
+    if (!topic) { setScreen('intro'); window.scrollTo(0, 0); return; }
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) nav(-1); else nav(`/app/courses/${topic.course.slug}`, { replace: true });
+  };
+
   return (
     <div className={EMBED ? 'rp rp-embed' : 'rp'}>
       {screen === 'intro' && <Intro best={best} onPlay={() => start()} topic={topic} />}
-      {screen === 'play' && <PlayScreen round={round} onDone={finish} onQuit={() => { setScreen('intro'); window.scrollTo(0, 0); }} topic={topic} />}
+      {screen === 'play' && <PlayScreen round={round} onDone={finish} onFail={() => { setScreen('failed'); window.scrollTo(0, 0); }} onQuit={() => { setScreen('intro'); window.scrollTo(0, 0); }} topic={topic} />}
+      {screen === 'failed' && <Failed topic={topic} onLeave={leave} />}
       {screen === 'done' && play && <Done play={play} best={best} onAgain={start} topic={topic} />}
     </div>
   );
 }
 
-/** Rounds of the model questions in order (rounds with no model question last). */
+/** The model questions in a random order, each one's rounds shuffled too and kept together (the rest last, shuffled). */
 function playOrder(topic: TopicGame) {
-  return [...topic.models.flatMap((m) => topic.rounds.filter((r) => r.mq === m.id)), ...topic.rounds.filter((r) => !r.mq || !topic.models.some((m) => m.id === r.mq))];
+  return [...shuffle(topic.models.slice()).flatMap((m) => shuffle(topic.rounds.filter((r) => r.mq === m.id))), ...shuffle(topic.rounds.filter((r) => !r.mq || !topic.models.some((m) => m.id === r.mq)))];
+}
+
+/** One wrong call ends the game. Nothing about the answer is shown; it goes back by itself after a moment. */
+function Failed({ topic, onLeave }: { topic?: TopicGame; onLeave: () => void }) {
+  const go = useRef(onLeave);
+  go.current = onLeave;
+  useEffect(() => {
+    sfx('lose');
+    const t = window.setTimeout(() => go.current(), 2500);
+    return () => window.clearTimeout(t);
+  }, []);
+  return (
+    <main className="rp-page">
+      <section className="rp-note rp-failed" role="alert">
+        <span className="rp-verdict-ico" aria-hidden="true"><PenCross /></span>
+        <h1>You failed</h1>
+        <p className="rp-fine">One answer was wrong. {topic ? 'Watch the lecture again, then try once more.' : 'Try once more.'}</p>
+        <button type="button" className="rp-cta" onClick={onLeave}>{topic ? 'Back to the topic' : 'Try again'}</button>
+      </section>
+    </main>
+  );
 }
 
 /** Which model questions a play cleared: every one of its rounds caught AND fixed. */
@@ -219,6 +251,7 @@ function Intro({ best, onPlay, topic }: { best: number; onPlay: () => void; topi
   const facts = [
     topic?.models.length ? `${topic.models.length} model question${topic.models.length === 1 ? '' : 's'}` : null,
     `${n} answer${n === 1 ? '' : 's'} to mark`,
+    'One wrong mark ends it',
     topic ? null : 'Free',
   ].filter(Boolean).join(' · ');
   return (
@@ -239,7 +272,7 @@ function Intro({ best, onPlay, topic }: { best: number; onPlay: () => void; topi
   );
 }
 
-function PlayScreen({ round, onDone, onQuit, topic }: { round: RedPenQuestion[]; onDone: (p: Play) => void; onQuit: () => void; topic?: TopicGame }) {
+function PlayScreen({ round, onDone, onFail, onQuit, topic }: { round: RedPenQuestion[]; onDone: (p: Play) => void; onFail: () => void; onQuit: () => void; topic?: TopicGame }) {
   const [i, setI] = useState(0);
   const [results, setResults] = useState<Outcome[]>([]);
   const [score, setScore] = useState(0);
@@ -250,7 +283,8 @@ function PlayScreen({ round, onDone, onQuit, topic }: { round: RedPenQuestion[];
   const ways = useMemo(() => planWays(round), [round]);
 
   const call = (good: boolean, points: number) => {
-    if (!good) { setStreak(0); setPop(null); return; }
+    // any wrong call fails the game (2026-12-21 ticket: "if any option is wrong, say 'you failed'")
+    if (!good) { onFail(); return; }
     const s = streak + 1, m = multOf(s);
     longest.current = Math.max(longest.current, s);
     setStreak(s);

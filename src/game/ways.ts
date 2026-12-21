@@ -102,7 +102,8 @@ export function planWays(round: RedPenQuestion[]): Way[] {
   const used: Record<Way, number> = { number: 0, swap: 0, strike: 0, build: 0, out: 0, pick: 2 };
   let before: Way | null = null;
   return round.map((q) => {
-    if (q.kind === 'order' || (q.kind === 'tap' && !q.fix.length)) { before = null; return 'pick'; }
+    // only a choice round is answered in a way; spot and tap rounds have no fix step since 2026-12-21
+    if (q.kind !== 'choice') { before = null; return 'pick'; }
     const cost = (w: Way) => used[w] + (w === before ? 0.5 : 0);
     const way = waysOf(q).reduce((a, b) => (cost(b) < cost(a) ? b : a));
     used[way]++;

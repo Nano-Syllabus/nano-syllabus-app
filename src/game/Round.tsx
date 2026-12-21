@@ -1,8 +1,10 @@
 // One round of Red Pen (2026-12-16 remake, user: "how it is played should be entirely removed … line by line thing, tick
 // or cross"). The player is the examiner:
 // - spot:   the whole answer is on the page; the pen goes down it to the last line and each gets ✓ or ✗. The wrong line is
-//           circled when the pen passes it and corrected at the end, each time in the way that suits the mistake (ways.ts): type the number, swap two parts,
-//           cross out the exact words, write it from tiles, or pick it.
+//           circled when the pen passes it; after the last line the round ends and the right line is written under it.
+//           No fix step, in spot or tap rounds (2026-12-21 ticket: "remove correct-wrong answer part from the game").
+// Any wrong call fails the whole game (RedPen.tsx: "You failed", back to the topic page), so a review only follows a
+// round that went right.
 // - choice: the same ways, or cross out every wrong answer.   - tap: tap the part of the figure.
 // - order: tap the next step, again and again.
 // No select-then-confirm, and no clock: reading carefully is the skill.
@@ -77,11 +79,15 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
     // a line after the mistake may carry it on, and the game file doesn't say: crossing it out costs nothing
     else if (cur > q.wrong) { setLate((s) => [...s, cur]); sfx('tap'); }
     else { setSlips((s) => [...s, cur]); bad(); }
-    // every line is marked, caught or not; the fix comes after the last one
+    // every line is marked, caught or not. No fix step after the last one (2026-12-16, user: "omit this fix step"):
+    // the round ends there and the review writes the corrected line under the wrong one.
     setCur(cur + 1);
-    if (cur + 1 >= q.lines.length) setStage('fix');
+    if (cur + 1 >= q.lines.length) {
+      const got = cur === q.wrong ? !right : caught;
+      finish({ found: got && !slips.length, fixed: got }); // the last line is never before the wrong one: slips are all in
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, stage, cur, q, onCall]);
+  }, [kind, stage, cur, q, onCall, caught, slips]);
 
   const tapPart = (k: number) => {
     if (stage !== 'mark') return;
@@ -89,7 +95,8 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
     setPick(k); setCaught(ok);
     if (ok) onCall(true, PTS.caught); else bad();
     lastAt.current = performance.now();
-    if (q.fix.length) setStage('fix'); else finish({ found: ok, fixed: ok });
+    // no fix step (2026-12-21 ticket: "remove correct-wrong answer part"): the right part tapped ends the round
+    finish({ found: ok, fixed: ok });
   };
 
   /** The fix, or a choice round's answer, is given: right or not. `said` = a slip already made its sound. */
@@ -204,7 +211,7 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
 
   const good = !!end && end.found && end.fixed;
   const won = end ? cleared(end) : null;
-  const head = !end ? '' : good ? (kind === 'spot' || (kind === 'tap' && q.fix.length) ? 'Caught and corrected' : kind === 'order' ? 'Perfect order' : 'Right')
+  const head = !end ? '' : good ? (kind === 'spot' || (kind === 'tap' && q.fix.length) ? 'Caught it' : kind === 'order' ? 'Perfect order' : 'Right')
     : kind === 'order' ? `The right order, after ${slips.length} slip${slips.length === 1 ? '' : 's'}` : kind === 'choice' || !q.fix.length ? 'Not this time'
     : end.fixed ? (caught ? 'Caught, after crossing out a good line' : 'It slipped past, but you fixed it') : caught ? 'Caught, but the fix was off' : 'This one got away';
 
@@ -318,7 +325,7 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
       <div hidden={stage === 'mark' && kind !== 'spot'} className={`rp-tray is-${stage}${end ? (good ? ' is-good' : ' is-bad') : ''}`} ref={tray}>
         {stage === 'mark' && kind === 'spot' ? (
           <>
-            <p className="rp-ask" aria-live="polite">{cur === 0 ? <><b>One line goes wrong.</b> Is this one right?</> : cur === q.wrong + 1 ? <><b>{caught ? 'Caught it.' : 'That was the wrong line.'}</b> You’ll fix it at the end. Does the rest hold up?</> : cur > q.wrong ? <b>Does this one hold up too?</b> : <b>Is this line right?</b>}</p>
+            <p className="rp-ask" aria-live="polite">{cur === 0 ? <><b>One line goes wrong.</b> Is this one right?</> : cur === q.wrong + 1 ? <><b>{caught ? 'Caught it.' : 'That was the wrong line.'}</b> Does the rest hold up?</> : cur > q.wrong ? <b>Does this one hold up too?</b> : <b>Is this line right?</b>}</p>
             <div className="rp-calls">
               <button type="button" className="rp-call is-x" onClick={() => mark(false)}><PenCross /><span>Wrong</span><kbd>←</kbd></button>
               <button type="button" className="rp-call is-v" onClick={() => mark(true)}><PenTick /><span>Right</span><kbd>→</kbd></button>

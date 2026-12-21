@@ -283,3 +283,7 @@
 
 /* inside another page's frame */
 .rp-embed .rp-top { display: none; }
+
+/* One wrong call ends the game (2026-12-21): a big red cross over "You failed". */
+.rp-failed .rp-verdict-ico .pen { width: 64px; height: 64px; }
+.rp-failed h1 { color: var(--red, #c62828); }
