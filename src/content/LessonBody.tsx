@@ -374,6 +374,21 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
     };
   }, [full, turned]);
 
+  // An iPhone never hides its clock and battery for a page, only for a real <video> or a phone turned sideways
+  // (no Fullscreen API there). The strip takes the page's colour, so behind a turned lesson the page goes black.
+  useEffect(() => {
+    if (!turned) return;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const els = [document.documentElement, document.body];
+    const was = { theme: meta?.content, bg: els.map((e) => e.style.backgroundColor) };
+    if (meta) meta.content = '#000000';
+    for (const e of els) e.style.backgroundColor = '#000';
+    return () => {
+      if (meta && was.theme != null) meta.content = was.theme;
+      els.forEach((e, i) => { e.style.backgroundColor = was.bg[i]; });
+    };
+  }, [turned]);
+
   return (
     <div ref={box} className={`lesson-frame${docked ? ' lesson-frame-docked' : ''}${full || turned ? ' lesson-frame-full' : ''}${turned ? ' lesson-frame-turned' : ''}`}>
       {error && <Unavailable message={`This lesson didn't load. ${error}`} retry={() => setAttempt((n) => n + 1)} />}
