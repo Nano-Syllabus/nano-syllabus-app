@@ -5,14 +5,14 @@
 // /games/red-pen?lesson=<id>: that topic's own game, made in the studio and shipped with the lesson (gameUrl, sent only
 // when the lecture is open). It lists its model questions (`models`); each round clears one step of one of them (`mq`,
 // `skill`). The results say which are cleared and offer the rest again.
-// 2026-12-21 tickets: one wrong call fails the game ("You failed", then back to the topic page, no answer shown), and
+// 2026-12-21 tickets: one wrong call fails the game ("You failed" with the reason, then back to the topic page), and
 // the model questions and their rounds play in a new random order each time (options were already shuffled), so the
 // answers can't be learnt as a pattern.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { pickRound, shuffle, type ModelQuestion, type RedPenQuestion, type RoundKind } from '../game/questions';
 import { type Area, type Figure } from '../game/figure';
-import { Round, type Outcome } from '../game/Round';
+import { Round, type Miss, type Outcome } from '../game/Round';
 import { planWays } from '../game/ways';
 import { DemoSheet, Flame, PenCross, PenTick, Stars } from '../game/pen';
 import { SITE, useSeo } from '../lib/seo';
@@ -148,6 +148,7 @@ function RedPenGame({ topic }: { topic?: TopicGame }) {
   const [round, setRound] = useState<RedPenQuestion[]>([]);
   const [play, setPlay] = useState<Play | null>(null);
   const [best, setBest] = useState(() => readBest(bestKey));
+  const [failed, setFailed] = useState<{ q: RedPenQuestion; miss?: Miss } | null>(null);
   const nav = useNavigate();
 
   // A new random order every play. `again` = only these rounds (what was not right last time).
@@ -178,8 +179,8 @@ function RedPenGame({ topic }: { topic?: TopicGame }) {
   return (
     <div className={EMBED ? 'rp rp-embed' : 'rp'}>
       {screen === 'intro' && <Intro best={best} onPlay={() => start()} topic={topic} />}
-      {screen === 'play' && <PlayScreen round={round} onDone={finish} onFail={() => { setScreen('failed'); window.scrollTo(0, 0); }} onQuit={() => { setScreen('intro'); window.scrollTo(0, 0); }} topic={topic} />}
-      {screen === 'failed' && <Failed topic={topic} onLeave={leave} />}
+      {screen === 'play' && <PlayScreen round={round} onDone={finish} onFail={(f) => { setFailed(f); setScreen('failed'); window.scrollTo(0, 0); }} onQuit={() => { setScreen('intro'); window.scrollTo(0, 0); }} topic={topic} />}
+      {screen === 'failed' && failed && <Failed topic={topic} q={failed.q} miss={failed.miss} onLeave={leave} />}
       {screen === 'done' && play && <Done play={play} best={best} onAgain={start} topic={topic} />}
     </div>
   );
@@ -190,21 +191,27 @@ function playOrder(topic: TopicGame) {
   return [...shuffle(topic.models.slice()).flatMap((m) => shuffle(topic.rounds.filter((r) => r.mq === m.id))), ...shuffle(topic.rounds.filter((r) => !r.mq || !topic.models.some((m) => m.id === r.mq)))];
 }
 
-/** One wrong call ends the game. Nothing about the answer is shown; it goes back by itself after a moment. */
-function Failed({ topic, onLeave }: { topic?: TopicGame; onLeave: () => void }) {
-  const go = useRef(onLeave);
-  go.current = onLeave;
-  useEffect(() => {
-    sfx('lose');
-    const t = window.setTimeout(() => go.current(), 2500);
-    return () => window.clearTimeout(t);
-  }, []);
+/** One wrong call ends the game. Before going back, it says why (2026-12-21, user: "give me the good learning reason
+ *  why you failed before back to home"): what was done, what is right, and the question's own explanation. */
+function Failed({ topic, q, miss, onLeave }: { topic?: TopicGame; q: RedPenQuestion; miss?: Miss; onLeave: () => void }) {
+  useEffect(() => { sfx('lose'); }, []);
   return (
     <main className="rp-page">
       <section className="rp-note rp-failed" role="alert">
         <span className="rp-verdict-ico" aria-hidden="true"><PenCross /></span>
         <h1>You failed</h1>
-        <p className="rp-fine">One answer was wrong. {topic ? 'Watch the lecture again, then try once more.' : 'Try once more.'}</p>
+        <div className="rp-why">
+          <p className="rp-why-q">{q.q}</p>
+          {miss ? (
+            <>
+              <p className="rp-why-did">{miss.did}</p>
+              {miss.yours ? <p className="rp-why-yours"><PenCross /><span>{miss.yours}</span></p> : null}
+              {miss.right ? <><p className="rp-why-label">{miss.rightLabel ?? 'The right answer'}</p><p className="rp-why-right"><PenTick /><span>{miss.right}</span></p></> : null}
+            </>
+          ) : null}
+          <p className="rp-why-label">Why</p>
+          <p className="rp-why-text">{q.why}</p>
+        </div>
         <button type="button" className="rp-cta" onClick={onLeave}>{topic ? 'Back to the topic' : 'Try again'}</button>
       </section>
     </main>
@@ -272,7 +279,7 @@ function Intro({ best, onPlay, topic }: { best: number; onPlay: () => void; topi
   );
 }
 
-function PlayScreen({ round, onDone, onFail, onQuit, topic }: { round: RedPenQuestion[]; onDone: (p: Play) => void; onFail: () => void; onQuit: () => void; topic?: TopicGame }) {
+function PlayScreen({ round, onDone, onFail, onQuit, topic }: { round: RedPenQuestion[]; onDone: (p: Play) => void; onFail: (f: { q: RedPenQuestion; miss?: Miss }) => void; onQuit: () => void; topic?: TopicGame }) {
   const [i, setI] = useState(0);
   const [results, setResults] = useState<Outcome[]>([]);
   const [score, setScore] = useState(0);
@@ -282,9 +289,9 @@ function PlayScreen({ round, onDone, onFail, onQuit, topic }: { round: RedPenQue
   const q = round[i];
   const ways = useMemo(() => planWays(round), [round]);
 
-  const call = (good: boolean, points: number) => {
+  const call = (good: boolean, points: number, miss?: Miss) => {
     // any wrong call fails the game (2026-12-21 ticket: "if any option is wrong, say 'you failed'")
-    if (!good) { onFail(); return; }
+    if (!good) { onFail({ q, miss }); return; }
     const s = streak + 1, m = multOf(s);
     longest.current = Math.max(longest.current, s);
     setStreak(s);

@@ -287,3 +287,21 @@
 /* One wrong call ends the game (2026-12-21): a big red cross over "You failed". */
 .rp-failed .rp-verdict-ico .pen { width: 64px; height: 64px; }
 .rp-failed h1 { color: var(--red, #c62828); }
+
+/* The wrong line, caught: "Caught" in the margin in the pen's hand, not a red cross (2026-12-21, user). */
+.rp-margin:has(.rp-caught)::before { content: none; }
+.rp-caught { position: absolute; right: 5px; top: 50%; color: var(--ok); font: 600 19px/1 "RP Pen", cursive; white-space: nowrap; transform: translateY(-50%) rotate(-8deg); animation: rp-caught .32s cubic-bezier(.2, 1.5, .5, 1) both; }
+@keyframes rp-caught { from { opacity: 0; transform: translateY(-50%) rotate(-8deg) scale(1.7); } }
+@media (max-width: 640px) { .rp-caught { font-size: 14px; right: 3px; } }
+
+/* Why the game was failed: the question, what was done (red), what is right (green), the explanation. */
+.rp-failed { padding-top: 8vh; }
+.rp-why { width: min(620px, 100%); padding: 22px 24px; border: 1px solid var(--line); border-radius: 18px; background: #fff; text-align: left; display: grid; gap: 8px; }
+.rp-why-q { font: 700 18px/1.4 var(--head); color: var(--ink); overflow-wrap: anywhere; }
+.rp-why-did { margin-top: 6px; font-weight: 700; color: var(--no); }
+.rp-why-label { margin-top: 8px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--soft); }
+.rp-why-yours, .rp-why-right { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; overflow-wrap: anywhere; }
+.rp-why-yours { color: var(--no); } .rp-why-right { color: var(--ok); }
+.rp-why-yours .pen, .rp-why-right .pen { flex: none; width: 22px; height: 22px; margin-top: 1px; }
+.rp-why-text { color: var(--ink); line-height: 1.55; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .rp-why { padding: 18px 16px; } .rp-failed { padding-top: 4vh; } }

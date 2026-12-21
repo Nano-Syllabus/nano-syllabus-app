@@ -17,6 +17,8 @@ import { gapOf, numberOf, othersOf, rightOf, tilesOf, toNumber, wasOf, type Way 
 
 /** found = the wrong line caught with no good line crossed out (or the question answered); fixed = put right. */
 export type Outcome = { found: boolean; fixed: boolean };
+/** A wrong call, told back on the "You failed" screen so the fail teaches something: what was done, what is right. */
+export type Miss = { did: string; yours?: string; rightLabel?: string; right?: string };
 type Stage = 'mark' | 'fix' | 'review';
 
 const PTS = { line: 10, step: 10, caught: 50, answer: 50, fix: 30 };
@@ -30,7 +32,7 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
   last: boolean;
   /** With this outcome, the model question this round belongs to is cleared: its name ("Question 2"), else null. */
   cleared: (o: Outcome) => string | null;
-  onCall: (good: boolean, points: number) => void;
+  onCall: (good: boolean, points: number, miss?: Miss) => void;
   onOutcome: (o: Outcome) => void;
   onNext: () => void;
 }) {
@@ -66,7 +68,8 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
   }, [q]);
 
   const finish = (o: Outcome) => { setEnd(o); setStage('review'); onOutcome(o); };
-  const bad = () => { sfx('wrong'); try { navigator.vibrate?.(60); } catch { /* not supported */ } onCall(false, 0); };
+  const bad = (miss?: Miss) => { sfx('wrong'); try { navigator.vibrate?.(60); } catch { /* not supported */ } onCall(false, 0, miss); };
+  const answerMiss = (yours?: string): Miss => ({ did: kind === 'choice' ? 'Your answer was not right' : 'Your correction was not right', yours, rightLabel: 'The right answer', right: rightOf(q) });
 
   // ---- the moves ----
   const mark = useCallback((right: boolean) => {
@@ -74,11 +77,11 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
     lastAt.current = performance.now();
     if (cur === q.wrong) {
       setCaught(!right);
-      if (!right) onCall(true, PTS.caught); else bad();
+      if (!right) onCall(true, PTS.caught); else bad({ did: 'You ticked a wrong line as right', yours: q.lines[cur].trim(), rightLabel: 'It should read', right: q.fix[0]?.trim() });
     } else if (right) onCall(true, PTS.line);
     // a line after the mistake may carry it on, and the game file doesn't say: crossing it out costs nothing
     else if (cur > q.wrong) { setLate((s) => [...s, cur]); sfx('tap'); }
-    else { setSlips((s) => [...s, cur]); bad(); }
+    else { setSlips((s) => [...s, cur]); bad({ did: 'You crossed out a line that was right', yours: q.lines[cur].trim(), rightLabel: 'The real mistake was this line', right: q.lines[q.wrong]?.trim() }); }
     // every line is marked, caught or not. No fix step after the last one (2026-12-16, user: "omit this fix step"):
     // the round ends there and the review writes the corrected line under the wrong one.
     setCur(cur + 1);
@@ -93,15 +96,16 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
     if (stage !== 'mark') return;
     const ok = k === q.wrong;
     setPick(k); setCaught(ok);
-    if (ok) onCall(true, PTS.caught); else bad();
+    const name = (j: number) => (q.figure?.type === 'flow' ? q.figure.nodes[j]?.text : `part ${j + 1}`);
+    if (ok) onCall(true, PTS.caught); else bad({ did: q.fix.length ? 'You tapped a part that was right' : 'You tapped the wrong part', yours: name(k), rightLabel: q.fix.length ? 'The wrong part was' : 'The right part was', right: name(q.wrong) });
     lastAt.current = performance.now();
     // no fix step (2026-12-21 ticket: "remove correct-wrong answer part"): the right part tapped ends the round
     finish({ found: ok, fixed: ok });
   };
 
   /** The fix, or a choice round's answer, is given: right or not. `said` = a slip already made its sound. */
-  const settle = (ok: boolean, said = false) => {
-    if (ok) onCall(true, kind === 'choice' ? PTS.answer : PTS.fix); else if (!said) bad();
+  const settle = (ok: boolean, said = false, yours?: string) => {
+    if (ok) onCall(true, kind === 'choice' ? PTS.answer : PTS.fix); else if (!said) bad(answerMiss(yours));
     finish(kind === 'choice' ? { found: ok, fixed: ok } : { found: caught && !slips.length, fixed: ok });
   };
   const answering = !end && (stage === 'fix' || kind === 'choice');
@@ -111,7 +115,7 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
     if (!answering || chose != null || !options[k] || early()) return;
     if (way === 'out') {
       if (outs.includes(k)) return;
-      if (options[k].right) { setChose(k); settle(false); return; }
+      if (options[k].right) { setChose(k); bad({ did: 'You crossed out the right answer', yours: options[k].text.trim() }); return; }
       const now = [...outs, k];
       setOuts(now);
       // the last one standing is the answer
@@ -119,14 +123,14 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
       return;
     }
     setChose(k);
-    settle(options[k].right);
+    settle(options[k].right, false, options[k].text.trim());
   };
 
   const place = (k: number) => {
     const t = tiles[k];
     if (!answering || !t || put.includes(k) || early()) return;
     // the same word twice: either tile does
-    if (t.text !== tiles.find((x) => x.at === put.length)?.text) { setMisses(misses + 1); setNope({ k, n: (nope?.n ?? 0) + 1 }); bad(); return; }
+    if (t.text !== tiles.find((x) => x.at === put.length)?.text) { setMisses(misses + 1); setNope({ k, n: (nope?.n ?? 0) + 1 }); bad(answerMiss(`${put.map((j) => tiles[j].text).join(' ')}${put.length ? ' ' : ''}${t.text} …`)); return; }
     const now = [...put, k];
     setPut(now); setNope(null);
     if (now.length < need) { sfx('mark', now.length); return; }
@@ -140,21 +144,21 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
     setTyped((t) => (key === 'back' ? t.slice(0, -1) : key === '−' ? (t.startsWith('−') ? t.slice(1) : `−${t}`) : t.replace('−', '').length >= 8 || (key === '.' && t.includes('.')) ? t : t + key));
   };
   const typedOk = /\d/.test(typed);
-  const write = () => { if (answering && typedOk) settle(toNumber(typed) === toNumber(num.value)); };
+  const write = () => { if (answering && typedOk) settle(toNumber(typed) === toNumber(num.value), false, `${num.pre ? `${num.pre} ` : ''}${typed}${num.post}`); };
 
   const tapWord = (k: number) => {
     if (!answering || early()) return;
-    if (way === 'strike') { setWords([k]); settle(k >= gap.bad[0] && k < gap.bad[1]); return; }
+    if (way === 'strike') { setWords([k]); settle(k >= gap.bad[0] && k < gap.bad[1], false, `You crossed out “${gap.words[k]}”`); return; }
     if (words.includes(k)) { setWords([]); sfx('tap'); return; }
     const now = [...words, k];
     setWords(now);
     if (now.length < 2) { sfx('tap'); return; }
-    settle(!!gap.swap && gap.swap.every((x) => now.includes(x)));
+    settle(!!gap.swap && gap.swap.every((x) => now.includes(x)), false, `You swapped “${now.map((x) => gap.words[x]).join('” and “')}”`);
   };
 
   const step = (k: number) => {
     if (stage !== 'mark' || k < placed) return;
-    if (k !== placed) { setSlips((s) => [...s, placed]); setNope({ k, n: (nope?.n ?? 0) + 1 }); bad(); return; }
+    if (k !== placed) { setSlips((s) => [...s, placed]); setNope({ k, n: (nope?.n ?? 0) + 1 }); bad({ did: 'That step does not come next', yours: q.steps?.[k], rightLabel: 'Next was', right: q.steps?.[placed] }); return; }
     // the last one is the only one left: it goes in by itself
     const n = placed + 1 >= pool.length - 1 ? pool.length : placed + 1;
     onCall(true, PTS.step);
@@ -382,7 +386,7 @@ function Line({ state, focus, slip, missed, aside, ink, under, yours, fixed, onM
       data-now={focus ? '' : undefined} aria-current={now ? 'step' : undefined}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { from.current = null; setDx(0); }}>
       <span className="rp-margin" aria-hidden="true">
-        {state.startsWith('is-marked') ? <PenTick /> : state === 'is-bad' ? <PenCross /> : lean ? (dx > 0 ? <PenTick className="is-still" /> : <PenCross className="is-still" />) : null}
+        {state.startsWith('is-marked') ? <PenTick /> : state === 'is-bad' ? (missed ? <PenCross /> : <span className="rp-caught">Caught</span>) : lean ? (dx > 0 ? <PenTick className="is-still" /> : <PenCross className="is-still" />) : null}
       </span>
       <div className="rp-text" style={lean ? { transform: `translateX(${dx * 0.55}px)` } as CSSProperties : undefined}>
         <span className="rp-ink" style={inset(children)}>{ink ?? children.trimStart()}{state === 'is-bad' ? <PenRing /> : null}</span>
