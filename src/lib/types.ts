@@ -177,9 +177,6 @@ export type VersionedCourse = { slug: string; title: string; liveVersion: number
 
 export type ApiToken = { id: number; name: string; hint: string; createdAt: string; lastUsedAt: string | null };
 
-export type TeacherCourse = { slug: string; title: string; published: boolean; lessons: number; updatedAt: string };
-
-export type TeachMe = { user: User; courses: TeacherCourse[]; submissions: Submission[]; site: string };
 
 export type StaffMember = User & { courses: number; submissions: number; lastPush: string | null };
 

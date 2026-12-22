@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, ClipboardCheck, GraduationCap, LogOut, Target } from 'lucide-react';
+import { BookOpen, ClipboardCheck, LogOut, Target } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { cn, ThemeToggle } from './kit';
 
@@ -24,7 +24,6 @@ function navFor(role?: string): NavItem[] {
       match: (p) => p.startsWith('/app/courses') || p.startsWith('/courses') || p.startsWith('/app/checkout') || p.startsWith('/app/payment'),
     },
   ];
-  if (role === 'teacher' || role === 'admin') items.push({ to: '/app/teach', label: 'Teach', icon: <GraduationCap strokeWidth={1.8} />, match: (p) => p.startsWith('/app/teach') });
   if (role === 'admin') items.push({ to: '/app/admin', label: 'Admin', icon: <ClipboardCheck strokeWidth={1.8} />, match: (p) => p.startsWith('/app/admin') });
   return items;
 }
@@ -207,11 +206,6 @@ function Sidebar({ collapsed, onToggle, onClose }: { collapsed: boolean; onToggl
                 <span className="mt-0.5 block truncate text-[13px] text-text-muted">{user.email}</span>
               </span>
             </div>
-            {(user.role === 'teacher' || user.role === 'admin') && (
-              <MenuLink to="/app/teach" onClick={() => { setMenu(false); onClose(); }} icon={<GraduationCap size={16} />}>
-                Teacher tools
-              </MenuLink>
-            )}
             <div className="mx-1 my-1 border-t border-border" />
             <button
               onClick={async () => {
@@ -257,15 +251,6 @@ function Sidebar({ collapsed, onToggle, onClose }: { collapsed: boolean; onToggl
         </div>
       </div>
     </div>
-  );
-}
-
-function MenuLink({ to, onClick, icon, children }: { to: string; onClick: () => void; icon: ReactNode; children: ReactNode }) {
-  return (
-    <Link to={to} onClick={onClick} className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-text-secondary no-underline transition hover:bg-bg-secondary hover:text-text-primary">
-      {icon}
-      {children}
-    </Link>
   );
 }
 

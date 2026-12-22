@@ -1,4 +1,4 @@
-// /app/teach/preview/:id: a pushed course played in the real lesson player
+// /app/admin/preview/:id: a pushed course played in the real lesson player
 // before it is live: the teacher sees what the reviewer sees, and admins
 // approve it or send it back from here. Progress is not saved.
 
@@ -60,7 +60,7 @@ export default function TeachPreview() {
   return (
     <main className="wrap page stack">
       <div className="row small">
-        <Link to={user?.role === 'admin' ? '/app/admin?tab=review' : '/app/teach'} className="muted">← {user?.role === 'admin' ? 'Review queue' : 'Teacher tools'}</Link>
+        <Link to="/app/admin?tab=review" className="muted">← Review</Link>
       </div>
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <h1 className="ns-title flex-1">
@@ -71,7 +71,7 @@ export default function TeachPreview() {
       <p className="muted small" style={{ margin: 0 }}>
         by {s.teacher.title} ({s.teacher.slug}) · pushed {when(s.createdAt)} {s.via === 'mcp' ? 'via MCP' : s.via === 'rebuild' ? 'as a rebuild' : 'with ns push'} · {s.lessons} lessons · preview only, nothing is saved
       </p>
-      {s.note && <div className="alert"><b>Teacher's note:</b> {s.note}</div>}
+      {s.note && <div className="alert"><b>Note:</b> {s.note}</div>}
       {s.reviewNote && <div className={s.status === 'rejected' ? 'alert alert-error' : 'alert alert-success'}><b>{s.reviewedBy || 'Reviewer'}:</b> {s.reviewNote}</div>}
 
       {user?.role === 'admin' && s.status === 'review' && <ReviewBar s={s} previewKey={key} />}
@@ -150,7 +150,7 @@ function ReviewBar({ s, previewKey }: { s: Submission; previewKey: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const act = async (approve: boolean) => {
-    if (!approve && !note.trim()) return setErr('Write what the teacher should fix; they see this note.');
+    if (!approve && !note.trim()) return setErr('Write what should be fixed; the sender sees this note.');
     if (approve && !confirm(`Publish "${s.courseTitle || s.courseSlug}" for every student?`)) return;
     setBusy(true);
     setErr('');
@@ -167,7 +167,7 @@ function ReviewBar({ s, previewKey }: { s: Submission; previewKey: string }) {
   return (
     <div className="card stack">
       <b>Review</b>
-      <textarea className="input" placeholder="Note for the teacher (required when sending back; optional when approving)" value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea className="input" placeholder="Note for the sender (required when sending back; optional when approving)" value={note} onChange={(e) => setNote(e.target.value)} />
       {err && <div className="alert alert-error">{err}</div>}
       <div className="row">
         <button className="btn btn-primary" disabled={busy} onClick={() => void act(true)}>Approve and publish</button>

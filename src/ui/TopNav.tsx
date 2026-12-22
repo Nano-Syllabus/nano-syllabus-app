@@ -117,7 +117,6 @@ function Menu() {
         <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-[251px]">
           <span className="absolute -top-[7px] right-[10px] h-0 w-0 border-x-[8px] border-b-[8px] border-x-transparent border-b-white dark:border-b-[#1f1f1f]" aria-hidden />
           <div role="menu" className="overflow-hidden rounded-xl bg-card shadow-[0_12px_32px_rgba(0,0,0,0.14)] ring-1 ring-black/[0.06] dark:shadow-[0_12px_32px_rgba(0,0,0,0.28)] dark:ring-0 [&>*+*]:border-t [&>*+*]:border-black/[0.06] dark:[&>*+*]:border-white/[0.06]">
-            {user?.role === 'teacher' || user?.role === 'admin' ? <button role="menuitem" className={row} onClick={() => go('/app/teach')}>Teach</button> : null}
             {user?.role === 'admin' ? <button role="menuitem" className={row} onClick={() => go('/app/admin')}>Admin</button> : null}
             <button role="menuitem" className={row} onClick={() => go('/app/account')}>Settings</button>
             <a role="menuitem" className={row} href="/">About</a>

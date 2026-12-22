@@ -22,6 +22,7 @@ import {
   UserPlus,
   Users,
   Wallet,
+  Wand2,
   X,
 } from 'lucide-react';
 import { ErrorBox, NotFound } from '../components/bits';
@@ -31,9 +32,10 @@ import { useAuth } from '../lib/auth';
 import { SITE, useSeo } from '../lib/seo';
 import { OverviewTab, VideosTab } from './Stats';
 import { StudentsTab } from './Students';
+import { StudioTab } from './StudioKeys';
 import type { StaffMember, Submission, VersionedCourse } from '../lib/types';
 
-type Tab = 'overview' | 'videos' | 'students' | 'review' | 'payments' | 'subjects' | 'versions' | 'all' | 'teachers';
+type Tab = 'overview' | 'videos' | 'students' | 'review' | 'payments' | 'subjects' | 'versions' | 'all' | 'studio' | 'teachers';
 type TabInfo = { id: Tab; label: string; icon: ReactNode; note: string };
 const GROUPS: { label: string; tabs: TabInfo[] }[] = [
   { label: 'Insights', tabs: [
@@ -49,8 +51,9 @@ const GROUPS: { label: string; tabs: TabInfo[] }[] = [
     { id: 'subjects', label: 'Subjects & prices', icon: <BookOpen size={19} />, note: 'Every subject on the site, its price and its learners.' },
     { id: 'versions', label: 'Course versions', icon: <Layers size={19} />, note: 'What is live now, and older versions you can bring back.' },
     { id: 'all', label: 'Update history', icon: <Inbox size={19} />, note: 'Everything the studio has sent to the site.' },
+    { id: 'studio', label: 'Studio', icon: <Wand2 size={19} />, note: 'Where lessons are made, and your keys for it.' },
   ] },
-  { label: 'People', tabs: [{ id: 'teachers', label: 'Team', icon: <Users size={19} />, note: 'Teachers and admins.' }] },
+  { label: 'People', tabs: [{ id: 'teachers', label: 'Team', icon: <Users size={19} />, note: 'Everyone who can open this admin area.' }] },
 ];
 const TABS = GROUPS.flatMap((g) => g.tabs);
 
@@ -151,7 +154,7 @@ function AdminHome() {
           <p className="mb-0 mt-1.5 text-base text-text-secondary">{at.note}</p>
         </header>
         <div key={tab} className="min-w-0">
-          {tab === 'overview' ? <OverviewTab review={review} /> : tab === 'videos' ? <VideosTab /> : tab === 'students' ? <StudentsTab /> : tab === 'teachers' ? <Teachers /> : tab === 'versions' ? <CourseVersions /> : tab === 'payments' ? <Payments /> : tab === 'subjects' ? <Subjects /> : tab === 'review' ? <ReviewQueue /> : <Submissions status="" />}
+          {tab === 'overview' ? <OverviewTab review={review} /> : tab === 'videos' ? <VideosTab /> : tab === 'students' ? <StudentsTab /> : tab === 'studio' ? <StudioTab /> : tab === 'teachers' ? <Team /> : tab === 'versions' ? <CourseVersions /> : tab === 'payments' ? <Payments /> : tab === 'subjects' ? <Subjects /> : tab === 'review' ? <ReviewQueue /> : <Submissions status="" />}
         </div>
       </div>
     </main>
@@ -265,7 +268,7 @@ function Submissions({ status, quiet }: { status: string; quiet?: boolean }) {
       {data.submissions.map((s) => (
         <Link
           key={s.id}
-          to={`/app/teach/preview/${s.id}`}
+          to={`/app/admin/preview/${s.id}`}
           className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-text-primary no-underline transition hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md sm:p-4"
         >
           <span className="relative">
@@ -548,7 +551,7 @@ function CourseVersions() {
                 </span>
               </span>
               {c.waiting > 0 ? (
-                <Link className={btnPrimary} to={`/app/teach/preview/${c.waiting}`}>
+                <Link className={btnPrimary} to={`/app/admin/preview/${c.waiting}`}>
                   Push #{c.waiting} is waiting <ChevronRight size={15} />
                 </Link>
               ) : (
@@ -592,7 +595,7 @@ function CourseVersions() {
                       </span>
                       {v.note && <span className="text-sm italic text-text-secondary">“{v.note}”</span>}
                     </span>
-                    <Link className={btnGhost} to={`/app/teach/preview/${v.submissionId}`}>
+                    <Link className={btnGhost} to={`/app/admin/preview/${v.submissionId}`}>
                       Preview
                     </Link>
                     {!v.live && (
@@ -621,11 +624,10 @@ function CourseVersions() {
 
 /* ── team ────────────────────────────────────────────────────────────── */
 
-function Teachers() {
+function Team() {
   const { user } = useAuth();
   const { data, error } = useQuery<{ staff: StaffMember[] }>('admin:staff', '/api/admin/staff');
   const [email, setEmail] = useState('');
-  const [role, setRoleChoice] = useState<'teacher' | 'admin'>('teacher');
   const [msg, setMsg] = useState<Msg>(null);
   const words = { student: 'a student', teacher: 'a teacher', admin: 'an admin' } as const;
   const setRole = async (e: string, r: 'student' | 'teacher' | 'admin') => {
@@ -648,8 +650,8 @@ function Teachers() {
         className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
-          if (role === 'admin' && !confirm(`Make ${email.trim()} an admin? Admins can publish courses and make other admins.`)) return;
-          void setRole(email.trim(), role);
+          if (!confirm(`Make ${email.trim()} an admin? Admins can publish courses and make other admins.`)) return;
+          void setRole(email.trim(), 'admin');
         }}
       >
         <div className="flex items-center gap-3">
@@ -657,7 +659,7 @@ function Teachers() {
             <UserPlus size={18} />
           </span>
           <span className="grid">
-            <b className="text-base font-semibold">Add someone to the team</b>
+            <b className="text-base font-semibold">Add an admin</b>
             <span className="text-sm text-text-secondary">They sign up on the site first (email or Google), then you add the email they used.</span>
           </span>
         </div>
@@ -671,18 +673,10 @@ function Teachers() {
             onChange={(e) => setEmail(e.target.value)}
             aria-label="Email"
           />
-          <Segmented
-            value={role}
-            onChange={setRoleChoice}
-            options={[
-              { id: 'teacher', label: 'Teacher' },
-              { id: 'admin', label: 'Admin' },
-            ]}
-          />
           <button className={btnPrimary + ' h-11 px-4'}>Add</button>
         </div>
         <p className="m-0 text-xs text-text-secondary">
-          {role === 'admin' ? 'Admins review courses and payments, see every push and can make other admins.' : 'Teachers can push courses for review.'}
+          Admins make lessons in the studio, review courses and payments, and can add other admins.
         </p>
       </form>
       <Banner msg={msg} onClose={() => setMsg(null)} />
@@ -716,7 +710,7 @@ function Teachers() {
                         if (confirm(`Make ${m.name} ${words[r]}?`)) void setRole(m.email, r);
                       }}
                     >
-                      <option value="teacher">Teacher</option>
+                      {m.role === 'teacher' && <option value="teacher">Teacher</option>}
                       <option value="admin">Admin</option>
                       <option value="student">Remove</option>
                     </select>

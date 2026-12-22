@@ -17,7 +17,6 @@ const Subject = lazyPage(() => import('./screens/Subject'));
 const CoursePath = lazyPage(() => import('./screens/CoursePath'));
 const Watch = lazyPage(() => import('./screens/Watch'));
 const Demo = lazyPage(() => import('./screens/Demo'));
-const Teach = lazyPage(() => import('./screens/Teach'));
 const TeachPreview = lazyPage(() => import('./screens/TeachPreview'));
 const Admin = lazyPage(() => import('./screens/Admin'));
 const Onboarding = lazyPage(() => import('./screens/Onboarding'));
@@ -58,6 +57,7 @@ const FIRST: [RegExp, { preload: () => Promise<void> }][] = [
   [/^\/courses\/[^/]+$/, CourseDetail],
   [/^\/programs\/[^/]+$/, ProgramDetail],
   [/^\/games$/, Games],
+  [/^\/demo$/, Demo],
   [/^\/games\/red-pen$/, RedPen],
   [/^\/(login|signup|forgot)$/, AuthPage],
   [/^\/onboarding$/, Onboarding],
@@ -122,12 +122,10 @@ export function App() {
             <Route path="app/payment/result" element={authed(<PaymentResult />)} />
             <Route path="app/courses/:slug/:subject" element={authed(<Subject />)} />
             <Route path="app/watch/:id" element={authed(<Watch />)} />
-            <Route path="teach" element={<Navigate to="/app/teach" replace />} />
-            <Route path="app/teacher" element={<Navigate to="/app/teach" replace />} />
-            <Route path="app/teach/guide" element={<Navigate to="/app/teach" replace />} />
-            <Route path="app/teacher/guide" element={<Navigate to="/app/teach" replace />} />
-            <Route path="app/teach" element={authed(<Teach />)} />
-            <Route path="app/teach/preview/:id" element={authed(<TeachPreview />)} />
+            {/* The Teach page is gone (2026-12-22, user). The studio and its messages still name these addresses. */}
+            {['teach', 'app/teach', 'app/teacher', 'app/teach/guide', 'app/teacher/guide'].map((p) => <Route key={p} path={p} element={<Navigate to="/app/admin?tab=studio" replace />} />)}
+            <Route path="app/teach/preview/:id" element={<ToPreview />} />
+            <Route path="app/admin/preview/:id" element={authed(<TeachPreview />)} />
             <Route path="app/admin" element={authed(<Admin />)} />
             <Route path="*" element={<NotFound />} />
           </Route>
@@ -135,6 +133,11 @@ export function App() {
       </Suspense>
     </>
   );
+}
+
+function ToPreview() {
+  const { id } = useParams();
+  return <Navigate to={`/app/admin/preview/${id}`} replace />;
 }
 
 // The old /learn link (the Spark lab app, removed 2026-11-05) opens the course path.

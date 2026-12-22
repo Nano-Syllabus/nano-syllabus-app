@@ -90,7 +90,8 @@ Don't re-port from nano_sylabus without merging these changes back in.
 - `src/content/host.ts` no longer imports lessons into the page, and it sanitises readings (removes scripts, frames, event handlers and javascript: URLs) on top of the build-time escaping.
 - Lessons compiled into the app (`contentRef`) still render in-page.
 
-### 6. Teacher pages (2026-11-04): uncommitted
+### 6. Teacher pages (2026-11-04): mostly removed
+**2026-12-22 (user: "teach is not making sense in our app"): the Teach page and its menu links are gone** (live had 0 teachers, only admins). Studio link, keys and runner commands = Admin → Studio (`?tab=studio`, `src/screens/StudioKeys.tsx`); Team adds admins only; the push preview is `/app/admin/preview/:id`. The old `/teach` and `/app/teach…` addresses redirect, because the studio, the toolkit and the server's `previewUrl` still name them: keep the redirects. The server's `/api/teach/*` and the `teacher` role stay, the studio needs them. The table below is history.
 | Route | File | What |
 |---|---|---|
 | ~~`/app/teacher/guide`~~ | removed 2026-11-19 (user: "we don't need a guide") | `/teach`, `/app/teach/guide`, `/app/teacher/guide` redirect to `/app/teach`; nav/menu/footer links gone |
@@ -148,9 +149,18 @@ User: "all the stats … course views, lectured opened, attention … to know wh
 - Testing it: a robot filter drops "Headless" browsers; launch with `--user-agent=…` (Playwright's `userAgent` option is not used for requests sent while a page closes).
 
 ### 14. No course open (2026-12-22)
+**No semester or year is asked anywhere (2026-12-22, user: "i don't want semesters or year asked too while first login"):** the shared `CoursePicker` is level → programme, for /onboarding, the Topics popup and this dialog; "Notify me" goes straight to the result. Older notes here that mention a semester step are history. The semester on the You page starts from the lesson they are on.
 User: "if course zero … show more navigable and intuitive way in the modal". When every programme is `soon`, `/courses` drops search, filters and counts and opens `src/components/SoonDialog.tsx` once per visit: level → programme → semester (the shared `CoursePicker`), then "Tell me on WhatsApp" (message already written) or a free lesson (`/demo`). "Notify me" on a coming programme opens it at the semesters, also when others are open. A signed-in learner's programme is kept, so they go straight to the last step. Signed-in learners land here too, because Topics sends them to `/courses` when no programme is open.
 - `usePickable()` offers all programmes while none is open; before, /onboarding greyed out every choice and a new account could not get past it.
 - `clearCache()` now makes pages on screen load again (`era` in `src/lib/api.ts`); it used to leave them on their placeholder after a Google sign-in.
+
+### 15. The demo lesson (2026-12-22)
+User: "this demo lesson should have the best content … demo lesson should be separate". `/demo` is now its own hand-made lesson (projectile motion, 3:10), not a studio lesson and not `/preview/188`; every "Demo lesson" link already goes to `/demo`. It works whether or not a course is open.
+- `src/demo/`: `script.json` (what is said) → `node scripts/demo-voice.mjs` (free local Kokoro voice, needs the toolkit next door) → `public/voice/voice-<hash>.mp3` + `voice.json` (when each word is said). `timeline.ts` gives scenes the moment of a word (`cue('up','sine')`), so a new voice moves every drawing with it. `Scenes.tsx` / `World.tsx` are plain functions of the time `t`; `Overlay.tsx` = formulas and the exam sheet; `Player.tsx` = clock, four stops (guess, turn the arrow, hit the target twice, last check), captions, chapters, controls.
+- Two pictures of every scene: wide (1600×900) and tall (900×1100, phones held upright). Check both.
+- **Never put its audio under `/demo…`:** the Worker answers `/demo*` and can't send part of a file, so seeking breaks. `/voice/` goes to the VPS, which can.
+- Physics used everywhere: u = 20 m/s, g = 10 m/s², no air. Blue = sideways, coral = upward, lime = the flight.
+- The admin Videos stats don't cover it (it has no lesson id); page views of `/demo` are counted.
 
 ### Status
 - The app and the landing are deployed and verified live through Cloudflare:
