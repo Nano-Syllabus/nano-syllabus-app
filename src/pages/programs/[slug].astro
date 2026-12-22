@@ -1,0 +1,37 @@
+---
+import { linkedCourses, PROGRAMS } from '../../data/curriculum';
+import Document from '../../layouts/Document.astro';
+import { programSeo } from '../../lib/pages';
+import { course, courses, lesson, programs, siteConfig } from '../../server/origin';
+import { renderApp } from '../../server/render';
+
+const { slug = '' } = Astro.params;
+const signedIn = Astro.locals.signedIn;
+const [list, cards, settings] = await Promise.all([programs(), courses(), siteConfig()]);
+const program = (list.programs.length ? list.programs : PROGRAMS).find((p) => p.slug === slug);
+if (!program) return Astro.rewrite('/404');
+
+const data: Record<string, unknown> = { programs: list, courses: cards };
+let html: string | undefined;
+if (!signedIn) {
+  // The free preview lesson in the card, picked here so its picture is already in the page (ProgramDetail.tsx
+  // picks the same one from hero-pick). A course that fails to load only loses its Preview button.
+  const slugs = [...new Set(linkedCourses(program))];
+  const details = await Promise.all(slugs.map((s) => course(s).catch(() => null)));
+  slugs.forEach((s, i) => details[i] && (data[`course:${s}`] = details[i]));
+  const demos = linkedCourses(program).flatMap((s) => {
+    const d = details[slugs.indexOf(s)];
+    const topic = d?.subjects.flatMap((u) => u.topics ?? []).find((t) => t.preview && t.lesson);
+    return topic?.lesson ? [topic.lesson] : [];
+  });
+  const pick = Math.random();
+  data['hero-pick'] = pick;
+  if (demos.length) {
+    const id = demos[Math.floor(pick * demos.length)];
+    const l = await lesson(id).catch(() => null);
+    if (l) data[`lesson:${id}`] = l;
+  }
+  html = await renderApp(Astro.url, data, settings);
+}
+---
+<Document seo={programSeo(program, cards.courses)} {settings} {data} {html} />

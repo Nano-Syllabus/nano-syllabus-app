@@ -1,0 +1,12 @@
+---
+import Document from '../../layouts/Document.astro';
+import { coursesSeo } from '../../lib/pages';
+import { programs, siteConfig } from '../../server/origin';
+import { renderApp } from '../../server/render';
+
+const signedIn = Astro.locals.signedIn;
+const [list, settings] = await Promise.all([programs(), siteConfig()]);
+const data = { programs: list };
+const html = signedIn ? undefined : await renderApp(Astro.url, data, settings);
+---
+<Document seo={coursesSeo(list.programs)} {settings} {data} {html} />

@@ -1,7 +1,8 @@
-// Deployment settings, read at runtime. The Go server writes
-// window.__NS_CONFIG__ into every page (SITE_NAME, SITE_DESCRIPTION,
-// CONTENT_URL …), so one client build serves any site or environment.
-// `npm run dev` gets the defaults below.
+// Deployment settings, read at runtime. The server writes them into every page
+// as <script id="ns-config" type="application/json"> (SITE_NAME,
+// SITE_DESCRIPTION, CONTENT_URL …), so one client build serves any site or
+// environment. It is data, not code, so the Content-Security-Policy needs no
+// exception for it. Older servers set window.__NS_CONFIG__ instead.
 
 export type RuntimeConfig = {
   siteName: string;
@@ -22,6 +23,17 @@ declare global {
   }
 }
 
+function embedded(): Partial<RuntimeConfig> | undefined {
+  if (typeof document === 'undefined') return undefined;
+  if (window.__NS_CONFIG__) return window.__NS_CONFIG__;
+  try {
+    return JSON.parse(document.getElementById('ns-config')?.textContent || 'null') ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+const fromPage = embedded();
+
 export const config: RuntimeConfig = {
   siteName: 'Nano Syllabus',
   siteDescription:
@@ -30,13 +42,13 @@ export const config: RuntimeConfig = {
   lessonApi: 1,
   googleAuth: false,
   emailCodes: false,
-  ...(typeof window !== 'undefined' ? window.__NS_CONFIG__ : undefined),
+  ...fromPage,
 };
 
-/** Vite dev mode does not run the server's HTML template, so fetch the public
- * runtime flags from the Go server before React first renders. */
+/** A page without the settings in it (they could not be loaded when it was rendered) fetches them before the
+ * first render. */
 export async function loadRuntimeConfig(): Promise<void> {
-  if (typeof window === 'undefined' || window.__NS_CONFIG__) return;
+  if (typeof window === 'undefined' || fromPage) return;
   try {
     const response = await fetch('/api/config');
     if (!response.ok) return;

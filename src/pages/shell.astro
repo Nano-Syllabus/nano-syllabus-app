@@ -1,0 +1,7 @@
+---
+// The app's document as a file for the Go server, which fills the markers per address (internal/httpapi/spa.go).
+import Document from '../layouts/Document.astro';
+import { SITE_NAME } from '../lib/pages';
+export const prerender = true;
+---
+<Document template seo={{ title: SITE_NAME, noindex: true }} />

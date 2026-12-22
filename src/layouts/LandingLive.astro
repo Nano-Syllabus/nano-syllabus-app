@@ -1,0 +1,42 @@
+---
+// nanosyllabus.com's landing page (src/landing/LiveLanding.tsx): plain HTML and CSS, a few inline lines of script.
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createElement } from 'react';
+import '../landing/live-landing.css';
+import clash from '../ui/fonts/clash-display-600.woff2?url';
+import inter from '../ui/fonts/inter-latin-100-900-normal.woff2?url';
+import { LANDING_SCRIPTS, LiveLanding, faqs } from '../landing/LiveLanding';
+import { headHtml } from '../lib/head';
+import { landingJsonLd } from '../lib/pages';
+import { SPECULATION } from '../lib/theme-init';
+
+const head = headHtml({
+  title: 'NanoSyllabus | AI Study Companion for Nepal',
+  description: 'Short interactive video lessons for your university syllabus, topic by topic, in English and Nepali. Answer questions inside every video and walk into the exam ready.',
+  path: '/',
+  jsonLd: landingJsonLd(faqs),
+});
+const body = renderToStaticMarkup(createElement(LiveLanding));
+---
+<!doctype html>
+<html lang="en" style="color-scheme: light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Fragment set:html={head} />
+    <meta name="application-name" content="NanoSyllabus" />
+    <meta name="twitter:site" content="@nanosyllabus" />
+    <meta name="twitter:creator" content="@nanosyllabus" />
+    <link rel="preload" href={clash} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script is:inline type="speculationrules" set:html={SPECULATION} />
+  </head>
+  <body>
+    <Fragment set:html={body} />
+    {LANDING_SCRIPTS.map((s) => <script is:inline set:html={s} />)}
+  </body>
+</html>

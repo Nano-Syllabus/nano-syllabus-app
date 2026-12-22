@@ -1,0 +1,29 @@
+---
+// The old waitlist landing. Only shown when the Go server runs with LANDING_HOST set.
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createElement } from 'react';
+import '../landing/landing.css';
+import dmSans from '../landing/fonts/dm-sans-latin-100-1000-normal.woff2?url';
+import manrope from '../landing/fonts/manrope-latin-200-800-normal.woff2?url';
+import { MainLandingView } from '../landing/MainLandingView';
+import { headHtml } from '../lib/head';
+export const prerender = true;
+const head = headHtml({
+  title: 'NanoSyllabus | AI Study Companion for Nepal',
+  description: 'Short interactive video lessons for your university syllabus, topic by topic, in English and Nepali. Answer questions inside every video and walk into the exam ready.',
+  path: '/',
+});
+---
+<!doctype html>
+<html lang="en" data-theme="light" style="color-scheme: light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Fragment set:html={head} />
+    <link rel="preload" href={dmSans} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={manrope} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  </head>
+  <body class="font-sans antialiased"><Fragment set:html={renderToStaticMarkup(createElement(MainLandingView, { variant: 'waitlist' }))} /></body>
+</html>

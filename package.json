@@ -4,26 +4,33 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/prerender-landing.mjs",
-    "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "dev": "astro dev",
+    "build": "node scripts/build.mjs",
+    "build:site": "astro build",
+    "build:frame": "vite build --config vite.frame.config.ts",
+    "preview": "astro preview",
+    "typecheck": "astro check --minimumSeverity warning",
+    "deploy:web": "NODE_ENV=production cf deploy"
   },
   "dependencies": {
-    "framer-motion": "^12.43.0",
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/preact": "^6.1.7",
+    "astro": "^7.5.3",
     "lucide-react": "^0.468.0",
+    "preact": "^11.3.0",
     "qrcode-generator": "^1.4.4",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.2"
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.2.2",
+    "@astrojs/check": "^0.9.12",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.3",
-    "tailwindcss": "^4.2.2",
+    "cf": "^1.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5.6.3",
-    "vite": "^5.4.10"
+    "vite": "^8.4.5"
   }
 }

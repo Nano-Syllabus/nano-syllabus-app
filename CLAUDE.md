@@ -125,6 +125,17 @@ User: "how it is played should be entirely removed … line by line thing, tick 
 - `src/game/pen.tsx`: the hand-drawn marks and `DemoSheet` (intro + `/games`). All styling is `src/game/red-pen.css` (lecture.css and site.css are gone).
 - Game files from the studio are the same format; live games need no remake.
 
+### 12. Astro + Preact + Cloudflare, one design system (2026-12-22, branch `astro-edge`; client, server and Worker DEPLOYED, not pushed)
+User: "lets use this stack for the client app to make app blazingly fast … more secure … best SEO" and "make the ui very consistent across the whole app".
+- **Stack:** Astro 7 + `@astrojs/cloudflare` + Preact (`react` is aliased to `preact/compat`), Tailwind 4, react-router-dom 7. `vite.config.ts`, `index.html` and `prerender-landing.mjs` are gone. React screens are in `src/screens/`; `src/pages/` holds Astro routes only.
+- **`npm run build`** (`scripts/build.mjs`) runs types, the lesson frame and the site at once, then `scripts/assemble.mjs` writes `dist/` for the Go server. The lesson frame keeps **real React 18** (lesson API 1) and is built apart (`vite.frame.config.ts`).
+- **Two ways to serve it. The Cloudflare Worker `nano-syllabus-web` is LIVE since 2026-12-22** (user logged in; free plan, 100,000 Worker requests a day). It answers the page addresses in `cloudflare.config.ts`, renders `/courses`, `/courses/:slug`, `/programs/:slug` and `/games` as real HTML, and edge-caches them for signed-out visitors (60 s fresh, 10 min stale). The Go server still answers `/api`, `/content`, `/assets`, `/em`, `/lesson-frame.html` and everything else, and can serve every page by itself.
+- **Deploying the client = two steps, in this order, from ONE build** (`npm run build`, without `NS_LOCAL`/`NS_SERVER`): 1. `dist/` to the VPS (assets first); 2. `NODE_ENV=production npx cf deploy --prebuilt`. The VPS alone changes nothing on those pages, and CI only does step 1. The Worker's pages load `/assets/<hash>` from the VPS, so **never delete old assets there while the Worker points at them**: `deploy.sh` rsyncs with `--delete`, so always redeploy the Worker from the same build right after it.
+- **Undo the Worker:** `npx cf workers delete nano-syllabus-web` (removes its routes; the Go server takes the pages back).
+- **SEO words** live in `src/lib/pages.ts`; the Go server's copies are in `spa.go` / `programseo.go`. Keep them in step, and the app's address list in step with `appRoute` (unknown addresses are real 404s).
+- **Security:** `src/server/security.ts` (Worker) and `internal/httpapi/security.go` (Go) send the same headers. Inline scripts run only by hash, so a new inline script must be a constant that is hashed; page data goes in `<script type="application/json">`. `src/lib/next.ts` `safeNext` guards every `?next=`.
+- **Design system** (`src/ui/ui.css`): colours only by token (`text-text-primary/secondary/muted`, `bg-card`, `bg-bg-secondary`, `border-border`, `bg-brand`, `text-brand-text`, `bg-brand-soft`), never a new hex. Titles `.ns-title` (Clash Display), text Inter. Buttons `.ns-btn` / `.ns-btn-outline` (+ `-sm`, `-lg`), always round and blue; no black buttons. Cards 20px, inputs 12px, page width 1168px. The landing (`live-landing.css`) and Red Pen (`red-pen.css`) repeat the same values as their own variables. Purple still means "model question".
+
 ### Status
 - The app and the landing are deployed and verified live through Cloudflare:
   - end-to-end checks passed 12/12 (sign-up, interactive lesson, KaTeX article, video, no 404s);

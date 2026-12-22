@@ -63,14 +63,14 @@ export function InstallBanner() {
 
   return (
     <>
-      <div className="mx-auto mt-3 flex w-[min(1030px,100%-24px)] items-center gap-3 rounded-2xl border border-[#dfe5ff] bg-[#f4f6ff] px-3 py-[10px] dark:border-white/10 dark:bg-white/[0.04]" role="region" aria-label="Get the app">
-        <img src="/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-[10px] border border-black/5" />
+      <div className="mx-auto mt-3 flex w-[min(1030px,100%-24px)] items-center gap-3 rounded-2xl border border-border bg-bg-secondary px-3 py-[10px]" role="region" aria-label="Get the app">
+        <img src="/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-[12px] border border-black/5" />
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-[14px] font-semibold text-[#16171b] dark:text-white">Get the Nano Syllabus app</p>
-          <p className="mt-[2px] text-[12.5px] text-[#5d6478] dark:text-[#a3a3a3]">Full-screen lessons, right from your home screen</p>
+          <p className="text-[14px] font-semibold text-text-primary">Get the Nano Syllabus app</p>
+          <p className="mt-[2px] text-[12.5px] text-text-secondary">Full-screen lessons, right from your home screen</p>
         </div>
-        <button type="button" onClick={install} className="shrink-0 rounded-full bg-[#456dff] px-4 py-2 text-[13.5px] font-semibold text-white shadow-[0_2px_0_#2e4ec3] active:translate-y-px">Install</button>
-        <button type="button" onClick={hide} aria-label="Not now" className="-mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#8a8f9c] hover:bg-black/5 dark:hover:bg-white/10">
+        <button type="button" onClick={install} className="ns-btn ns-btn-sm shrink-0">Install</button>
+        <button type="button" onClick={hide} aria-label="Not now" className="-mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-text-muted hover:bg-black/5 dark:hover:bg-white/10">
           <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden><path d="M2 2l12 12M14 2 2 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
         </button>
       </div>
@@ -105,27 +105,27 @@ const MoreIcon = () => (
  * and an arrow bounces down at Safari's bar under the page (2026-12-14, user: "can't it do itself").
  */
 export function IosSteps({ onClose }: { onClose: () => void }) {
-  const step = 'flex items-center gap-3 rounded-2xl bg-[#f4f6ff] px-3 py-3 dark:bg-white/5';
-  const n = 'grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#456dff] text-[13px] text-white';
+  const step = 'flex items-center gap-3 rounded-2xl bg-bg-secondary px-3 py-3';
+  const n = 'grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-[13px] text-white';
   const menu = newSafari();
   return (
     <div className="fixed inset-0 z-[120] flex flex-col items-center justify-end bg-black/50 px-3 pt-3" role="dialog" aria-modal="true" aria-label="Add to Home Screen" onClick={onClose}>
-      <div className="w-full max-w-[420px] rounded-3xl bg-white p-5 text-[#16171b] shadow-2xl dark:bg-[#1b1b1f] dark:text-white" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-[420px] rounded-[20px] bg-card p-5 text-text-primary shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3">
           <img src="/icon-192.png" alt="" width={48} height={48} className="h-12 w-12 rounded-xl border border-black/5" />
           <div>
             <p className="text-[17px] font-semibold">Add to Home Screen</p>
-            <p className="text-[13px] text-[#5d6478] dark:text-[#a3a3a3]">iPhone asks you to do it yourself, in a few taps</p>
+            <p className="text-[13px] text-text-secondary">iPhone asks you to do it yourself, in a few taps</p>
           </div>
         </div>
         <ol className="mt-4 grid gap-2 text-[15px] leading-snug">
           <li className={step}><b className={n}>1</b>{menu
-            ? <span>Tap <span className="text-[#456dff]"><MenuIcon /></span> at the <b>left of the address</b> below (not the address itself), then <b>Share</b> <span className="text-[#456dff]"><ShareIcon /></span></span>
-            : <span>Tap <b>Share</b> <span className="text-[#456dff]"><ShareIcon /></span> in Safari&apos;s bar below <span className="text-[13px] text-[#5d6478] dark:text-[#a3a3a3]">(or <MoreIcon /> then Share)</span></span>}</li>
-          <li className={step}><b className={n}>2</b><span>Scroll down, tap <b>Add to Home Screen</b> <AddIcon /> <span className="text-[13px] text-[#5d6478] dark:text-[#a3a3a3]">(or <b>View More</b> first)</span></span></li>
+            ? <span>Tap <span className="text-brand-text"><MenuIcon /></span> at the <b>left of the address</b> below (not the address itself), then <b>Share</b> <span className="text-brand-text"><ShareIcon /></span></span>
+            : <span>Tap <b>Share</b> <span className="text-brand-text"><ShareIcon /></span> in Safari&apos;s bar below <span className="text-[13px] text-text-secondary">(or <MoreIcon /> then Share)</span></span>}</li>
+          <li className={step}><b className={n}>2</b><span>Scroll down, tap <b>Add to Home Screen</b> <AddIcon /> <span className="text-[13px] text-text-secondary">(or <b>View More</b> first)</span></span></li>
           <li className={step}><b className={n}>3</b><span>Tap <b>Add</b>, then open <b>Nano Syllabus</b> from your home screen</span></li>
         </ol>
-        <button type="button" onClick={onClose} className="mt-4 h-12 w-full rounded-full bg-[#456dff] text-[15px] font-semibold text-white shadow-[0_3px_0_#2e4ec3]">Got it</button>
+        <button type="button" onClick={onClose} className="ns-btn mt-4 w-full">Got it</button>
       </div>
       {/* the arrow points where to tap: ≡ sits about a quarter in from the left on Safari 26, Share mid-bar before */}
       <div className={`pointer-events-none flex w-full max-w-[420px] flex-col pb-[max(4px,env(safe-area-inset-bottom))] pt-2 text-white ${menu ? 'items-start pl-[18%]' : 'items-center'}`} aria-hidden>

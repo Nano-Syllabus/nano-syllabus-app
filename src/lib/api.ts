@@ -44,7 +44,8 @@ function emit() {
   } catch {
     /* storage blocked: memory only */
   }
-  const el = document.getElementById('__DATA__');
+  // On the server there is no document: renderWith() below supplies the data for one render.
+  const el = typeof document === 'undefined' ? null : document.getElementById('__DATA__');
   if (el?.textContent) {
     try {
       for (const [k, v] of Object.entries(JSON.parse(el.textContent) as Record<string, unknown>)) {
@@ -56,6 +57,18 @@ function emit() {
     }
   }
 })();
+
+/** Server only: runs one synchronous render with this data in the cache, then forgets it, so nothing one request
+ *  loaded can reach another. */
+export function renderWith<T>(data: Record<string, unknown>, render: () => T): T {
+  cache.clear();
+  for (const [k, v] of Object.entries(data)) cache.set(k, v);
+  try {
+    return render();
+  } finally {
+    cache.clear();
+  }
+}
 
 let persistTimer = 0;
 function persist() {

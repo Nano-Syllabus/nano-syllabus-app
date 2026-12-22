@@ -1,23 +1,12 @@
 import { useEffect } from 'react';
 import { config } from './config';
+import { absolute, SHARE_IMAGE, type Seo } from './pages';
 
-// Keeps <head> right while the user navigates inside the SPA. The first load
-// already has these tags from the server (internal/httpapi/spa.go writes the
-// same ones), so crawlers that don't run JavaScript still see them.
+// Keeps <head> right while the user navigates inside the app. The first load already has these tags from the
+// server, written from the same data (src/lib/pages.ts), so crawlers that don't run JavaScript see them too.
 
 export const SITE = config.siteName;
 export const SITE_DESCRIPTION = config.siteDescription;
-
-type Seo = {
-  title: string;
-  description?: string;
-  /** Path for the canonical URL, e.g. "/courses/electrical-machines". Omit for private pages. */
-  path?: string;
-  image?: string;
-  /** Private / signed-in pages: keep them out of search results. */
-  noindex?: boolean;
-  jsonLd?: Record<string, unknown>;
-};
 
 function meta(attr: 'name' | 'property', key: string, content: string | undefined) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -47,57 +36,32 @@ function link(rel: string, href: string | undefined) {
   el.href = href;
 }
 
-export function absolute(url: string) {
-  return new URL(url, location.origin).href;
-}
-
 export function useSeo({ title, description = SITE_DESCRIPTION, path, image, noindex, jsonLd }: Seo) {
-  const ld = jsonLd ? JSON.stringify(jsonLd) : '';
+  const ld = jsonLd?.length ? JSON.stringify(jsonLd) : '';
   useEffect(() => {
     document.title = title;
     const canonical = path && !noindex ? absolute(path) : undefined;
+    const picture = absolute(image ?? SHARE_IMAGE);
     meta('name', 'description', description);
-    meta('name', 'robots', noindex ? 'noindex' : undefined);
+    meta('name', 'robots', canonical ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' : 'noindex');
     link('canonical', canonical);
     meta('property', 'og:title', title);
     meta('property', 'og:description', description);
     meta('property', 'og:url', canonical);
-    meta('property', 'og:image', image ? absolute(image) : undefined);
-    meta('name', 'twitter:card', image ? 'summary_large_image' : undefined);
+    meta('property', 'og:image', picture);
+    meta('property', 'og:image:alt', title);
+    meta('property', 'og:image:width', image ? undefined : '1200');
+    meta('property', 'og:image:height', image ? undefined : '630');
+    meta('name', 'twitter:title', title);
+    meta('name', 'twitter:description', description);
+    meta('name', 'twitter:image', picture);
 
     document.head.querySelectorAll('script[type="application/ld+json"]').forEach((s) => s.remove());
-    if (ld) {
+    for (const one of ld ? (JSON.parse(ld) as unknown[]) : []) {
       const s = document.createElement('script');
       s.type = 'application/ld+json';
-      s.textContent = ld;
+      s.textContent = JSON.stringify(one);
       document.head.appendChild(s);
     }
   }, [title, description, path, image, noindex, ld]);
-}
-
-export function courseJsonLd(c: {
-  slug: string;
-  title: string;
-  tagline: string;
-  description: string;
-  pricePaisa: number;
-  lessonCount: number;
-  coverUrl: string;
-}) {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'Course',
-    name: c.title,
-    description: c.description || c.tagline,
-    url: absolute(`/courses/${c.slug}`),
-    ...(c.coverUrl ? { image: absolute(c.coverUrl) } : {}),
-    provider: { '@type': 'Organization', name: SITE, sameAs: location.origin },
-    offers: {
-      '@type': 'Offer',
-      category: c.pricePaisa === 0 ? 'Free' : 'Paid',
-      price: (c.pricePaisa / 100).toString(),
-      priceCurrency: 'NPR',
-    },
-    hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'Online', courseWorkload: `${c.lessonCount} lessons` },
-  };
 }

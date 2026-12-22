@@ -24,7 +24,7 @@ type AuthState = {
 
 const Ctx = createContext<AuthState | null>(null);
 
-function remembered(): User | null {
+export function rememberedUser(): User | null {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? 'null');
   } catch {
@@ -42,13 +42,13 @@ function remember(u: User | null) {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(remembered);
+  const [user, setUser] = useState<User | null>(rememberedUser);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     api<{ user: User | null }>('/api/auth/me')
       .then(({ user: u }) => {
-        if ((u?.id ?? null) !== (remembered()?.id ?? null)) clearCache();
+        if ((u?.id ?? null) !== (rememberedUser()?.id ?? null)) clearCache();
         setUser(u);
         remember(u);
       })

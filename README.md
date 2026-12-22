@@ -1,6 +1,6 @@
 # nano-syllabus-client
 
-The Nano Syllabus web app: a React 18 + Vite single-page app, deliberately on the same stack as `brilliant-sample` (React 18, react-router 6, plain CSS) so lesson content moves across unchanged. There is no Tailwind and no web fonts, and the only libraries are React and the router. Each page is its own lazy-loaded chunk.
+The Nano Syllabus web app: Astro + Preact + Tailwind 4, ready for Cloudflare Workers, served today by `nano-syllabus-server`. Lessons run in a sandboxed frame that keeps React 18. See `CLAUDE.md` §12 for how the parts fit and the design rules.
 
 ## Page flow
 
@@ -25,7 +25,7 @@ npm run build    # dist/, with .br and .gz next to every asset
 
 ## SEO
 
-- `index.html` carries default meta tags and three markers, which nano-syllabus-server fills for each route on first load:
+- `dist/index.html` (built from `src/pages/shell.astro`) carries default meta tags and three markers, which nano-syllabus-server fills for each route on first load:
   - `<!--seo:start-->…<!--seo:end-->`: title, description, canonical URL, Open Graph tags, JSON-LD
   - `<!--ssr-->`: crawlable HTML
   - `<!--data-->`: the page's data
@@ -43,7 +43,7 @@ Sign-in and sign-out clear the cache.
 
 ## Lessons and content
 
-Content is not in this repo. It is written in `nano-syllabus-content` and published as releases that the server syncs, so new lessons go live without rebuilding the app. The lesson page (`src/pages/Watch.tsx`) plays three kinds:
+Content is not in this repo. It is written in `nano-syllabus-content` and published as releases that the server syncs, so new lessons go live without rebuilding the app. The lesson page (`src/screens/Watch.tsx`) plays three kinds:
 - **video:** a `<video>` that resumes where the learner left off and saves progress.
 - **article:** pre-rendered HTML, fetched with its stylesheet. Reaching the end of it marks it complete.
 - **interactive:** an ES module imported at runtime (`src/content/host.ts`).
@@ -57,4 +57,4 @@ The next lesson's data and code are prefetched while the learner is on the curre
 
 ## Runtime config
 
-`src/lib/config.ts` reads `window.__NS_CONFIG__`, which the server writes into every page: site name, description, content URL and lesson API. One build therefore serves any site or environment. `npm run dev` uses the defaults in that file.
+`src/lib/config.ts` reads the `<script id="ns-config" type="application/json">` the server writes into every page: site name, description, content URL and lesson API. One build therefore serves any site or environment. `npm run dev` uses the defaults in that file.

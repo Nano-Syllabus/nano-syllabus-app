@@ -159,7 +159,7 @@ function Sidebar({ collapsed, onToggle, onClose }: { collapsed: boolean; onToggl
               title={collapsed ? item.label : undefined}
               className={cn(
                 'flex min-h-10 items-center text-sm leading-5 no-underline transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-strong/70 [&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0',
-                collapsed ? 'mx-auto h-10 w-10 justify-center rounded-[9px] p-2.5' : 'text-sidebar-crisp gap-3 rounded-[9px] px-[11px] py-2',
+                collapsed ? 'mx-auto h-10 w-10 justify-center rounded-[12px] p-2.5' : 'text-sidebar-crisp gap-3 rounded-[12px] px-[11px] py-2',
                 active ? 'bg-text-primary text-text-inverse' : 'text-text-primary hover:bg-bg-secondary hover:text-text-primary',
               )}
             >
@@ -173,7 +173,7 @@ function Sidebar({ collapsed, onToggle, onClose }: { collapsed: boolean; onToggl
       {/* Discord Study Room */}
       <div className={cn('mt-auto shrink-0', collapsed ? 'p-2 pb-1' : 'px-3 pb-1.5 pt-1')}>
         {collapsed ? (
-          <a href={DISCORD_STUDY_ROOM_URL} target="_blank" rel="noopener noreferrer" className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#5865F2]/10 text-[#5865F2] transition hover:bg-[#5865F2] hover:text-white" title="Discord Study Room">
+          <a href={DISCORD_STUDY_ROOM_URL} target="_blank" rel="noopener noreferrer" className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#5865F2]/10 text-brand-text transition hover:bg-brand hover:text-white" title="Discord Study Room">
             <DiscordGlyph size={20} />
           </a>
         ) : (
@@ -184,7 +184,7 @@ function Sidebar({ collapsed, onToggle, onClose }: { collapsed: boolean; onToggl
             className="group flex items-center justify-between rounded-xl border border-border bg-card px-2.5 py-2 no-underline shadow-xs transition hover:border-[#5865F2]/40 hover:bg-bg-secondary"
           >
             <span className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#5865F2] text-white shadow-xs">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-brand text-white shadow-xs">
                 <DiscordGlyph size={14} />
               </span>
               <span className="text-[13px] font-medium tracking-tight text-text-primary">Discord Study Room</span>

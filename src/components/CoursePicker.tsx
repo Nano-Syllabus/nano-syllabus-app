@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useQuery } from '../lib/api';
 import { PROGRAMS, type Program } from '../data/curriculum';
 
-const card = 'flex w-full cursor-pointer items-center gap-3 rounded-[14px] border bg-white px-4 py-[14px] text-left shadow-[0_4px_10px_rgba(0,0,0,0.06)] transition hover:border-[#142c7d] disabled:cursor-default disabled:opacity-50 dark:bg-[#18181a]';
+const card = 'flex w-full cursor-pointer items-center gap-3 rounded-[12px] border bg-card px-4 py-[14px] text-left transition hover:border-brand disabled:cursor-default disabled:opacity-50';
 const idle = 'border-[rgba(0,0,0,0.15)] dark:border-white/15';
 
 // Same keys as src/lib/semester.ts (You page) and Topics.tsx (starred semesters).
@@ -48,12 +48,12 @@ export function CoursePicker({ busy, onPick, titleId, eyebrow }: { busy: boolean
   const yearly = program?.semesters.every((s) => /^class|^year/i.test(s.part) && !/part/i.test(s.part));
   const title = program ? (yearly ? 'Which year are you in?' : 'Which semester are you in?') : level ? 'Which programme?' : 'What do you study?';
   const sub = program ? 'We’ll open your syllabus there. You can change it any time.' : level ? `Pick your ${level === '+2' ? '+2 stream' : level.toLowerCase() + ' programme'}.` : 'Pick your level and we’ll show your exact syllabus.';
-  const back = 'cursor-pointer rounded-full bg-[#eef1fb] px-3 py-1 text-[13px] font-semibold text-[#142c7d] transition hover:bg-[#e2e7fa] disabled:opacity-50 dark:bg-white/10 dark:text-[#8ea4ff]';
+  const back = 'cursor-pointer rounded-full bg-brand-soft px-3 py-1 text-[13px] font-semibold text-brand-text transition hover:bg-brand-soft disabled:opacity-50';
   return (
     <>
-      <p className="text-center text-xs font-semibold uppercase tracking-[.12em] text-[#69738e] dark:text-[#a6a6af]">{eyebrow ? eyebrow(step, 3) : `Step ${step} of 3`}</p>
-      <h1 id={titleId} className="mt-2 text-center text-[22px] font-semibold leading-tight">{title}</h1>
-      <p className="mt-1 text-center text-sm text-[#595959] dark:text-[#a6a6af]">{sub}</p>
+      <p className="text-center text-xs font-semibold uppercase tracking-[.12em] text-text-muted">{eyebrow ? eyebrow(step, 3) : `Step ${step} of 3`}</p>
+      <h1 id={titleId} className="ns-title mt-2 text-center">{title}</h1>
+      <p className="mt-1 text-center text-sm text-text-secondary">{sub}</p>
       {level ? (
         // What's chosen so far, each a way back (the programme stays in view while picking the semester).
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2" aria-label="Your choices">
@@ -63,7 +63,7 @@ export function CoursePicker({ busy, onPick, titleId, eyebrow }: { busy: boolean
       ) : null}
       <div className="mt-6">
         {levels == null ? (
-          <div aria-busy className="grid grid-cols-2 gap-3">{[0, 1].map((k) => <div key={k} className="h-[64px] animate-pulse rounded-[14px] bg-black/5 dark:bg-white/5" />)}</div>
+          <div aria-busy className="grid grid-cols-2 gap-3">{[0, 1].map((k) => <div key={k} className="h-[64px] animate-pulse rounded-[12px] bg-black/5 dark:bg-white/5" />)}</div>
         ) : !level ? (
           <ul className="grid grid-cols-2 gap-3" aria-label="Levels">
             {levels.map((l) => {
@@ -72,7 +72,7 @@ export function CoursePicker({ busy, onPick, titleId, eyebrow }: { busy: boolean
                 <li key={l} className="h-full">
                   <button type="button" className={`${card} ${idle} h-full flex-col !items-start !gap-0`} disabled={busy || !n} onClick={() => { const only = inLevel(l); setLevel(l); if (only.length === 1) pickProgram(only[0]); }}>
                     <span className="font-semibold">{l}</span>
-                    <span className="text-[12px] text-[#69738e] dark:text-[#a6a6af]">{n ? `${n} ${n === 1 ? 'programme' : 'programmes'}` : `${LEVEL_NOTE[l] ? LEVEL_NOTE[l] + ' · ' : ''}Coming soon`}</span>
+                    <span className="text-[12px] text-text-muted">{n ? `${n} ${n === 1 ? 'programme' : 'programmes'}` : `${LEVEL_NOTE[l] ? LEVEL_NOTE[l] + ' · ' : ''}Coming soon`}</span>
                   </button>
                 </li>
               );
@@ -83,12 +83,12 @@ export function CoursePicker({ busy, onPick, titleId, eyebrow }: { busy: boolean
             {inLevel(level).map((p) => (
               <li key={p.slug}>
                 <button type="button" className={`${card} ${idle}`} disabled={busy} onClick={() => pickProgram(p)}>
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[#eef1fb] text-sm font-bold text-[#142c7d] dark:bg-white/10 dark:text-[#8ea4ff]">{p.short.slice(0, 4)}</span>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-sm font-bold text-brand-text">{p.short.slice(0, 4)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{p.short}</span>
-                    <span className="block truncate text-[13px] text-[#69738e] dark:text-[#a6a6af]">{p.name}{p.place || p.university ? ` · ${p.place || p.university}` : ''}</span>
+                    <span className="block truncate text-[13px] text-text-muted">{p.name}{p.place || p.university ? ` · ${p.place || p.university}` : ''}</span>
                   </span>
-                  <span aria-hidden="true" className="text-[#9aa3b8]">→</span>
+                  <span aria-hidden="true" className="text-text-muted">→</span>
                 </button>
               </li>
             ))}
@@ -99,7 +99,7 @@ export function CoursePicker({ busy, onPick, titleId, eyebrow }: { busy: boolean
               <li key={s.no}>
                 <button type="button" className={`${card} ${idle} flex-col !items-start !gap-0`} disabled={busy} onClick={() => onPick(program, s.no)}>
                   <span className="font-semibold">{s.part === 'Subjects' ? 'Subjects' : yearly ? s.part : `Semester ${s.no}`}</span>
-                  <span className="text-[12px] text-[#69738e] dark:text-[#a6a6af]">{!yearly && s.part !== 'Subjects' ? `${s.part.replace(' · ', ', ')} · ` : ''}{s.subjects.length ? `${s.subjects.length} ${s.subjects.length === 1 ? 'subject' : 'subjects'}` : 'Coming soon'}</span>
+                  <span className="text-[12px] text-text-muted">{!yearly && s.part !== 'Subjects' ? `${s.part.replace(' · ', ', ')} · ` : ''}{s.subjects.length ? `${s.subjects.length} ${s.subjects.length === 1 ? 'subject' : 'subjects'}` : 'Coming soon'}</span>
                 </button>
               </li>
             ))}

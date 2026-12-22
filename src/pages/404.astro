@@ -1,0 +1,10 @@
+---
+import Document from '../layouts/Document.astro';
+import { SITE_NAME } from '../lib/pages';
+import { siteConfig } from '../server/origin';
+import { renderApp } from '../server/render';
+Astro.response.status = 404;
+const settings = await siteConfig();
+const html = Astro.locals.signedIn ? undefined : await renderApp(new URL('/404', Astro.url), {}, settings);
+---
+<Document seo={{ title: `Page not found · ${SITE_NAME}`, noindex: true }} {settings} {html} />

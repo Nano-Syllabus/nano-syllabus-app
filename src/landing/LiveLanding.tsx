@@ -1,7 +1,7 @@
 /**
- * live.nanosyllabus.com's landing page, built from the Figma redesign
+ * nanosyllabus.com's landing page, built from the Figma redesign
  * (file 5D1OeHdCb2HU4uefNHKs73, frame 476:591 desktop; 340:9841 mobile).
- * Pre-rendered to dist/landing-live.html by scripts/prerender-landing.mjs.
+ * Rendered into src/layouts/LandingLive.astro.
  * Styles are in
  * live-landing.css (plain CSS, measurements from the frame, 1520 wide).
  * nanosyllabus.com keeps the waitlist page (MainLandingView).
@@ -9,7 +9,7 @@
 import type React from 'react';
 import { WHATSAPP_URL } from '../lib/contact';
 
-const DEMO_LESSON = '/demo'; // always a demo lesson that is live (src/pages/Demo.tsx)
+const DEMO_LESSON = '/demo'; // always a demo lesson that is live (src/screens/Demo.tsx)
 // Get Started / Enroll / Start now: browse the programs first (public).
 const START = '/courses';
 // Start learning / Start now: sign in first, then Topics, which asks for a programme when none is saved (2026-12-17, user).
@@ -102,7 +102,7 @@ const counselors = [
   },
 ];
 
-const faqs = [
+export const faqs = [
   { q: 'How short are the lectures?', a: 'Most take a few minutes and cover one concept, so you can focus fully and revise fast.' },
   { q: 'Which courses do you cover?', a: "Grade 10 (SEE), Grade 11 and 12 (NEB), and Bachelor's programs in Engineering, IT and Management. We add new courses regularly." },
   { q: 'How is it different from YouTube or my notes?', a: "YouTube doesn't follow your syllabus and notes can't tell you if you understood. We cover every topic, solve past questions and check you inside every lesson." },
@@ -509,10 +509,6 @@ export function LiveLanding() {
         </div>
         <p className="ll-foot-copy">© {new Date().getFullYear()} Nano Syllabus. All rights reserved.</p>
       </footer>
-      <script dangerouslySetInnerHTML={{ __html: BOOK_SCRIPT }} />
-      <script dangerouslySetInnerHTML={{ __html: FLOW_SCRIPT }} />
-      <script dangerouslySetInnerHTML={{ __html: REVEAL_SCRIPT }} />
-      <script dangerouslySetInnerHTML={{ __html: SKETCH_SCRIPT }} />
     </div>
   );
 }
@@ -522,3 +518,5 @@ export function LiveLanding() {
 // JavaScript, or with reduced motion, everything simply shows.
 const REVEAL_SCRIPT = `(function(){if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;var sel='.ll-h2,.ll-sub,.ll-quote-in,.ll-how-card,.ll-split-copy,.ll-flow,.ll-enroll,.ll-talk-sub,.ll-talk-card,.ll-faq h2,.ll-faq details,.ll-cta';var els=[].slice.call(document.querySelectorAll(sel)).filter(function(e){return e.getBoundingClientRect().top>innerHeight*0.9});var io=new IntersectionObserver(function(es){es.forEach(function(x){if(!x.isIntersecting)return;var e=x.target,sib=[].slice.call(e.parentNode.children).filter(function(c){return c.classList.contains('ll-rv')});e.style.transitionDelay=Math.min(sib.indexOf(e),6)*70+'ms';e.classList.add('ll-in');io.unobserve(e)})},{rootMargin:'0px 0px -60px 0px'});els.forEach(function(e){e.classList.add('ll-rv');io.observe(e)})})();`;
 
+/** The page's inline scripts, in order. The Content-Security-Policy allows exactly these (src/server/security.ts). */
+export const LANDING_SCRIPTS = [BOOK_SCRIPT, FLOW_SCRIPT, REVEAL_SCRIPT, SKETCH_SCRIPT];

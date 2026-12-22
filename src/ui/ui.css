@@ -18,13 +18,12 @@
    wins over a same-named legacy class (.grid). */
 @import "../styles.css" layer(legacy);
 @source "./";
-@source "../pages";
+@source "../screens";
 @source "../components";
 @source "../content";
 
 @custom-variant dark (&:is([data-theme="dark"] *));
 
-@font-face { font-family: outfit; src: url("./fonts/outfit-latin-100-900-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: inter; src: url("./fonts/inter-latin-100-900-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: poppins; src: url("./fonts/poppins-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: poppins; src: url("./fonts/poppins-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
@@ -35,21 +34,19 @@
 @font-face { font-family: "Clash Display"; src: url("./fonts/clash-display-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Clash Display"; src: url("./fonts/clash-display-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 @font-face { font-family: "DM Serif Display"; src: url("./fonts/dm-serif-display-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: manrope; src: url("../landing/fonts/manrope-latin-200-800-normal.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 
 @theme inline {
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-xl: 20px;
   --radius-full: 9999px;
 
-  --font-display: outfit, ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-clash);
   --font-sans: inter, ui-sans-serif, system-ui, sans-serif;
   --font-mono: dmMono, ui-monospace, "SF Mono", monospace;
   --font-clash: "Clash Display", inter, ui-sans-serif, sans-serif;
   --font-serif: "DM Serif Display", Georgia, serif;
-  --font-manrope: manrope, inter, ui-sans-serif, sans-serif;
 
   --color-background: var(--bg-primary);
   --color-foreground: var(--text-primary);
@@ -69,24 +66,38 @@
   --color-destructive: var(--red);
   --color-success: var(--green);
   --color-warning: var(--yellow);
+  --color-brand: var(--brand);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-line: var(--brand-line);
+  /* Tailwind's blue is ours too, so there is only one blue in the app. */
+  --color-blue-400: var(--brand-text);
+  --color-blue-500: var(--brand);
+  --color-blue-600: var(--brand);
+  --color-blue-700: var(--brand-hover);
 }
 
 :root,
 [data-theme="light"] {
   color-scheme: light;
   --bg-primary: #ffffff;
-  --bg-secondary: #f4f4f5;
-  --bg-tertiary: #e5e5e5;
-  --text-primary: #000000;
-  --text-secondary: #3f3f46;
-  --text-muted: #71717a;
+  --bg-secondary: #f5f7fc;
+  --bg-tertiary: #e8ecf5;
+  --text-primary: #0e1730;
+  --text-secondary: #465069;
+  --text-muted: #67718a;
   --text-inverse: #ffffff;
-  --border-c: rgba(0, 0, 0, 0.12);
-  --border-strong: #0a0a0a;
-  --surface: #f4f4f5;
+  --border-c: #e3e8f3;
+  --border-strong: #0e1730;
+  --surface: #f5f7fc;
   --card: #ffffff;
-  --card-foreground: #000000;
-  --hub-bg: #f8f9fa;
+  --card-foreground: #0e1730;
+  --hub-bg: #f5f7fc;
+  --brand: #1d57fd;
+  --brand-hover: #1646d8;
+  --brand-text: #1d57fd;
+  --brand-soft: #eaf0ff;
+  --brand-line: #c6d4ff;
   --red: #c53030;
   --green: #15803d;
   --yellow: #b7791f;
@@ -95,18 +106,23 @@
 [data-theme="dark"] {
   color-scheme: dark;
   --bg-primary: #121214;
-  --bg-secondary: #161618;
-  --bg-tertiary: #222225;
+  --bg-secondary: #202024;
+  --bg-tertiary: #2b2b31;
   --text-primary: #f7f7f8;
   --text-secondary: #d0d0d6;
   --text-muted: #a6a6af;
   --text-inverse: #000000;
   --border-c: rgba(255, 255, 255, 0.14);
   --border-strong: #f7f7f8;
-  --surface: #18181a;
-  --card: #18181a;
+  --surface: #1a1a1d;
+  --card: #1a1a1d;
   --card-foreground: #f7f7f8;
   --hub-bg: #161618;
+  --brand: #2f63ff;
+  --brand-hover: #4a78ff;
+  --brand-text: #8fabff;
+  --brand-soft: rgba(90, 130, 255, 0.16);
+  --brand-line: rgba(120, 150, 255, 0.4);
   --red: #f87171;
   --green: #4ade80;
   --yellow: #fbbf24;
@@ -178,8 +194,29 @@
   --radius: 16px;
   --font: var(--font-sans);
 }
-:root, [data-theme="light"] { --primary: #2563eb; --primary-hover: #1d4ed8; --primary-text: #ffffff; --shadow: 0 1px 3px rgba(0, 0, 0, 0.02); }
-[data-theme="dark"] { --primary: #3b82f6; --primary-hover: #60a5fa; --primary-text: #ffffff; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+:root, [data-theme="light"] { --primary: var(--brand); --primary-hover: var(--brand-hover); --primary-text: #ffffff; --shadow: 0 1px 3px rgba(0, 0, 0, 0.02); }
+[data-theme="dark"] { --primary: var(--brand); --primary-hover: var(--brand-hover); --primary-text: #ffffff; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+
+/* The shared pieces (2026-12-22, user: "make the ui very consistent across the whole app"). Every screen uses these:
+   titles in Clash Display, text in Inter, one blue, one grey scale, round buttons, 20px cards, one page width. */
+@layer components {
+  .ns-wrap { width: min(1168px, 100% - 32px); margin-inline: auto; }
+  .ns-title { margin: 0; font-family: var(--font-clash); font-weight: 600; font-size: clamp(24px, 2.6vw, 32px); line-height: 1.2; letter-spacing: -0.01em; color: var(--text-primary); }
+  .ns-card { border: 1px solid var(--border-c); border-radius: 20px; background: var(--card); }
+  .ns-btn, .ns-btn-outline {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding-inline: 22px;
+    border: 1px solid transparent; border-radius: 9999px; font-family: var(--font-sans); font-size: 15px; font-weight: 600; line-height: 1;
+    white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color 150ms, border-color 150ms, transform 60ms;
+  }
+  .ns-btn { background: var(--brand); color: #fff; }
+  .ns-btn:hover { background: var(--brand-hover); }
+  .ns-btn-outline { background: var(--card); border-color: var(--border-c); color: var(--text-primary); }
+  .ns-btn-outline:hover { background: var(--bg-secondary); }
+  .ns-btn:disabled, .ns-btn-outline:disabled { opacity: 0.55; cursor: not-allowed; }
+  .ns-btn-sm { height: 36px; padding-inline: 16px; font-size: 14px; }
+  .ns-btn-lg { height: 52px; padding-inline: 28px; font-size: 17px; }
+}
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 /* Preferences → Reduce motion: On (or Auto with the OS asking for it). */
 html[data-motion="reduce"] *,
@@ -193,14 +230,20 @@ html[data-motion="reduce"] *::after {
 
 /* Page transitions (2026-12-07, user: "hard transition between pages"): a new page fades and rises in
    (components/PageFade.tsx); full page loads cross-fade where the browser supports it. */
-@keyframes ns-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes ns-page-in { from { opacity: 0.01; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .ns-page { animation: ns-page-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 /* A full-screen lesson is `position: fixed`: any transform on the page around it (even the finished animation's)
    would size it to the whole page instead of the screen, and its controls fell below the screen (2026-12-15). */
 .ns-page:has(.lesson-frame-full) { animation: none; transform: none; }
+/* ui/motion.tsx. Starts at 0.01, not 0: browsers skip fully transparent text when they time the first big paint. */
+@keyframes ns-enter { from { opacity: 0.01; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.ns-enter { animation: ns-enter 600ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.ns-rise { opacity: 0; transform: translateY(22px); }
+.ns-rise.is-in { opacity: 1; transform: none; transition: opacity 550ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--rise-delay, 0ms), transform 550ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--rise-delay, 0ms); }
 @view-transition { navigation: auto; }
 @media (prefers-reduced-motion: reduce) {
-  .ns-page { animation: none; }
+  .ns-page, .ns-enter { animation: none; }
+  .ns-rise, .ns-rise.is-in { opacity: 1; transform: none; transition: none; }
   @view-transition { navigation: none; }
 }
 

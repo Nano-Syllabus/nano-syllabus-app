@@ -1,0 +1,15 @@
+---
+import Document from '../../layouts/Document.astro';
+import { courseSeo, SITE_NAME } from '../../lib/pages';
+import { course, siteConfig } from '../../server/origin';
+import { renderApp } from '../../server/render';
+
+const { slug = '' } = Astro.params;
+const signedIn = Astro.locals.signedIn;
+const [found, settings] = await Promise.all([course(slug), siteConfig()]);
+if (!found) return Astro.rewrite('/404');
+// Whether it is owned depends on who asks, so a signed-in visitor's browser loads the course itself.
+const data = signedIn ? undefined : { [`course:${slug}`]: found };
+const html = data && (await renderApp(Astro.url, data, settings));
+---
+<Document seo={found ? courseSeo(found) : { title: SITE_NAME, noindex: true }} {settings} {data} {html} />

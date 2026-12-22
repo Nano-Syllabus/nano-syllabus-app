@@ -73,10 +73,10 @@ export function NavStats() {
   const { points, streak } = usePoints();
   return (
     <div className="flex items-center gap-[17.87px]">
-      <span className="flex items-center gap-[5.106px] text-[16px] font-semibold leading-[16px] tracking-[0.16px] text-[#18251e] dark:text-[#dae7e0]" title={`${points} points`}>
+      <span className="flex items-center gap-[5.106px] text-[16px] font-semibold leading-[16px] tracking-[0.16px] text-text-primary" title={`${points} points`}>
         {points}
         <span className="flex h-[22.338px] w-[20.423px] items-center justify-center">
-          <Sparkles className="h-[17.765px] w-[17.765px] text-[#1f9d55] dark:text-[#23b261]" />
+          <Sparkles className="h-[17.765px] w-[17.765px] text-success" />
         </span>
       </span>
       <span className="flex items-center text-[#ffc800] dark:text-[#ffcd19]" title={streak ? `${streak}-day streak` : 'Learn today to start a streak'}>
@@ -100,7 +100,7 @@ function Menu() {
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
   }, [open]);
-  const row = 'flex h-16 w-full cursor-pointer items-center px-[18px] text-left text-[15px] text-[#1a1a1a] transition hover:bg-black/[0.04] dark:text-white dark:hover:bg-white/[0.06]';
+  const row = 'flex h-16 w-full cursor-pointer items-center px-[18px] text-left text-[15px] text-text-primary transition hover:bg-black/[0.04] dark:hover:bg-white/[0.06]';
   const go = (to: string) => { setOpen(false); navigate(to); };
   return (
     <div className="relative" ref={box}>
@@ -109,14 +109,14 @@ function Menu() {
         aria-label="Menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="relative flex h-full w-[17.87px] cursor-pointer items-center justify-center text-[#6d7971] before:absolute before:inset-y-0 before:-inset-x-[9px] before:content-[''] dark:text-[#8c948f]"
+        className="relative flex h-full w-[17.87px] cursor-pointer items-center justify-center text-text-muted before:absolute before:inset-y-0 before:-inset-x-[9px] before:content-['']"
       >
         <MenuIcon className="h-[12.126px] w-[17.87px]" />
       </button>
       {open ? (
         <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-[251px]">
           <span className="absolute -top-[7px] right-[10px] h-0 w-0 border-x-[8px] border-b-[8px] border-x-transparent border-b-white dark:border-b-[#1f1f1f]" aria-hidden />
-          <div role="menu" className="overflow-hidden rounded-xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.14)] ring-1 ring-black/[0.06] dark:bg-[#1f1f1f] dark:shadow-[0_12px_32px_rgba(0,0,0,0.28)] dark:ring-0 [&>*+*]:border-t [&>*+*]:border-black/[0.06] dark:[&>*+*]:border-white/[0.06]">
+          <div role="menu" className="overflow-hidden rounded-xl bg-card shadow-[0_12px_32px_rgba(0,0,0,0.14)] ring-1 ring-black/[0.06] dark:shadow-[0_12px_32px_rgba(0,0,0,0.28)] dark:ring-0 [&>*+*]:border-t [&>*+*]:border-black/[0.06] dark:[&>*+*]:border-white/[0.06]">
             {user?.role === 'teacher' || user?.role === 'admin' ? <button role="menuitem" className={row} onClick={() => go('/app/teach')}>Teach</button> : null}
             {user?.role === 'admin' ? <button role="menuitem" className={row} onClick={() => go('/app/admin')}>Admin</button> : null}
             <button role="menuitem" className={row} onClick={() => go('/app/account')}>Settings</button>
@@ -141,10 +141,10 @@ function MobileLink({ item }: { item: Item }) {
       aria-current={on ? 'page' : undefined}
       className={
         'relative flex h-[48px] items-center gap-[5.899px] px-[3.277px] text-[10.486px] leading-[15.73px] transition ' +
-        (on ? 'font-semibold text-[#302e2e] dark:text-white' : 'font-medium text-[#5c665f] dark:text-[#8c948f]')
+        (on ? 'font-semibold text-text-primary' : 'font-medium text-text-secondary')
       }
     >
-      <Icon className={'h-[12.453px] w-[12.453px] shrink-0 ' + (on ? 'text-[#302e2e] dark:text-white' : 'text-[#6d7971] dark:text-[#8c948f]')} />
+      <Icon className={'h-[12.453px] w-[12.453px] shrink-0 ' + (on ? 'text-text-primary' : 'text-text-muted')} />
       {item.label}
       {on ? <span className="absolute inset-x-0 bottom-[5.97px] h-[2.622px] rounded-[1.311px] bg-[#302e2e] dark:bg-white" aria-hidden /> : null}
     </Link>
@@ -162,10 +162,10 @@ function DesktopLink({ item }: { item: Item }) {
       aria-current={on ? 'page' : undefined}
       className={
         'relative flex h-full items-center gap-[7px] px-[4px] text-[14px] leading-[20px] transition lg:gap-[9.547px] lg:px-[5.304px] lg:text-[15px] lg:leading-[25.459px] ' +
-        (on ? 'font-semibold text-[#302e2e] dark:text-white' : 'font-medium text-[#5c665f] hover:text-[#302e2e] dark:text-[#8c948f] dark:hover:text-white')
+        (on ? 'font-semibold text-text-primary' : 'font-medium text-text-secondary hover:text-text-primary')
       }
     >
-      <Icon className={'h-[16px] w-[16px] shrink-0 lg:h-[18.155px] lg:w-[18.155px] ' + (on ? 'text-[#302e2e] dark:text-white' : 'text-[#6d7971] dark:text-[#8c948f]')} />
+      <Icon className={'h-[16px] w-[16px] shrink-0 lg:h-[18.155px] lg:w-[18.155px] ' + (on ? 'text-text-primary' : 'text-text-muted')} />
       {item.label}
       {on ? <span className="absolute inset-x-0 bottom-[1px] h-[3px] rounded-[1.5px] bg-[#302e2e] dark:bg-white lg:bottom-[1px] lg:h-[4px] lg:rounded-[2.122px]" aria-hidden /> : null}
     </Link>
@@ -174,7 +174,7 @@ function DesktopLink({ item }: { item: Item }) {
 
 export function TopNav() {
   return (
-    <header className="sticky top-0 z-40 h-[48px] border-b border-[#e2ede5] bg-white sm:h-[60px] dark:border-[#1b2c20] dark:bg-[#141414]">
+    <header className="sticky top-0 z-40 h-[48px] border-b border-border bg-bg-primary sm:h-[60px]">
       {/* Mobile: NS mark + inline links + menu, all inside 315px. */}
       <div className="mx-auto flex h-[48px] w-[315px] max-w-[calc(100%-24px)] items-center justify-between sm:hidden">
         <Link to="/app/topics" aria-label="Nano Syllabus" className="inline-flex shrink-0 items-center">
@@ -206,7 +206,7 @@ export function TopNav() {
 
 export function TopNavShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-[calc(100dvh/var(--z,1))] flex-col bg-white text-[#16171b] dark:bg-[#141414] dark:text-white">
+    <div className="flex min-h-[calc(100dvh/var(--z,1))] flex-col bg-bg-primary text-text-primary">
       <TopNav />
       <main className="flex min-w-0 flex-1 flex-col">{children}</main>
     </div>

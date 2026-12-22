@@ -90,11 +90,11 @@ function Player({ lesson, onSave, onEnded, onVideoReady, onVideoError, onVideoRe
 
   if (failed) {
     return (
-      <div className="player flex flex-col items-center justify-center gap-3 bg-[#f7f7f7] p-6 text-center text-[#292929]">
+      <div className="player flex flex-col items-center justify-center gap-3 bg-bg-secondary p-6 text-center text-text-primary">
         <p className="font-semibold">This video couldn't load. Check your connection and try again.</p>
         <button
           type="button"
-          className="rounded-full bg-[#456dff] px-5 py-2 text-sm font-semibold text-white"
+          className="ns-btn ns-btn-sm"
           onClick={() => {
             setFailed(false);
             setAttempt((n) => n + 1);

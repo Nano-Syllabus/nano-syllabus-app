@@ -1,0 +1,9 @@
+---
+import Document from '../../layouts/Document.astro';
+import { gamesSeo } from '../../lib/pages';
+import { siteConfig } from '../../server/origin';
+import { renderApp } from '../../server/render';
+const settings = await siteConfig();
+const html = Astro.locals.signedIn ? undefined : await renderApp(Astro.url, {}, settings);
+---
+<Document seo={gamesSeo()} {settings} {html} />

@@ -1,36 +1,34 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { PageFade } from './components/PageFade';
-import { MotionRoot } from './ui/motion';
 import { NotFound, RequireAuth } from './components/bits';
-import Landing from './pages/Landing';
+import { lazyPage } from './lib/lazyPage';
 import { noteOrigin } from './lib/lessonOrigin';
 
-// The landing page ships in the main bundle (first paint for most visitors);
-// every other page is its own chunk, fetched on first visit.
-const CourseDetail = lazy(() => import('./pages/CourseDetail'));
-const ProgramDetail = lazy(() => import('./pages/ProgramDetail'));
-const AuthPage = lazy(() => import('./pages/AuthPage'));
-const Checkout = lazy(() => import('./pages/Checkout'));
-const PaymentResult = lazy(() => import('./pages/PaymentResult'));
-const Subject = lazy(() => import('./pages/Subject'));
-const CoursePath = lazy(() => import('./pages/CoursePath'));
-const Watch = lazy(() => import('./pages/Watch'));
-const Demo = lazy(() => import('./pages/Demo'));
-const Teach = lazy(() => import('./pages/Teach'));
-const TeachPreview = lazy(() => import('./pages/TeachPreview'));
-const Admin = lazy(() => import('./pages/Admin'));
-const Onboarding = lazy(() => import('./pages/Onboarding'));
-const Topics = lazy(() => import('./pages/Topics'));
-const Explore = lazy(() => import('./pages/Explore'));
-const ComingSoon = lazy(() => import('./pages/ComingSoon'));
-const Premium = lazy(() => import('./pages/Premium'));
-const You = lazy(() => import('./pages/You'));
-const Account = lazy(() => import('./pages/Account'));
-const Rewards = lazy(() => import('./pages/Rewards'));
-const Games = lazy(() => import('./pages/Games'));
-const RedPen = lazy(() => import('./pages/RedPen'));
+// Every page is its own chunk, fetched on first visit.
+const CourseDetail = lazyPage(() => import('./screens/CourseDetail'));
+const ProgramDetail = lazyPage(() => import('./screens/ProgramDetail'));
+const AuthPage = lazyPage(() => import('./screens/AuthPage'));
+const Checkout = lazyPage(() => import('./screens/Checkout'));
+const PaymentResult = lazyPage(() => import('./screens/PaymentResult'));
+const Subject = lazyPage(() => import('./screens/Subject'));
+const CoursePath = lazyPage(() => import('./screens/CoursePath'));
+const Watch = lazyPage(() => import('./screens/Watch'));
+const Demo = lazyPage(() => import('./screens/Demo'));
+const Teach = lazyPage(() => import('./screens/Teach'));
+const TeachPreview = lazyPage(() => import('./screens/TeachPreview'));
+const Admin = lazyPage(() => import('./screens/Admin'));
+const Onboarding = lazyPage(() => import('./screens/Onboarding'));
+const Topics = lazyPage(() => import('./screens/Topics'));
+const Explore = lazyPage(() => import('./screens/Explore'));
+const ComingSoon = lazyPage(() => import('./screens/ComingSoon'));
+const Premium = lazyPage(() => import('./screens/Premium'));
+const You = lazyPage(() => import('./screens/You'));
+const Account = lazyPage(() => import('./screens/Account'));
+const Rewards = lazyPage(() => import('./screens/Rewards'));
+const Games = lazyPage(() => import('./screens/Games'));
+const RedPen = lazyPage(() => import('./screens/RedPen'));
 
 function ScrollToTop() {
   const { pathname, search } = useLocation();
@@ -45,22 +43,40 @@ function ScrollToTop() {
 
 const authed = (el: JSX.Element) => <RequireAuth>{el}</RequireAuth>;
 
-// The server answers "/" with the pre-rendered landing page (landing.html), not
-// this app. So reaching "/" from inside the app is a full page load. Only when
-// the app itself was loaded at "/" (vite dev, or a build without landing.html)
-// does it show its own Landing.
-const BOOTED_AT_HOME = window.location.pathname === '/';
+// "/" is the landing page, a document of its own (src/pages/index.astro) without this app. So reaching it from
+// inside the app is a full page load.
 function Home() {
-  if (BOOTED_AT_HOME) return <Landing />;
-  window.location.assign('/');
+  useEffect(() => window.location.assign('/'), []);
   return null;
+}
+
+/** The chunk an address needs, so it can be loaded before the first render (main.tsx) or on the server. */
+const FIRST: [RegExp, { preload: () => Promise<void> }][] = [
+  [/^\/courses$/, Explore],
+  [/^\/courses\/[^/]+$/, CourseDetail],
+  [/^\/programs\/[^/]+$/, ProgramDetail],
+  [/^\/games$/, Games],
+  [/^\/games\/red-pen$/, RedPen],
+  [/^\/(login|signup|forgot)$/, AuthPage],
+  [/^\/onboarding$/, Onboarding],
+  [/^\/(preview|app\/watch)\/[^/]+$/, Watch],
+  [/^\/app\/topics(\/[^/]+)?$/, Topics],
+  [/^\/app\/courses\/[^/]+$/, CoursePath],
+  [/^\/app\/courses\/[^/]+\/(?!learn$)[^/]+$/, Subject],
+  [/^\/app\/you$/, You],
+  [/^\/app\/account(\/|$)/, Account],
+  [/^\/app\/premium\//, Premium],
+  [/^\/app\/checkout\//, Checkout],
+];
+export async function preloadPage(pathname: string) {
+  const path = pathname.replace(/(.)\/+$/, '$1');
+  await FIRST.find(([re]) => re.test(path))?.[1].preload();
 }
 
 export function App() {
   return (
     <>
       <ScrollToTop />
-      <MotionRoot>
       <Suspense fallback={<div className="wrap page" />}>
         <Routes>
           {/* Full-screen, as in nano_sylabus: no sidebar or header. */}
@@ -115,7 +131,6 @@ export function App() {
           </Route>
         </Routes>
       </Suspense>
-      </MotionRoot>
     </>
   );
 }

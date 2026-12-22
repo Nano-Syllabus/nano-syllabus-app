@@ -21,32 +21,32 @@
 @font-face { font-family: Inter; src: url("./fonts/inter-latin-100-900-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 .ll {
-  --ink: #0f1713;
-  --text: #3f423b;
-  --muted: #6b6e65;
-  --line: #e6e8e1;
-  --bg: #fafaf7;
-  --soft: #f3f4ee;
+  --ink: #0e1730;
+  --text: #465069;
+  --muted: #67718a;
+  --line: #e3e8f3;
+  --bg: #f5f7fc;
+  --soft: #eef2fb;
   --surface: #fff;
   --accent: #1d57fd;
   --accent-soft: rgb(29 87 253 / .1);
   --lime: #dcfa72;
-  --dark: #111214;
+  --dark: #0e1730;
 
   --display: "Clash Display", Inter, ui-sans-serif, system-ui, sans-serif;
   --sans: Inter, ui-sans-serif, system-ui, sans-serif;
 
-  --r-sm: 10px;
+  --r-sm: 12px;
   --r-md: 14px;
-  --r-lg: 24px;
-  --r-xl: 32px;
+  --r-lg: 20px;
+  --r-xl: 24px;
 
   --shadow-card: 0 1px 2px rgb(16 24 40 / .04), 0 12px 32px -12px rgb(16 24 40 / .1);
   --shadow-lift: 0 1px 2px rgb(16 24 40 / .04), 0 20px 44px -14px rgb(16 24 40 / .18);
 
   --sec: 144px;
   --gap: 56px;
-  --wrap: min(1120px, 100% - 48px);
+  --wrap: min(1168px, 100% - 48px);
   --h1: 60px;
   --h2: 48px;
   --h3: 24px;
@@ -62,7 +62,7 @@
 /* ── base ── */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-body { margin: 0; background: #fafaf7; color: #3f423b; font: 400 16px/1.6 Inter, ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: #f5f7fc; color: #465069; font: 400 16px/1.6 Inter, ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 img, svg { display: block; }
 h1, h2, h3, h4, p, blockquote { margin: 0; }
 a { color: inherit; text-decoration: none; }
@@ -82,16 +82,17 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 /* ── buttons ── */
 .ll-btn, .ll-cta-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  height: 56px; padding: 0 28px; border-radius: var(--r-md); white-space: nowrap;
+  height: 52px; padding: 0 28px; border-radius: 999px; white-space: nowrap;
   font: 600 16px/1 var(--sans); color: #fff;
   transition: transform .15s ease, filter .15s ease, background-color .15s ease, box-shadow .2s ease;
 }
 .ll-btn:hover, .ll-cta-btn:hover { filter: brightness(1.1); }
 .ll-btn:active, .ll-cta-btn:active { transform: scale(.97); }
 .ll-btn-blue { background: var(--accent); box-shadow: 0 12px 28px -12px rgb(29 87 253 / .7); }
-.ll-btn-dark { background: var(--ink); }
+.ll-btn-dark { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.ll-btn-dark:hover { filter: none; background: var(--bg); }
 /* md: inside cards and the nav */
-.ll-nav-btn, .ll-talk-btn, .ll-flow-go { height: 44px; padding: 0 20px; border-radius: var(--r-sm); font-size: 14px; }
+.ll-nav-btn, .ll-talk-btn, .ll-flow-go { height: 40px; padding: 0 20px; border-radius: 999px; font-size: 14px; }
 @media (max-width: 640px) {
   .ll-btn, .ll-cta-btn { height: 52px; padding: 0 24px; }
   .ll-nav-btn { height: 40px; padding: 0 16px; }
@@ -111,7 +112,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 }
 
 /* ── hero: a sketchbook page, pencil drawings of one subject at a time (2026-12-17) ── */
-.ll-hero { position: relative; overflow: hidden; display: flex; justify-content: center; min-height: 680px; padding: 150px 20px 120px; background: #fffdf7; border-bottom: 1px solid #e4e6de; }
+.ll-hero { position: relative; overflow: hidden; display: flex; justify-content: center; min-height: 680px; padding: 150px 20px 120px; background: #f5f7fc; border-bottom: 1px solid #dde3f0; }
 .ll-sketch { position: absolute; z-index: 0; width: clamp(170px, 17vw, 270px); height: auto; overflow: visible; pointer-events: none; }
 .ll-sketch.is-1 { left: 4%; top: 60px; }
 .ll-sketch.is-2 { right: 4%; top: 50px; }
@@ -189,9 +190,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .ll-how-card.is-lime { --c: #4d7c0f; --c-soft: rgb(220 250 114 / .55); }
 .ll-how-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--c); }
 .ll-how-card.is-lime::before { background: linear-gradient(90deg, #a3e635, var(--lime)); }
-.ll-how-card:hover { border-color: #d6d9cf; box-shadow: var(--shadow-lift); }
+.ll-how-card:hover { border-color: #cdd5e6; box-shadow: var(--shadow-lift); }
 .ll-how-top { display: flex; align-items: center; justify-content: space-between; }
-.ll-how-step { font: 600 48px/1 var(--display); color: #eceee7; }
+.ll-how-step { font: 600 48px/1 var(--display); color: #e8ecf5; }
 .ll-how-card h3 { margin-top: 24px; font: 600 var(--h3)/1.3 var(--display); color: var(--ink); text-wrap: balance; }
 .ll-how-card ul { display: grid; gap: 14px; margin: 24px 0 0; padding: 24px 0 0; border-top: 1px dashed var(--line); list-style: none; }
 .ll-how-card li { display: flex; align-items: flex-start; gap: 12px; font: 400 16px/24px var(--sans); color: var(--text); }
@@ -213,7 +214,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .ll-flow-card {
   position: absolute; left: 50%; top: 0; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2);
   display: flex; flex-direction: column; overflow: hidden; padding: 32px;
-  border: 1px solid rgb(15 23 19 / .06); border-radius: var(--r-lg); background: var(--tint, #eaf3d9); color: var(--ink);
+  border: 1px solid rgb(14 23 48 / .06); border-radius: var(--r-lg); background: var(--tint, #eaf3d9); color: var(--ink);
   box-shadow: 0 30px 60px -32px rgb(23 32 25 / .35), 0 1px 2px rgb(0 0 0 / .04);
   transform-origin: 50% 50%; backface-visibility: hidden;
   transition: transform .85s cubic-bezier(.22, .7, .18, 1), opacity .6s ease, filter .6s ease, box-shadow .3s ease;
@@ -241,18 +242,18 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
    progress segments centred under the card. The current segment fills over FLOW_SCRIPT's 3s turn. */
 .ll-flow-nav { display: flex; align-items: center; justify-content: center; margin-top: 32px; }
 .ll-flow.is-single .ll-flow-nav { display: none; }
-.ll-flow-btn { position: absolute; top: calc(var(--h) / 2); z-index: 10; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; transform: translateY(-50%); border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 0 10px 26px -12px rgb(15 23 19 / .3); cursor: pointer; transition: border-color .2s ease, transform .15s ease; }
+.ll-flow-btn { position: absolute; top: calc(var(--h) / 2); z-index: 10; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; transform: translateY(-50%); border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 0 10px 26px -12px rgb(14 23 48 / .3); cursor: pointer; transition: border-color .2s ease, transform .15s ease; }
 .ll-flow-btn[data-flow-prev] { left: 0; }
 .ll-flow-btn[data-flow-next] { right: 0; }
 .ll-flow-btn:hover { border-color: var(--ink); }
 .ll-flow-btn:active { transform: translateY(-50%) scale(.94); }
 .ll-flow-dots { display: flex; align-items: center; gap: 6px; }
-.ll-flow-dot { position: relative; width: 28px; height: 4px; padding: 0; border: 0; border-radius: 2px; background: #dfe1d9; overflow: hidden; cursor: pointer; transition: width .35s ease, background-color .2s ease; }
+.ll-flow-dot { position: relative; width: 28px; height: 4px; padding: 0; border: 0; border-radius: 2px; background: #d5dcec; overflow: hidden; cursor: pointer; transition: width .35s ease, background-color .2s ease; }
 .ll-flow-dot::before { content: ""; position: absolute; inset: -12px -3px; }  /* bigger tap target */
 .ll-flow-dot::after { content: ""; position: absolute; inset: 0; width: 0; border-radius: inherit; background: var(--accent); }
 .ll-flow-dot[aria-current="true"] { width: 44px; }
 .ll-flow-dot[aria-current="true"]::after { animation: ll-seg 3s linear forwards; }
-.ll-flow-dot:hover:not([aria-current="true"]) { background: #c9ccc2; }
+.ll-flow-dot:hover:not([aria-current="true"]) { background: #c3cbdd; }
 @keyframes ll-seg { to { width: 100%; } }
 
 .ll-center { display: flex; justify-content: center; margin-top: 48px; }
@@ -295,7 +296,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .ll-talk-btn:hover { filter: brightness(1.1); }
 .ll-talk-btn:active { transform: scale(.97); }
 .ll-talk-btn.is-call { background: var(--accent); box-shadow: 0 8px 20px -8px rgb(29 87 253 / .6); }
-.ll-talk-btn.is-whatsapp { background: var(--ink); }
+.ll-talk-btn.is-whatsapp { background: var(--accent); }
 @media (max-width: 640px) {
   .ll-talk-card { grid-template-columns: 56px minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "photo who" "note note" "btn btn"; column-gap: 16px; padding: 24px; border-radius: 20px; }
   .ll-talk-photo { width: 56px; height: 56px; aspect-ratio: 1; border-radius: 50%; object-position: 50% 15%; }
@@ -340,7 +341,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .ll-cta::before { content: ""; position: absolute; right: -120px; top: -160px; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / .16), transparent); pointer-events: none; }
 .ll-cta-copy { position: relative; z-index: 1; }
 .ll-cta h2 { max-width: 560px; font: 600 36px/1.2 var(--display); letter-spacing: -.01em; color: #fff; text-wrap: balance; }
-.ll-cta .ll-cta-btn { margin-top: 32px; background: var(--lime); color: var(--ink); box-shadow: 0 12px 28px -12px rgb(15 23 19 / .45); }
+.ll-cta .ll-cta-btn { margin-top: 32px; background: var(--lime); color: var(--ink); box-shadow: 0 12px 28px -12px rgb(14 23 48 / .45); }
 .ll-cta-img { position: relative; width: 300px; height: auto; margin-right: 24px; }
 @media (max-width: 1099px) {
   .ll-cta { grid-template-columns: 1fr; justify-items: center; gap: 32px; padding: 56px 40px 48px; text-align: center; }
@@ -396,3 +397,6 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
    full-screen lesson to 90% of the screen, cut off at the bottom. Phones are never taller than ~520px sideways. */
 @media (min-width: 768px) and (min-height: 521px) { :root { zoom: 0.9; --z: 0.9; } }
 
+
+/* One button colour across the site (2026-12-22). */
+.ll-flow-go, .ll-talk-btn { background: var(--accent); color: #fff; }

@@ -54,7 +54,7 @@ function Marked({ text, q }: { text: string; q: string }) {
   if (!words.length) return <>{text}</>;
   return (
     <>
-      {text.split(new RegExp(`(${words.join('|')})`, 'gi')).map((t, i) => (i % 2 ? <mark key={i} className="bg-transparent font-bold text-[#456dff] dark:text-[#8ea4ff]">{t}</mark> : t))}
+      {text.split(new RegExp(`(${words.join('|')})`, 'gi')).map((t, i) => (i % 2 ? <mark key={i} className="bg-transparent font-bold text-brand-text">{t}</mark> : t))}
     </>
   );
 }
@@ -131,9 +131,9 @@ export function SegmentSearch({ lessons, current, canOpen, premium }: { lessons:
     <div className="sticky top-[76px] z-20 mb-6 max-sm:top-[56px] max-sm:mb-4">
       <div ref={box} className="relative">
         {shown ? (
-          <div className="absolute inset-x-0 top-[calc(100%+10px)] overflow-hidden rounded-[22px] border-[1.7px] border-[#e5e5e5] bg-white shadow-[0_12px_40px_rgba(24,37,90,0.16)] dark:border-white/15 dark:bg-[#1a1a1a]">
+          <div className="absolute inset-x-0 top-[calc(100%+10px)] overflow-hidden rounded-[20px] border-[1.7px] border-border bg-card shadow-[0_12px_40px_rgba(24,37,90,0.16)]">
             {typed && !hits.length ? (
-              <p className="px-5 py-5 text-center text-sm text-[#6d7971] dark:text-[#a3a3a3]" role="status">Nothing called “{q.trim()}” in this course yet.</p>
+              <p className="px-5 py-5 text-center text-sm text-text-muted" role="status">Nothing called “{q.trim()}” in this course yet.</p>
             ) : (
               <ul ref={list} id={`${id}-list`} role="listbox" aria-label="Segments and topics" className="max-h-[min(340px,45dvh)] overflow-y-auto overscroll-contain p-[6px]">
                 {hits.map((h, i) => (
@@ -144,9 +144,9 @@ export function SegmentSearch({ lessons, current, canOpen, premium }: { lessons:
                     aria-selected={i === at}
                     onMouseMove={() => i !== at && setAt(i)}
                     onClick={() => go(h)}
-                    className={'flex cursor-pointer items-center gap-3 rounded-[16px] px-3 py-[9px] ' + (i === at ? 'bg-[#f1f4ff] dark:bg-white/[0.08]' : '')}
+                    className={'flex cursor-pointer items-center gap-3 rounded-2xl px-3 py-[9px] ' + (i === at ? 'bg-brand-soft' : '')}
                   >
-                    <span className={'flex h-8 w-8 shrink-0 items-center justify-center rounded-full ' + (h.next ? 'bg-[#456dff] text-white' : 'bg-[#eef1ff] text-[#456dff] dark:bg-white/10 dark:text-[#8ea4ff]')} aria-hidden>
+                    <span className={'flex h-8 w-8 shrink-0 items-center justify-center rounded-full ' + (h.next ? 'bg-brand text-white' : 'bg-brand-soft text-brand-text')} aria-hidden>
                       {h.open ? (
                         <svg width="10" height="11" viewBox="0 0 9 11"><path d="M0 0v11l9-5.5z" fill="currentColor" /></svg>
                       ) : (
@@ -154,8 +154,8 @@ export function SegmentSearch({ lessons, current, canOpen, premium }: { lessons:
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold leading-5 text-[#18251e] dark:text-[#eef2f0]"><Marked text={h.title} q={q} /></span>
-                      <span className="block truncate text-xs leading-4 text-[#858582] dark:text-[#9a9a9a]">{h.sub}{h.open ? '' : ' · Locked'}</span>
+                      <span className="block text-sm font-semibold leading-5 text-text-primary"><Marked text={h.title} q={q} /></span>
+                      <span className="block truncate text-xs leading-4 text-text-muted">{h.sub}{h.open ? '' : ' · Locked'}</span>
                     </span>
                   </li>
                 ))}
@@ -163,8 +163,8 @@ export function SegmentSearch({ lessons, current, canOpen, premium }: { lessons:
             )}
           </div>
         ) : null}
-        <label className="flex h-[46px] cursor-text items-center gap-3 rounded-full border-[1.7px] border-[#e5e5e5] bg-white pl-5 pr-2 shadow-[0_8px_30px_rgba(69,109,255,0.14)] transition focus-within:border-[#456dff] dark:border-white/15 dark:bg-[#1a1a1a] dark:focus-within:border-[#8ea4ff]">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden className="shrink-0 text-[#456dff] dark:text-[#8ea4ff]"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+        <label className="flex h-[46px] cursor-text items-center gap-3 rounded-full border-[1.7px] border-border bg-card pl-5 pr-2 shadow-[0_8px_30px_rgba(69,109,255,0.14)] transition focus-within:border-brand">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden className="shrink-0 text-brand-text"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
           {/* phones draw this column at 0.71: 22.6px there is 16px, which iOS needs not to zoom the page */}
           <input
             ref={input}
@@ -183,10 +183,10 @@ export function SegmentSearch({ lessons, current, canOpen, premium }: { lessons:
             autoComplete="off"
             spellCheck={false}
             enterKeyHint="go"
-            className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[#18251e] outline-none placeholder:text-[#8b8f98] dark:text-white text-[15px]"
+            className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-text-primary outline-none placeholder:text-text-muted text-[15px]"
           />
           {q ? (
-            <button type="button" aria-label="Clear search" onClick={() => { setQ(''); input.current?.focus(); }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#6d7971] transition hover:bg-[#f1f2f4] dark:text-[#a3a3a3] dark:hover:bg-white/10">
+            <button type="button" aria-label="Clear search" onClick={() => { setQ(''); input.current?.focus(); }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-text-muted transition hover:bg-bg-secondary">
               <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden><path d="M2 2l12 12M14 2 2 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
             </button>
           ) : null}

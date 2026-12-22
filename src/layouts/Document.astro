@@ -1,0 +1,60 @@
+---
+// The app's document: every page except the landing.
+import '../ui/ui.css';
+import clash from '../ui/fonts/clash-display-600.woff2?url';
+import inter from '../ui/fonts/inter-latin-100-900-normal.woff2?url';
+import type { RuntimeConfig } from '../lib/config';
+import { headHtml, scriptJson } from '../lib/head';
+import type { Seo } from '../lib/pages';
+import { THEME_INIT } from '../lib/theme-init';
+
+type Props = {
+  seo: Seo;
+  settings?: Partial<RuntimeConfig>;
+  /** What the page was rendered from, for the browser's cache (src/lib/api.ts). */
+  data?: Record<string, unknown>;
+  html?: string;
+  /** Leave the markers the Go server fills instead (src/pages/shell.astro). */
+  template?: boolean;
+};
+const { seo, settings, data, html, template } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <script is:inline set:html={THEME_INIT} />
+    <Fragment set:html={template ? `<!--seo:start-->${headHtml(seo)}<!--seo:end-->` : headHtml(seo)} />
+    <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={clash} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Added to the Home Screen it opens as an app: no Safari bars, so lessons get the whole screen (2026-12-14) -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Nano Syllabus" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body>
+    {template ? (
+      <Fragment>
+        <style is:inline>.ns-ssr{'{'}position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap{'}'}</style>
+        <div id="root"><div class="ns-ssr"><Fragment set:html="<!--ssr-->" /></div></div>
+        <Fragment set:html="<!--data-->" />
+      </Fragment>
+    ) : (
+      <Fragment>
+        <div id="root" data-ssr={html === undefined ? undefined : ''} set:html={html ?? ''} />
+        {settings && <script is:inline id="ns-config" type="application/json" set:html={scriptJson(settings)} />}
+        {data && <script is:inline id="__DATA__" type="application/json" set:html={scriptJson(data)} />}
+      </Fragment>
+    )}
+    <script>
+      import '../main';
+    </script>
+  </body>
+</html>

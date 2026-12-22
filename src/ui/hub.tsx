@@ -7,17 +7,17 @@ export const hubMainClass = 'min-h-full w-full bg-[var(--hub-bg)] text-text-prim
 export const hubContainerClass = 'mx-auto max-w-[1060px] px-4 sm:px-6 md:px-8 py-8 pb-24';
 export const hubTitleClass = 'type-student-page-title mb-6 text-text-primary';
 export const hubMetricsClass = 'mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4';
-export const hubMetricCardClass = 'rounded-[20px] border border-[#e5e7eb] dark:border-border bg-white dark:bg-card p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)]';
-export const hubListCardClass = 'mt-6 rounded-[24px] border border-[#e5e7eb] dark:border-border bg-white dark:bg-card p-6 sm:p-8 shadow-[0_1px_3px_rgba(0,0,0,0.02)]';
-export const hubListHeaderClass = 'flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#f1f3f5] dark:border-border/60';
+export const hubMetricCardClass = 'rounded-[20px] border border-border dark:border-border bg-white dark:bg-card p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)]';
+export const hubListCardClass = 'mt-6 rounded-[20px] border border-border dark:border-border bg-white dark:bg-card p-6 sm:p-8 shadow-[0_1px_3px_rgba(0,0,0,0.02)]';
+export const hubListHeaderClass = 'flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border dark:border-border/60';
 export const hubRowsClass = 'divide-y divide-[#f1f3f5] dark:divide-border/50';
 export const hubRowClass = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6 py-5 rounded-xl px-2 -mx-2 transition-colors hover:bg-bg-secondary/40';
 export const blueButtonClass =
-  'inline-flex min-h-9 shrink-0 items-center justify-center rounded-[10px] bg-[#2563eb] px-4 text-[14px] font-semibold text-white no-underline shadow-[0_1px_2px_rgba(37,99,235,0.2)] transition-colors hover:bg-[#1d4ed8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-60';
+  'inline-flex min-h-9 shrink-0 items-center justify-center rounded-[12px] bg-brand px-4 text-[14px] font-semibold text-white no-underline shadow-[0_1px_2px_rgba(37,99,235,0.2)] transition-colors hover:bg-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-60';
 
 export function StarterBanner({ line, position = 1 }: { line: string; position?: number }) {
   return (
-    <section className="relative mt-5 overflow-hidden rounded-[24px] border border-black/10 bg-[#cbf738] px-6 py-5 text-black shadow-sm sm:px-8 sm:py-6 lg:px-9 lg:py-6" aria-labelledby="starter-heading">
+    <section className="relative mt-5 overflow-hidden rounded-[20px] border border-black/10 bg-[#cbf738] px-6 py-5 text-black shadow-sm sm:px-8 sm:py-6 lg:px-9 lg:py-6" aria-labelledby="starter-heading">
       <div className="pointer-events-none absolute -bottom-16 -left-12 h-48 w-[460px] rounded-[100%] bg-gradient-to-tr from-[#e5ff75]/80 via-[#daf955]/60 to-transparent blur-md" aria-hidden="true" />
       <svg className="pointer-events-none absolute bottom-0 left-0 h-20 w-full opacity-35" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 120 C 200 60, 400 160, 600 100 S 1000 40, 1200 110 L1200 160 L0 160 Z" fill="#e5ff75" />
