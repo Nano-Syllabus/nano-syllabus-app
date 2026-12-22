@@ -180,7 +180,7 @@ export default function Watch() {
               </div>
             ) : (
               <LessonBody
-                lesson={part ? { ...l, solo, ...(part === LECTURE ? {} : { part, partTitle: l.parts?.find((x) => x.id === part)?.title }) } : l}
+                lesson={part ? { ...l, counted: true, solo, ...(part === LECTURE ? {} : { part, partTitle: l.parts?.find((x) => x.id === part)?.title }) } : { ...l, counted: true }}
                 onSave={solo ? saveSolo : save}
                 onEnded={() => l.nextId && !guest && navigate(`/app/watch/${l.nextId}`)}
                 onExit={() => navigate(back)}

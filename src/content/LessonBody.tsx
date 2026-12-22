@@ -12,6 +12,7 @@ import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNo
 import { loadArticle } from './host';
 import { getTheme, onTheme } from '../ui/theme';
 import { interactives } from './registry';
+import { countWatching, type Watching } from '../lib/stats';
 
 export type PlayableLesson = {
   id: number;
@@ -34,6 +35,8 @@ export type PlayableLesson = {
   partTitle?: string;
   /** Only this video of the topic: no list of the others, and its end goes back to the page (`onExit`). */
   solo?: boolean;
+  /** Count this viewing for the admin's Stats (the learner's pages; not a teacher's review preview). */
+  counted?: boolean;
   /** The video sits in the page, beside the page's own playlist, instead of covering it. */
   dock?: boolean;
 };
@@ -64,8 +67,23 @@ export function Unavailable({ message = "This lesson isn't available in this ver
   );
 }
 
+/** The viewing being counted (lib/stats.ts), or null. A new one for each video opened. */
+function useCounted(lesson: PlayableLesson) {
+  const watching = useRef<Watching | null>(null);
+  useEffect(() => {
+    if (!lesson.counted) return;
+    const w = (watching.current = countWatching(lesson.id, lesson.part));
+    return () => {
+      w.stop();
+      watching.current = null;
+    };
+  }, [lesson.id, lesson.part, lesson.counted]);
+  return watching;
+}
+
 function Player({ lesson, onSave, onEnded, onVideoReady, onVideoError, onVideoRetry }: { lesson: PlayableLesson; onSave: OnSave; onEnded?: () => void; onVideoReady?: () => void; onVideoError?: () => void; onVideoRetry?: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const watching = useCounted(lesson);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -125,11 +143,16 @@ function Player({ lesson, onSave, onEnded, onVideoReady, onVideoError, onVideoRe
         }}
         onTimeUpdate={(e) => {
           const v = e.currentTarget;
+          watching.current?.tick(v.currentTime, v.duration, !v.paused);
           if (v.duration && v.currentTime / v.duration > 0.9 && !lesson.completed) onSave(v.currentTime, true);
           else onSave(v.currentTime, false);
         }}
-        onPause={(e) => onSave(e.currentTarget.currentTime, false)}
+        onPause={(e) => {
+          watching.current?.tick(e.currentTarget.currentTime, e.currentTarget.duration, false);
+          onSave(e.currentTarget.currentTime, false);
+        }}
         onEnded={(e) => {
+          watching.current?.done();
           onSave(e.currentTarget.duration, true);
           onEnded?.();
         }}
@@ -189,6 +212,7 @@ const SIDEWAYS_PHONE = '(orientation: landscape) and (pointer: coarse) and (max-
 /** An interactive lesson in the sealed lesson frame (lesson frame protocol 1). */
 function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableLesson; onSave: OnSave; onExit?: (back?: boolean) => void; loader?: ReactNode }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const watching = useCounted(lesson);
   const box = useRef<HTMLDivElement>(null);
   // Full screen on a phone that would not turn itself: the whole frame is turned
   // a quarter while the phone is upright, as a video app does, and goes back once
@@ -270,7 +294,11 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
         case 'progress':
           save.current(Math.max(0, Math.min(1, Number(m.value) || 0)) * (lesson.durationSeconds || 100), false);
           break;
+        case 'tick':
+          watching.current?.tick(Number(m.at), Number(m.total), m.playing === true, m.asking === true);
+          break;
         case 'complete':
+          watching.current?.done();
           save.current(lesson.durationSeconds, true);
           break;
         case 'layout':
@@ -437,6 +465,7 @@ function Article({ lesson, onSave }: { lesson: PlayableLesson; onSave: OnSave })
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const end = useRef<HTMLDivElement>(null);
+  const watching = useCounted(lesson);
   useEffect(() => {
     if (!lesson.htmlUrl) return;
     let live = true;
@@ -454,6 +483,7 @@ function Article({ lesson, onSave }: { lesson: PlayableLesson; onSave: OnSave })
     if (!el || !html || lesson.completed) return;
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) {
+        watching.current?.done();
         onSave(lesson.durationSeconds, true);
         io.disconnect();
       }

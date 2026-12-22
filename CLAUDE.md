@@ -125,7 +125,7 @@ User: "how it is played should be entirely removed … line by line thing, tick 
 - `src/game/pen.tsx`: the hand-drawn marks and `DemoSheet` (intro + `/games`). All styling is `src/game/red-pen.css` (lecture.css and site.css are gone).
 - Game files from the studio are the same format; live games need no remake.
 
-### 12. Astro + Preact + Cloudflare, one design system (2026-12-22, branch `astro-edge`; client, server and Worker DEPLOYED, not pushed)
+### 12. Astro + Preact + Cloudflare, one design system (2026-12-22, branch `astro-edge`, pushed to `main`; client, server and Worker live)
 User: "lets use this stack for the client app to make app blazingly fast … more secure … best SEO" and "make the ui very consistent across the whole app".
 - **Stack:** Astro 7 + `@astrojs/cloudflare` + Preact (`react` is aliased to `preact/compat`), Tailwind 4, react-router-dom 7. `vite.config.ts`, `index.html` and `prerender-landing.mjs` are gone. React screens are in `src/screens/`; `src/pages/` holds Astro routes only.
 - **`npm run build`** (`scripts/build.mjs`) runs types, the lesson frame and the site at once, then `scripts/assemble.mjs` writes `dist/` for the Go server. The lesson frame keeps **real React 18** (lesson API 1) and is built apart (`vite.frame.config.ts`).
@@ -135,6 +135,22 @@ User: "lets use this stack for the client app to make app blazingly fast … mor
 - **SEO words** live in `src/lib/pages.ts`; the Go server's copies are in `spa.go` / `programseo.go`. Keep them in step, and the app's address list in step with `appRoute` (unknown addresses are real 404s).
 - **Security:** `src/server/security.ts` (Worker) and `internal/httpapi/security.go` (Go) send the same headers. Inline scripts run only by hash, so a new inline script must be a constant that is hashed; page data goes in `<script type="application/json">`. `src/lib/next.ts` `safeNext` guards every `?next=`.
 - **Design system** (`src/ui/ui.css`): colours only by token (`text-text-primary/secondary/muted`, `bg-card`, `bg-bg-secondary`, `border-border`, `bg-brand`, `text-brand-text`, `bg-brand-soft`), never a new hex. Titles `.ns-title` (Clash Display), text Inter. Buttons `.ns-btn` / `.ns-btn-outline` (+ `-sm`, `-lg`), always round and blue; no black buttons. Cards 20px, inputs 12px, page width 1168px. The landing (`live-landing.css`) and Red Pen (`red-pen.css`) repeat the same values as their own variables. Purple still means "model question".
+
+### 13. Stats for admins (2026-12-22)
+User: "all the stats … course views, lectured opened, attention … to know what part we can improve in the videos".
+- **Admin redrawn the same day** (user: "things are hard to see and i am not viewing insight level of things"): `Admin.tsx` has a grouped menu (`?tab=`; a scrolling row on phones) instead of tiles, one title per page, 15px text. Every admin page follows that.
+- **Overview** (default; `OverviewTab` in `src/screens/Stats.tsx`): what waits for an admin, "What stands out" (plain sentences from `insights()`, each with a minimum number of people so small numbers don't shout), 4 numbers, visitor → buyer steps, day by day, courses, pages.
+- **Videos** (`VideosTab`): all videos, weakest first, topics started but not finished; `&video=<lesson>:<part>` = one video: attention line, where people go back to and stop, chapters, advice (from 5 plays).
+- **Students** (`src/screens/Students.tsx`, `GET /api/admin/students`, `/students/{id}/lessons`): Learning / Slowing down / Went quiet / Never started (`?show=`), what each opened, copy emails. Uses `lesson_progress`, so it has history from day one.
+- **Counting** (`src/lib/stats.ts`): `countPage` per address (the landing has its own inline `COUNT_SCRIPT`), `countWatching` per video opened, sent every 15 s and on leaving (beacon). Only lessons with `counted: true` (Watch, QuestionPlaylist), never TeachPreview, never the dev server.
+- **Position** comes from the lesson frame's `tick` message, read from the player's own bar (`.scene-progress` `aria-valuemax`, `.sp-knob`), so live lessons need no rebuild. If the toolkit's player renames those, attention stops being counted.
+- **Server:** `internal/httpapi/stats.go`, `internal/store/stats.go`, migration `016_stats.sql`. Steps of 5 s: change `STEP` and `StatBucket` together. Teachers, admins and robots are left out. No address or device name is stored, only a random browser id.
+- Testing it: a robot filter drops "Headless" browsers; launch with `--user-agent=…` (Playwright's `userAgent` option is not used for requests sent while a page closes).
+
+### 14. No course open (2026-12-22)
+User: "if course zero … show more navigable and intuitive way in the modal". When every programme is `soon`, `/courses` drops search, filters and counts and opens `src/components/SoonDialog.tsx` once per visit: level → programme → semester (the shared `CoursePicker`), then "Tell me on WhatsApp" (message already written) or a free lesson (`/demo`). "Notify me" on a coming programme opens it at the semesters, also when others are open. A signed-in learner's programme is kept, so they go straight to the last step. Signed-in learners land here too, because Topics sends them to `/courses` when no programme is open.
+- `usePickable()` offers all programmes while none is open; before, /onboarding greyed out every choice and a new account could not get past it.
+- `clearCache()` now makes pages on screen load again (`era` in `src/lib/api.ts`); it used to leave them on their placeholder after a Google sign-in.
 
 ### Status
 - The app and the landing are deployed and verified live through Cloudflare:

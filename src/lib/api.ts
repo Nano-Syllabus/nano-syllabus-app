@@ -29,6 +29,9 @@ const fresh = new Set<string>(); // revalidated during this page load
 const inflight = new Map<string, Promise<unknown>>();
 const listeners = new Set<() => void>();
 let version = 0;
+// Goes up when everything is dropped: pages on screen then load their data again, and answers asked for before are ignored.
+// (2026-12-22: after a Google sign-in the "who am I" answer could wipe the page's data for good, leaving its placeholder.)
+let era = 0;
 
 function emit() {
   version++;
@@ -123,6 +126,8 @@ export function refreshLater(...keys: string[]) {
 export function clearCache() {
   cache.clear();
   fresh.clear();
+  inflight.clear();
+  era++;
   try {
     sessionStorage.removeItem(SS_KEY);
   } catch {
@@ -134,19 +139,22 @@ export function clearCache() {
 function load(key: string, path: string) {
   let p = inflight.get(key);
   if (!p) {
-    p = api(path).then(
+    const asked = era;
+    const mine = api(path).then(
       (data) => {
+        if (asked !== era) return data;
         fresh.add(key);
         setCached(key, data);
         return data;
       },
       (err) => {
-        fresh.add(key); // don't hammer a failing endpoint on every render
+        if (asked === era) fresh.add(key); // don't hammer a failing endpoint on every render
         throw err;
       },
     );
-    p.finally(() => inflight.delete(key)).catch(() => {});
-    inflight.set(key, p);
+    mine.finally(() => { if (inflight.get(key) === mine) inflight.delete(key); }).catch(() => {});
+    inflight.set(key, mine);
+    p = mine;
   }
   return p;
 }
@@ -172,7 +180,7 @@ export function useQuery<T>(key: string | null, path: string) {
     setError(null);
     if (!key || fresh.has(key)) return;
     load(key, path).catch((e) => setError(e instanceof ApiError ? e : new ApiError(0, 'Network error.')));
-  }, [key, path]);
+  }, [key, path, era]);
 
   return { data, error, loading: !!key && data === undefined && !error };
 }
@@ -191,6 +199,6 @@ export function useQueries<T>(pairs: [key: string, path: string][]) {
   useEffect(() => {
     for (const [key, path] of pairs) if (!fresh.has(key)) load(key, path).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig]);
+  }, [sig, era]);
   return pairs.map(([key]) => cache.get(key) as T | undefined);
 }

@@ -60,7 +60,7 @@ export default function TeachPreview() {
   return (
     <main className="wrap page stack">
       <div className="row small">
-        <Link to={user?.role === 'admin' ? '/app/admin' : '/app/teach'} className="muted">← {user?.role === 'admin' ? 'Review queue' : 'Teacher tools'}</Link>
+        <Link to={user?.role === 'admin' ? '/app/admin?tab=review' : '/app/teach'} className="muted">← {user?.role === 'admin' ? 'Review queue' : 'Teacher tools'}</Link>
       </div>
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <h1 className="ns-title flex-1">

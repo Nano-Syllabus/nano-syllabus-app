@@ -73,7 +73,7 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
           <div className="mx-auto overflow-hidden rounded-[12px] border border-border bg-white max-sm:rounded-none max-sm:border-x-0" style={{ maxWidth: 'max(320px, calc((100dvh / var(--z, 1) - 250px) * 16 / 9))' }}>
             <LessonBody
               key={lecture ? `${l.id}:lecture` : 'question'}
-              lesson={lecture ? { ...l, solo: true, dock: true, ...(part === LECTURE ? {} : { part, partTitle: l.parts?.find((x) => x.id === part)?.title }) } : { ...l, solo: true, dock: true, part, partTitle: l.parts?.find((x) => x.id === part)?.title, partAt: asked.findIndex((x) => x.id === part), partOf: asked.length }}
+              lesson={lecture ? { ...l, counted: true, solo: true, dock: true, ...(part === LECTURE ? {} : { part, partTitle: l.parts?.find((x) => x.id === part)?.title }) } : { ...l, counted: true, solo: true, dock: true, part, partTitle: l.parts?.find((x) => x.id === part)?.title, partAt: asked.findIndex((x) => x.id === part), partOf: asked.length }}
               onSave={onSave}
               onExit={(wentBack) => {
                 const go = wentBack ? prev : next;

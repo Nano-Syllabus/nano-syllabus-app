@@ -1,22 +1,24 @@
-// /app/admin: what needs an admin today. Count tiles double as the tabs
-// (?tab= in the address): the review queue (subjects asking to go live, then
-// lesson pushes), QR payments, subject prices, every push, versions, the team.
+// /app/admin: a menu (?tab= in the address) over what the site tells us (Overview, Videos, Students), what needs an
+// admin (Review, Payments) and the content. Redrawn 2026-12-22 (user: "things are hard to see"): one title per page,
+// 15px text, no tiles as tabs.
 
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  BarChart3,
   Check,
   ChevronRight,
   ClipboardCheck,
   BookOpen,
   Copy,
+  GraduationCap,
   History,
   ImageIcon,
   Inbox,
   Layers,
+  PlayCircle,
   RefreshCw,
   Rocket,
-  ShieldCheck,
   UserPlus,
   Users,
   Wallet,
@@ -27,17 +29,30 @@ import { StatusBadge, when } from '../components/teach';
 import { api, invalidate, prefetch, setCached, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { SITE, useSeo } from '../lib/seo';
+import { OverviewTab, VideosTab } from './Stats';
+import { StudentsTab } from './Students';
 import type { StaffMember, Submission, VersionedCourse } from '../lib/types';
 
-type Tab = 'review' | 'payments' | 'subjects' | 'all' | 'versions' | 'teachers';
-const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
-  { id: 'review', label: 'Review queue', icon: <ClipboardCheck size={18} /> },
-  { id: 'payments', label: 'Payments', icon: <Wallet size={18} /> },
-  { id: 'subjects', label: 'Subjects', icon: <BookOpen size={18} /> },
-  { id: 'all', label: 'All pushes', icon: <Inbox size={18} /> },
-  { id: 'versions', label: 'Course versions', icon: <Layers size={18} /> },
-  { id: 'teachers', label: 'Team', icon: <Users size={18} /> },
+type Tab = 'overview' | 'videos' | 'students' | 'review' | 'payments' | 'subjects' | 'versions' | 'all' | 'teachers';
+type TabInfo = { id: Tab; label: string; icon: ReactNode; note: string };
+const GROUPS: { label: string; tabs: TabInfo[] }[] = [
+  { label: 'Insights', tabs: [
+    { id: 'overview', label: 'Overview', icon: <BarChart3 size={19} />, note: 'How the site is doing and what to fix first.' },
+    { id: 'videos', label: 'Videos', icon: <PlayCircle size={19} />, note: 'How much of each video people watch, and where they stop.' },
+    { id: 'students', label: 'Students', icon: <GraduationCap size={19} />, note: 'Who is learning, who went quiet and who never started.' },
+  ] },
+  { label: 'To do', tabs: [
+    { id: 'review', label: 'Review', icon: <ClipboardCheck size={19} />, note: 'New subjects and lessons waiting for your approval.' },
+    { id: 'payments', label: 'Payments', icon: <Wallet size={19} />, note: 'Check each QR payment. Approving it opens the course for the student.' },
+  ] },
+  { label: 'Content', tabs: [
+    { id: 'subjects', label: 'Subjects & prices', icon: <BookOpen size={19} />, note: 'Every subject on the site, its price and its learners.' },
+    { id: 'versions', label: 'Course versions', icon: <Layers size={19} />, note: 'What is live now, and older versions you can bring back.' },
+    { id: 'all', label: 'Update history', icon: <Inbox size={19} />, note: 'Everything the studio has sent to the site.' },
+  ] },
+  { label: 'People', tabs: [{ id: 'teachers', label: 'Team', icon: <Users size={19} />, note: 'Teachers and admins.' }] },
 ];
+const TABS = GROUPS.flatMap((g) => g.tabs);
 
 type ManualPayment = {
   id: number;
@@ -91,71 +106,53 @@ export default function Admin() {
 }
 
 function AdminHome() {
-  const [params, setParams] = useSearchParams();
-  const tab = (TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'review') as Tab;
-  const go = (t: Tab) => setParams(t === 'review' ? {} : { tab: t }, { replace: true });
+  const [params] = useSearchParams();
+  const asked = params.get('tab');
+  const at = TABS.find((t) => t.id === asked) ?? TABS[0]; // ?tab=stats (the first Stats page) opens the Overview
+  const tab = at.id;
 
-  // The counts on the tiles (the same keys the panels use, so nothing loads twice).
+  // The numbers in the menu (the same keys the panels use, so nothing loads twice).
   const { data: queue } = useQuery<{ submissions: Submission[] }>('admin:subs:review', '/api/admin/submissions?status=review');
   const { data: pays } = useQuery<{ payments: ManualPayment[] }>('admin:payments', '/api/admin/payments');
-  const { data: staff } = useQuery<{ staff: StaffMember[] }>('admin:staff', '/api/admin/staff');
   const { data: subjects } = useQuery<SubjectsData>(SUBJECTS_KEY, SUBJECTS_URL);
-  const waiting = queue && subjects ? queue.submissions.length + subjects.requests.length : null;
-  const count: Partial<Record<Tab, { n: number | null; hint: string; hot?: boolean }>> = {
-    review: { n: waiting, hint: 'waiting', hot: !!waiting },
-    subjects: { n: subjects?.subjects.length ?? null, hint: 'on the site' },
-    payments: { n: pays ? pays.payments.filter((p) => p.status === 'pending').length : null, hint: 'to check', hot: !!pays?.payments.some((p) => p.status === 'pending') },
-    teachers: { n: staff?.staff.length ?? null, hint: 'people' },
-  };
-  const todo = (count.review?.n ?? 0) + (count.payments?.n ?? 0);
+  const review = subjects ? (queue?.submissions.length ?? 0) + subjects.requests.length : null;
+  const todo: Partial<Record<Tab, number>> = { review: review ?? 0, payments: pays?.payments.filter((p) => p.status === 'pending').length ?? 0 };
+
+  // On a phone the menu is one row that scrolls: keep the open item in sight.
+  const menu = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = menu.current;
+    const on = nav?.querySelector<HTMLElement>('[aria-current]');
+    if (nav && on) nav.scrollLeft = on.offsetLeft - 16;
+  }, [tab]);
 
   return (
-    <main className="mx-auto grid w-full max-w-[1200px] gap-6 px-4 pb-16 pt-6 sm:pt-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="grid gap-1">
-          <span className="type-student-eyebrow inline-flex items-center gap-2 text-text-muted">
-            <ShieldCheck size={14} /> Admin
-          </span>
-          <h1 className="ns-title">
-            {waiting !== null && pays ? (todo ? `${todo} thing${todo === 1 ? '' : 's'} need you` : 'All caught up') : 'Admin'}
-          </h1>
-        </div>
-      </header>
-
-      <nav role="tablist" className="flex min-w-0 gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-6">
-        {TABS.map((t) => {
-          const c = count[t.id];
-          const on = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={on}
-              onClick={() => go(t.id)}
-              className={
-                'relative grid min-w-[132px] flex-none gap-2 rounded-2xl border p-3 text-left transition sm:min-w-0 ' +
-                (on
-                  ? 'border-blue-600 bg-blue-600/[0.06] text-text-primary ring-2 ring-blue-600/15 dark:border-blue-400'
-                  : 'border-border bg-card text-text-secondary hover:-translate-y-0.5 hover:border-border-strong')
-              }
-            >
-              <span className="flex items-center justify-between">
-                <span className={on ? 'text-blue-600 dark:text-blue-400' : 'text-text-muted'}>{t.icon}</span>
-                {c?.hot && <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />}
-              </span>
-              <span className="grid">
-                <b className="text-sm font-semibold text-text-primary">{t.label}</b>
-                <span className="type-student-meta text-text-muted">
-                  {c ? (c.n === null ? '…' : `${c.n} ${c.hint}`) : t.id === 'all' ? 'history' : 'live & older'}
-                </span>
-              </span>
-            </button>
-          );
-        })}
+    <main className="mx-auto grid w-full max-w-[1280px] gap-x-10 gap-y-5 px-4 pb-20 pt-6 lg:grid-cols-[212px_minmax(0,1fr)] lg:pt-9">
+      <nav ref={menu} aria-label="Admin" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:sticky lg:top-24 lg:mx-0 lg:grid lg:gap-5 lg:self-start lg:overflow-visible lg:p-0">
+        {GROUPS.map((g) => (
+          <div key={g.label} className="flex flex-none gap-1.5 lg:grid lg:gap-0.5">
+            <span className="mb-1 px-3 text-[13px] font-semibold text-text-muted max-lg:hidden">{g.label}</span>
+            {g.tabs.map((t) => (
+              <Link key={t.id} to={t.id === 'overview' ? '/app/admin' : `/app/admin?tab=${t.id}`} aria-current={tab === t.id ? 'page' : undefined}
+                className={'flex items-center gap-2.5 whitespace-nowrap rounded-[12px] px-3 py-2.5 text-[15px] font-medium no-underline transition max-lg:border ' +
+                  (tab === t.id ? 'border-brand bg-brand-soft font-semibold text-brand-text' : 'border-border text-text-secondary hover:bg-bg-secondary hover:text-text-primary')}>
+                {t.icon}
+                <span className="flex-1">{t.label}</span>
+                {!!todo[t.id] && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-brand px-1.5 text-[13px] font-semibold text-white" aria-label={`${todo[t.id]} waiting`}>{todo[t.id]}</span>}
+              </Link>
+            ))}
+          </div>
+        ))}
       </nav>
 
-      <div key={tab} className="animate-fade-in">
-        {tab === 'teachers' ? <Teachers /> : tab === 'versions' ? <CourseVersions /> : tab === 'payments' ? <Payments /> : tab === 'subjects' ? <Subjects /> : tab === 'review' ? <ReviewQueue /> : <Submissions status="" />}
+      <div className="grid min-w-0 content-start gap-6">
+        <header>
+          <h1 className="ns-title">{at.label}</h1>
+          <p className="mb-0 mt-1.5 text-base text-text-secondary">{at.note}</p>
+        </header>
+        <div key={tab} className="min-w-0">
+          {tab === 'overview' ? <OverviewTab review={review} /> : tab === 'videos' ? <VideosTab /> : tab === 'students' ? <StudentsTab /> : tab === 'teachers' ? <Teachers /> : tab === 'versions' ? <CourseVersions /> : tab === 'payments' ? <Payments /> : tab === 'subjects' ? <Subjects /> : tab === 'review' ? <ReviewQueue /> : <Submissions status="" />}
+        </div>
       </div>
     </main>
   );
@@ -185,9 +182,9 @@ function Banner({ msg, onClose }: { msg: Msg; onClose: () => void }) {
 function Empty({ icon, title, text }: { icon: ReactNode; title: string; text?: string }) {
   return (
     <div className="grid justify-items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
-      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-bg-secondary text-text-muted">{icon}</span>
-      <b className="type-student-card-title">{title}</b>
-      {text && <p className="m-0 max-w-sm text-sm text-text-muted">{text}</p>}
+      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-bg-secondary text-text-secondary">{icon}</span>
+      <b className="text-base font-semibold">{title}</b>
+      {text && <p className="m-0 max-w-sm text-sm text-text-secondary">{text}</p>}
     </div>
   );
 }
@@ -224,11 +221,11 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
           onClick={() => onChange(o.id)}
           className={
             'whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition ' +
-            (value === o.id ? 'bg-card text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary')
+            (value === o.id ? 'bg-card text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary')
           }
         >
           {o.label}
-          {o.n !== undefined && <span className="ml-1 text-text-muted">{o.n}</span>}
+          {o.n !== undefined && <span className="ml-1 text-text-secondary">{o.n}</span>}
         </button>
       ))}
     </div>
@@ -264,7 +261,7 @@ function Submissions({ status, quiet }: { status: string; quiet?: boolean }) {
     );
   return (
     <div className="grid gap-2">
-      {status === 'review' && <p className="m-0 text-sm text-text-muted">Open a push to play it in the real player, then approve it or send it back.</p>}
+      {status === 'review' && <p className="m-0 text-sm text-text-secondary">Open a push to play it in the real player, then approve it or send it back.</p>}
       {data.submissions.map((s) => (
         <Link
           key={s.id}
@@ -277,12 +274,12 @@ function Submissions({ status, quiet }: { status: string; quiet?: boolean }) {
           </span>
           <span className="grid min-w-0 flex-1 gap-0.5">
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <b className="type-student-card-title min-w-0 truncate">
-                <span className="font-mono text-sm font-normal text-text-muted">#{s.id}</span> {s.courseTitle || s.courseSlug}
+              <b className="text-base font-semibold min-w-0 truncate">
+                <span className="font-mono text-sm font-normal text-text-secondary">#{s.id}</span> {s.courseTitle || s.courseSlug}
               </b>
               <StatusBadge status={s.status} />
             </span>
-            <span className="truncate text-xs text-text-muted" title={when(s.createdAt)}>
+            <span className="truncate text-xs text-text-secondary" title={when(s.createdAt)}>
               {s.teacher.title} · {ago(s.createdAt)} · {s.lessons} lessons
               {s.report?.warnings?.length ? <span className="text-warning"> · {s.report.warnings.length} warning{s.report.warnings.length === 1 ? '' : 's'}</span> : null}
               {s.via === 'mcp' ? ' · via MCP' : s.via === 'rebuild' ? ' · rebuild' : ''}
@@ -292,7 +289,7 @@ function Submissions({ status, quiet }: { status: string; quiet?: boolean }) {
           <span className="hidden items-center gap-1 text-sm font-semibold text-blue-600 sm:flex dark:text-blue-400">
             {s.status === 'review' ? 'Review' : 'Open'}
           </span>
-          <ChevronRight size={18} className="flex-none text-text-muted transition group-hover:translate-x-0.5" />
+          <ChevronRight size={18} className="flex-none text-text-secondary transition group-hover:translate-x-0.5" />
         </Link>
       ))}
     </div>
@@ -302,7 +299,7 @@ function Submissions({ status, quiet }: { status: string; quiet?: boolean }) {
 /* ── subjects: publish requests and prices ───────────────────────────── */
 
 const inputCls =
-  'h-11 w-full rounded-lg border border-border bg-bg-primary px-3 text-text-primary outline-none placeholder:text-text-muted focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20';
+  'h-11 w-full rounded-lg border border-border bg-bg-primary px-3 text-text-primary outline-none placeholder:text-text-secondary focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20';
 
 async function reloadSubjects() {
   const next = await api<SubjectsData>(SUBJECTS_URL);
@@ -320,7 +317,7 @@ function ReviewQueue() {
       {error && <ErrorBox message={error.message} retry={() => location.reload()} />}
       {!!data?.requests.length && (
         <section className="grid gap-3">
-          <p className="m-0 text-sm text-text-muted">Subjects to publish. Set what each one costs; it goes on the website when you approve.</p>
+          <p className="m-0 text-sm text-text-secondary">Subjects to publish. Set what each one costs; it goes on the website when you approve.</p>
           {data.requests.map((q) => (
             <RequestCard key={q.id} q={q} now={data.subjects.find((s) => s.slug === q.slug)} defaultPaisa={data.defaultPricePaisa} onDone={setMsg} />
           ))}
@@ -342,11 +339,11 @@ function RequestCard({ q, now, defaultPaisa, onDone }: { q: PublishRequest; now?
     <section className="grid gap-4 rounded-2xl border border-amber-500/40 bg-card p-4 sm:p-5">
       <div className="grid gap-1">
         <span className="flex flex-wrap items-center gap-2">
-          <b className="type-student-card-title">{q.title}</b>
-          {q.code && <span className="font-mono text-xs text-text-muted">{q.code}</span>}
+          <b className="text-base font-semibold">{q.title}</b>
+          {q.code && <span className="font-mono text-xs text-text-secondary">{q.code}</span>}
           <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-warning">Wants to go live</span>
         </span>
-        <span className="text-xs text-text-muted" title={when(q.createdAt)}>
+        <span className="text-xs text-text-secondary" title={when(q.createdAt)}>
           {where} · {now?.lessons ? `${now.lessons} lessons on the site` : 'no lessons on the site yet'}
           {q.requestedBy ? ` · ${q.requestedBy}` : ''} · {ago(q.createdAt)}
         </span>
@@ -425,7 +422,7 @@ function SubjectForm(p: {
           <input id={id + 't'} className={inputCls} maxLength={200} placeholder="Leave empty to keep the studio's" value={tagline} onChange={(e) => setTagline(e.target.value)} />
         </label>
       </div>
-      {p.wasFree && paid === 'paid' && <p className="m-0 text-sm text-text-muted">It is free now. Learners already in its lessons keep their access; everyone else pays.</p>}
+      {p.wasFree && paid === 'paid' && <p className="m-0 text-sm text-text-secondary">It is free now. Learners already in its lessons keep their access; everyone else pays.</p>}
       {error && (
         <p role="alert" className="m-0 text-sm text-destructive">
           {error}
@@ -453,14 +450,14 @@ function Subjects() {
   if (!data.subjects.length) return <Empty icon={<BookOpen size={22} />} title="No subjects yet" text="A subject appears here once its first lessons are approved." />;
   return (
     <div className="grid gap-3">
-      <p className="m-0 text-sm text-text-muted">New subjects start at {npr(data.defaultPricePaisa)}. A price you set here stays, whatever the studio pushes.</p>
+      <p className="m-0 text-sm text-text-secondary">New subjects start at {npr(data.defaultPricePaisa)}. A price you set here stays, whatever the studio pushes.</p>
       <Banner msg={msg} onClose={() => setMsg(null)} />
       {data.subjects.map((s) => (
         <section key={s.slug} className="grid gap-4 rounded-2xl border border-border bg-card p-4">
           <div className="flex flex-wrap items-center gap-3">
             <span className="grid min-w-0 flex-1 gap-0.5">
-              <b className="type-student-card-title truncate">{s.title}</b>
-              <span className="text-xs text-text-muted">
+              <b className="text-base font-semibold truncate">{s.title}</b>
+              <span className="text-xs text-text-secondary">
                 {s.lessons} {s.lessons === 1 ? 'lesson' : 'lessons'} · {s.learners} {s.learners === 1 ? 'learner' : 'learners'}
                 {s.published ? '' : ' · hidden on the site'}
               </span>
@@ -534,19 +531,19 @@ function CourseVersions() {
           <section key={c.slug} className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
             <div className="flex flex-wrap items-start gap-3">
               <span className="grid min-w-0 flex-1 gap-1">
-                <b className="type-student-card-title">{c.title}</b>
+                <b className="text-base font-semibold">{c.title}</b>
                 <span className="flex flex-wrap items-center gap-2 text-xs">
                   {live ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-green-600/10 px-2 py-0.5 font-semibold text-green-700 dark:text-green-400">
                       <span className="h-1.5 w-1.5 rounded-full bg-current" /> v{live.version} live
                     </span>
                   ) : (
-                    <span className="rounded-full bg-bg-secondary px-2 py-0.5 font-semibold text-text-muted">Not live</span>
+                    <span className="rounded-full bg-bg-secondary px-2 py-0.5 font-semibold text-text-secondary">Not live</span>
                   )}
                   {behind ? (
                     <span className="rounded-full bg-amber-500/10 px-2 py-0.5 font-semibold text-warning">Newer toolkit available</span>
                   ) : live ? (
-                    <span className="text-text-muted">Built with the current toolkit</span>
+                    <span className="text-text-secondary">Built with the current toolkit</span>
                   ) : null}
                 </span>
               </span>
@@ -577,7 +574,7 @@ function CourseVersions() {
                   <span
                     className={
                       'relative grid h-7 w-7 place-items-center rounded-full font-mono text-[11px] font-semibold ' +
-                      (v.live ? 'bg-green-600 text-white dark:bg-green-500' : 'border border-border bg-bg-primary text-text-muted')
+                      (v.live ? 'bg-green-600 text-white dark:bg-green-500' : 'border border-border bg-bg-primary text-text-secondary')
                     }
                   >
                     v{v.version}
@@ -588,7 +585,7 @@ function CourseVersions() {
                         <b>Version {v.version}</b>
                         {v.live && <span className="text-green-700 dark:text-green-400"> · live</span>}
                       </span>
-                      <span className="text-xs text-text-muted" title={when(v.publishedAt)}>
+                      <span className="text-xs text-text-secondary" title={when(v.publishedAt)}>
                         {ago(v.publishedAt)}
                         {v.publishedBy ? ` · ${v.publishedBy}` : ''} · {v.lessons} {v.lessons === 1 ? 'lesson' : 'lessons'}
                         {v.via === 'rebuild' ? ' · rebuild' : ''}
@@ -660,13 +657,13 @@ function Teachers() {
             <UserPlus size={18} />
           </span>
           <span className="grid">
-            <b className="type-student-card-title">Add someone to the team</b>
-            <span className="text-sm text-text-muted">They sign up on the site first (email or Google), then you add the email they used.</span>
+            <b className="text-base font-semibold">Add someone to the team</b>
+            <span className="text-sm text-text-secondary">They sign up on the site first (email or Google), then you add the email they used.</span>
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
           <input
-            className="h-11 min-w-[200px] flex-1 rounded-lg border border-border bg-bg-primary px-3 text-text-primary outline-none placeholder:text-text-muted focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
+            className="h-11 min-w-[200px] flex-1 rounded-lg border border-border bg-bg-primary px-3 text-text-primary outline-none placeholder:text-text-secondary focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
             type="email"
             required
             placeholder="name@example.com"
@@ -684,7 +681,7 @@ function Teachers() {
           />
           <button className={btnPrimary + ' h-11 px-4'}>Add</button>
         </div>
-        <p className="m-0 text-xs text-text-muted">
+        <p className="m-0 text-xs text-text-secondary">
           {role === 'admin' ? 'Admins review courses and payments, see every push and can make other admins.' : 'Teachers can push courses for review.'}
         </p>
       </form>
@@ -703,9 +700,9 @@ function Teachers() {
                   <span className="grid min-w-0 flex-1">
                     <b className="truncate capitalize">
                       {m.name}
-                      {me && <span className="ml-1.5 text-xs font-medium normal-case text-text-muted">(you)</span>}
+                      {me && <span className="ml-1.5 text-xs font-medium normal-case text-text-secondary">(you)</span>}
                     </b>
-                    <span className="truncate text-xs text-text-muted">{m.email}</span>
+                    <span className="truncate text-xs text-text-secondary">{m.email}</span>
                   </span>
                   {me ? (
                     <span className="rounded-full bg-bg-secondary px-2 py-0.5 text-xs font-semibold capitalize text-text-secondary">{m.role}</span>
@@ -732,7 +729,7 @@ function Teachers() {
                     <span className="truncate text-sm font-semibold" title={m.lastPush ? when(m.lastPush) : ''}>
                       {m.lastPush ? ago(m.lastPush) : '—'}
                     </span>
-                    <span className="text-[11px] text-text-muted">last push</span>
+                    <span className="text-[11px] text-text-secondary">last push</span>
                   </div>
                 </div>
               </div>
@@ -748,7 +745,7 @@ function MiniStat({ n, label }: { n: number; label: string }) {
   return (
     <div className="grid rounded-xl bg-bg-secondary px-2 py-2">
       <span className="font-clash text-lg font-semibold leading-tight">{n}</span>
-      <span className="text-[11px] text-text-muted">{label}</span>
+      <span className="text-[11px] text-text-secondary">{label}</span>
     </div>
   );
 }
@@ -804,7 +801,7 @@ function Payments() {
   const total = all.filter((p) => p.status === 'approved').reduce((a, p) => a + p.amountPaisa, 0);
 
   return (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented
           value={f}
@@ -817,7 +814,7 @@ function Payments() {
           ]}
         />
         {total > 0 && (
-          <span className="text-sm text-text-muted">
+          <span className="text-sm text-text-secondary">
             Approved so far <b className="font-clash text-base text-text-primary">{npr(total)}</b>
           </span>
         )}
@@ -830,14 +827,14 @@ function Payments() {
           text={f === 'pending' ? 'When a learner pays by QR and uploads the screenshot, it waits here.' : undefined}
         />
       ) : (
-        <div className="grid gap-3">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
           {shown.map((p) => (
             <div key={p.id} className={'grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center ' + (p.status === 'pending' ? 'border-amber-500/40' : 'border-border')}>
               <div className="flex min-w-0 items-start gap-3">
                 <button
                   type="button"
                   onClick={() => setShot(p)}
-                  className="group relative grid h-16 w-16 flex-none place-items-center overflow-hidden rounded-xl border border-border bg-bg-secondary text-text-muted"
+                  className="group relative grid h-16 w-16 flex-none place-items-center overflow-hidden rounded-xl border border-border bg-bg-secondary text-text-secondary"
                   aria-label={`Open the screenshot from ${p.userName}`}
                   title="Open screenshot"
                 >
@@ -856,9 +853,9 @@ function Payments() {
                     <span className={'rounded-full px-2 py-0.5 text-xs font-semibold ' + PAY_TONE[p.status]}>{PAY_WORD[p.status]}</span>
                   </div>
                   <span className="text-sm">
-                    <b className="capitalize">{p.userName}</b> <span className="text-text-muted">· {p.courseTitle || p.courseSlug}</span>
+                    <b className="capitalize">{p.userName}</b> <span className="text-text-secondary">· {p.courseTitle || p.courseSlug}</span>
                   </span>
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-secondary">
                     <span className="truncate">{p.userEmail}</span>
                     <span title={when(p.createdAt)}>· {ago(p.createdAt)}</span>
                     <button
@@ -908,7 +905,7 @@ function ShotViewer({ p, busy, onClose, onReview }: { p: ManualPayment; busy: bo
         <div className="grid content-start gap-3">
           <div className="flex items-start justify-between gap-2">
             <b className="font-clash text-2xl font-semibold">{npr(p.amountPaisa)}</b>
-            <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-text-muted hover:bg-bg-secondary">
+            <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-text-secondary hover:bg-bg-secondary">
               <X size={18} />
             </button>
           </div>
@@ -921,7 +918,7 @@ function ShotViewer({ p, busy, onClose, onReview }: { p: ManualPayment; busy: bo
               ['Sent', when(p.createdAt)],
             ].map(([k, v]) => (
               <div key={k} className="grid">
-                <dt className="type-student-eyebrow text-[10px] text-text-muted">{k}</dt>
+                <dt className="type-student-eyebrow text-[10px] text-text-secondary">{k}</dt>
                 <dd className={'m-0 break-words ' + (k === 'Remark' ? 'font-mono font-semibold' : '')}>{v}</dd>
               </div>
             ))}

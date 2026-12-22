@@ -20,10 +20,18 @@ export function rememberSemester(program: string, no: number) {
   } catch { /* private mode */ }
 }
 
-/** The open programmes from the site, or the built-in list when the site can't be read. null = loading. */
-export function useOpenPrograms(): Program[] | null {
+export function savedSemester(): number | null {
+  try { return Number(localStorage.getItem(SEM_KEY)) || null; } catch { return null; }
+}
+
+/** The programmes to choose from: the open ones, or, while none is open, all of them (`closed`), so nobody meets a
+ *  list where every choice is greyed out (2026-12-22). The built-in list when the site can't be read. null = loading. */
+export function usePickable(): { list: Program[]; closed: boolean } | null {
   const { data, error } = useQuery<{ programs: Program[] }>('programs', '/api/programs');
-  return (data?.programs?.filter((p) => p?.slug && Array.isArray(p.semesters)) ?? (error ? PROGRAMS : null))?.filter((p) => !p.soon) ?? null;
+  const all = data?.programs?.filter((p) => p?.slug && Array.isArray(p.semesters)) ?? (error ? PROGRAMS : null);
+  if (!all) return null;
+  const open = all.filter((p) => !p.soon);
+  return open.length ? { list: open, closed: false } : { list: all, closed: true };
 }
 
 // Level first (2026-12-17, user: "make this page as level, example +2, bachelor also"): +2 and Bachelor are always
@@ -32,11 +40,14 @@ const plusTwo = (l: string) => /\+\s*2|class\s*1[12]|higher secondary|\bneb\b/i.
 const levelOf = (p: Program) => (plusTwo(p.level || '') ? '+2' : p.level || 'Other');
 const LEVEL_NOTE: Record<string, string> = { '+2': 'Class 11 and 12', Bachelor: 'University degree', Master: 'Postgraduate', Diploma: 'Diploma' };
 
-/** Level → programme → semester; `onPick(programme, semester no)` once all are known (one-group programmes skip the semester). */
-export function CoursePicker({ busy, onPick, titleId, eyebrow }: { busy: boolean; onPick: (p: Program, no: number | null) => void; titleId?: string; eyebrow?: (step: number, of: number) => string }) {
-  const programs = useOpenPrograms();
-  const [level, setLevel] = useState<string | null>(null);
-  const [program, setProgram] = useState<Program | null>(null);
+/** Level → programme → semester; `onPick(programme, semester no)` once all are known (one-group programmes skip the semester).
+ *  `start`: begin at this programme's semesters. `onNone(level)`: while no course is open, a level without a programme can be picked too. */
+export function CoursePicker({ busy, onPick, onNone, start, titleId, eyebrow }: { busy: boolean; onPick: (p: Program, no: number | null) => void; onNone?: (level: string) => void; start?: Program | null; titleId?: string; eyebrow?: (step: number, of: number) => string }) {
+  const pickable = usePickable();
+  const programs = pickable?.list ?? null;
+  const closed = !!start?.soon || !!pickable?.closed;
+  const [level, setLevel] = useState<string | null>(start ? levelOf(start) : null);
+  const [program, setProgram] = useState<Program | null>(start ?? null);
   const levels = programs == null ? null : [...new Set(['+2', 'Bachelor', ...programs.map(levelOf)])];
   const inLevel = (l: string) => (programs ?? []).filter((p) => levelOf(p) === l);
   const pickProgram = (p: Program) => {
@@ -47,7 +58,7 @@ export function CoursePicker({ busy, onPick, titleId, eyebrow }: { busy: boolean
   const step = program ? 3 : level ? 2 : 1;
   const yearly = program?.semesters.every((s) => /^class|^year/i.test(s.part) && !/part/i.test(s.part));
   const title = program ? (yearly ? 'Which year are you in?' : 'Which semester are you in?') : level ? 'Which programme?' : 'What do you study?';
-  const sub = program ? 'We’ll open your syllabus there. You can change it any time.' : level ? `Pick your ${level === '+2' ? '+2 stream' : level.toLowerCase() + ' programme'}.` : 'Pick your level and we’ll show your exact syllabus.';
+  const sub = program ? (closed ? 'So we can tell you when your subjects are ready.' : 'We’ll open your syllabus there. You can change it any time.') : level ? `Pick your ${level === '+2' ? '+2 stream' : level.toLowerCase() + ' programme'}.` : closed ? 'Three quick choices, and we’ll tell you when your course is ready.' : 'Pick your level and we’ll show your exact syllabus.';
   const back = 'cursor-pointer rounded-full bg-brand-soft px-3 py-1 text-[13px] font-semibold text-brand-text transition hover:bg-brand-soft disabled:opacity-50';
   return (
     <>
@@ -70,9 +81,9 @@ export function CoursePicker({ busy, onPick, titleId, eyebrow }: { busy: boolean
               const n = inLevel(l).length;
               return (
                 <li key={l} className="h-full">
-                  <button type="button" className={`${card} ${idle} h-full flex-col !items-start !gap-0`} disabled={busy || !n} onClick={() => { const only = inLevel(l); setLevel(l); if (only.length === 1) pickProgram(only[0]); }}>
+                  <button type="button" className={`${card} ${idle} h-full flex-col !items-start !gap-0`} disabled={busy || (!n && !(closed && onNone))} onClick={() => { if (!n) return onNone?.(l); const only = inLevel(l); setLevel(l); if (only.length === 1) pickProgram(only[0]); }}>
                     <span className="font-semibold">{l}</span>
-                    <span className="text-[12px] text-text-muted">{n ? `${n} ${n === 1 ? 'programme' : 'programmes'}` : `${LEVEL_NOTE[l] ? LEVEL_NOTE[l] + ' · ' : ''}Coming soon`}</span>
+                    <span className="text-[12px] text-text-muted">{closed ? LEVEL_NOTE[l] ?? '' : n ? `${n} ${n === 1 ? 'programme' : 'programmes'}` : `${LEVEL_NOTE[l] ? LEVEL_NOTE[l] + ' · ' : ''}Coming soon`}</span>
                   </button>
                 </li>
               );
@@ -99,7 +110,7 @@ export function CoursePicker({ busy, onPick, titleId, eyebrow }: { busy: boolean
               <li key={s.no}>
                 <button type="button" className={`${card} ${idle} flex-col !items-start !gap-0`} disabled={busy} onClick={() => onPick(program, s.no)}>
                   <span className="font-semibold">{s.part === 'Subjects' ? 'Subjects' : yearly ? s.part : `Semester ${s.no}`}</span>
-                  <span className="text-[12px] text-text-muted">{!yearly && s.part !== 'Subjects' ? `${s.part.replace(' · ', ', ')} · ` : ''}{s.subjects.length ? `${s.subjects.length} ${s.subjects.length === 1 ? 'subject' : 'subjects'}` : 'Coming soon'}</span>
+                  <span className="text-[12px] text-text-muted">{!yearly && s.part !== 'Subjects' ? `${s.part.replace(' · ', ', ')}${closed ? '' : ' · '}` : ''}{closed ? '' : s.subjects.length ? `${s.subjects.length} ${s.subjects.length === 1 ? 'subject' : 'subjects'}` : 'Coming soon'}</span>
                 </button>
               </li>
             ))}

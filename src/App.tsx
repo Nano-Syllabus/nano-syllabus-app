@@ -5,6 +5,7 @@ import { PageFade } from './components/PageFade';
 import { NotFound, RequireAuth } from './components/bits';
 import { lazyPage } from './lib/lazyPage';
 import { noteOrigin } from './lib/lessonOrigin';
+import { countPage } from './lib/stats';
 
 // Every page is its own chunk, fetched on first visit.
 const CourseDetail = lazyPage(() => import('./screens/CourseDetail'));
@@ -33,6 +34,7 @@ const RedPen = lazyPage(() => import('./screens/RedPen'));
 function ScrollToTop() {
   const { pathname, search } = useLocation();
   useEffect(() => noteOrigin(pathname + search), [pathname, search]);
+  useEffect(() => countPage(pathname), [pathname]);
   // Block body on purpose: Chromium now returns a Promise from scrollTo, and
   // React would treat that as the effect's cleanup function and crash.
   useEffect(() => {

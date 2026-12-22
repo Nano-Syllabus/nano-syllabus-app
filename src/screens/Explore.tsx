@@ -3,7 +3,10 @@
 // that filters instantly, program cards, and a "Can't find your course?" WhatsApp band.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { usePickable } from '../components/CoursePicker';
+import { SoonDialog } from '../components/SoonDialog';
 import { usePrograms, type Program } from '../data/curriculum';
+import { useAuth } from '../lib/auth';
 import { WHATSAPP_URL } from '../lib/contact';
 import { coursesSeo } from '../lib/pages';
 import { useSeo } from '../lib/seo';
@@ -130,7 +133,7 @@ function Pagination({ page, pages, total, onPage }: { page: number; pages: numbe
 // spacing. The whole card is the link (the footer link's ::after covers it), with a hover state.
 // data-no-press: ui.css's press effect scales a link on :active, which shrank that ::after to the link
 // mid-click, so a click on the title or code tile went nowhere (2026-12-09).
-function ProgramCard({ p, tone }: { p: Program; tone: (typeof TONES)[number] }) {
+function ProgramCard({ p, tone, onNotify }: { p: Program; tone: (typeof TONES)[number]; onNotify: () => void }) {
   const n = liveSubjects(p);
   return (
     <article
@@ -170,9 +173,9 @@ function ProgramCard({ p, tone }: { p: Program; tone: (typeof TONES)[number] }) 
           {p.soon ? 'In production' : n ? `${n} ${n === 1 ? 'subject' : 'subjects'} ready` : 'Pick any subject'}
         </span>
         {p.soon ? (
-          <a data-no-press href={WHATSAPP_URL} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-brand-text after:absolute after:inset-0 after:rounded-[20px]">
+          <button type="button" data-no-press onClick={onNotify} className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-brand-text after:absolute after:inset-0 after:rounded-[20px]">
             Notify me <Arrow />
-          </a>
+          </button>
         ) : (
           <Link data-no-press to={`/programs/${p.slug}`} className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-brand-text after:absolute after:inset-0 after:rounded-[20px]">
             View course <span className="transition-transform group-hover:translate-x-0.5"><Arrow /></span>
@@ -182,6 +185,8 @@ function ProgramCard({ p, tone }: { p: Program; tone: (typeof TONES)[number] }) 
     </article>
   );
 }
+
+const ASKED = 'ns-asked-course';
 
 export default function Explore() {
   const PROGRAMS = usePrograms();
@@ -195,6 +200,21 @@ export default function Explore() {
   const [page, setPage] = useState(1);
   const resultsRef = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
+
+  // No course is open: nothing to search or filter, so the page asks what they study instead, once per visit.
+  const closed = PROGRAMS.every((p) => p.soon);
+  const [ask, setAsk] = useState<{ at: Program | null; known?: boolean } | null>(null);
+  const none = usePickable()?.closed;
+  const { user, ready } = useAuth();
+  useEffect(() => {
+    if (!none || !ready) return;
+    try {
+      if (sessionStorage.getItem(ASKED)) return;
+      sessionStorage.setItem(ASKED, '1');
+    } catch { /* private mode: ask */ }
+    const mine = PROGRAMS.find((p) => p.slug === user?.program) ?? null;
+    setAsk({ at: mine, known: !!mine });
+  }, [none, ready]);
 
   // ⌘K / Ctrl+K jumps to the search.
   useEffect(() => {
@@ -290,6 +310,15 @@ export default function Explore() {
           <Enter as="h1" className="font-clash text-[clamp(40px,6vw,76px)] font-semibold leading-[1.05] tracking-[-0.015em] text-text-primary">
             Find <span className="text-brand-text">your courses</span>
           </Enter>
+          {closed ? (
+            <Enter i={1}>
+              <p className="mx-auto mt-5 max-w-[520px] text-[17px] leading-7 text-text-secondary max-sm:text-[16px]">New courses are being made right now. Tell us what you study, and start with a free lesson meanwhile.</p>
+              <div className="mt-7 flex flex-wrap justify-center gap-3">
+                <button type="button" onClick={() => setAsk({ at: null })} className="ns-btn ns-btn-lg">Find my course</button>
+                <Link to="/demo" className="ns-btn ns-btn-outline ns-btn-lg">Watch a free lesson</Link>
+              </div>
+            </Enter>
+          ) : (
           <Enter as="label" i={1}
             className="mx-auto mt-9 flex h-[60px] max-w-[680px] items-center gap-3 rounded-full border border-border bg-card pl-5 pr-2.5 shadow-[0_10px_30px_-12px_rgba(16,24,40,.15)] transition focus-within:border-brand focus-within:ring-4 focus-within:ring-[#1d57fd]/10 max-sm:mt-7 max-sm:h-14"
           >
@@ -310,17 +339,18 @@ export default function Explore() {
               {programs.length} found
             </span>
           </Enter>
+          )}
         </div>
       </section>
 
       {/* ── Filters + results ── */}
-      <div className="mx-auto grid w-[min(1168px,100%-32px)] items-start gap-8 py-14 lg:grid-cols-[300px_minmax(0,1fr)] max-sm:py-8">
-        <aside className="rounded-[20px] border border-border bg-card p-6 max-lg:hidden lg:sticky lg:top-6">
+      <div className={'mx-auto grid w-[min(1168px,100%-32px)] items-start gap-8 py-14 max-sm:py-8 ' + (closed ? '' : 'lg:grid-cols-[300px_minmax(0,1fr)]')}>
+        {!closed && <aside className="rounded-[20px] border border-border bg-card p-6 max-lg:hidden lg:sticky lg:top-6">
           {filters}
-        </aside>
+        </aside>}
 
         <section ref={resultsRef} aria-live="polite" aria-label="Courses" className="scroll-mt-24">
-          <div className="flex items-center justify-between gap-3">
+          {closed ? <h2 className="font-clash text-[22px] font-semibold text-text-primary">Coming soon</h2> : <div className="flex items-center justify-between gap-3">
             <p className="whitespace-nowrap text-[17px] text-text-secondary max-sm:text-[15px]">
               <strong className="font-semibold text-text-primary">
                 {programs.length} {programs.length === 1 ? 'course' : 'courses'}
@@ -356,9 +386,9 @@ export default function Explore() {
                 </span>
               </label>
             </div>
-          </div>
+          </div>}
 
-          {filtersOpen ? (
+          {filtersOpen && !closed ? (
             <div id="courses-filters" className="mt-4 rounded-[20px] border border-border bg-card p-5 lg:hidden">
               {filters}
             </div>
@@ -369,11 +399,11 @@ export default function Explore() {
               <div className="mt-5 grid gap-5 md:grid-cols-2">
                 {shown.map((p, i) => (
                   <Rise key={p.slug} i={i} className="min-w-0">
-                    <ProgramCard p={p} tone={TONES[PROGRAMS.indexOf(p) % TONES.length]} />
+                    <ProgramCard p={p} onNotify={() => setAsk({ at: p })} tone={TONES[PROGRAMS.indexOf(p) % TONES.length]} />
                   </Rise>
                 ))}
               </div>
-              <Pagination page={current} pages={pages} total={programs.length} onPage={goTo} />
+              {!closed && <Pagination page={current} pages={pages} total={programs.length} onPage={goTo} />}
             </>
           ) : (
             <div className="mt-5 rounded-[20px] border border-dashed border-border bg-white/60 px-6 py-16 text-center dark:bg-transparent">
@@ -419,6 +449,7 @@ export default function Explore() {
           </a>
         </Rise>
       </div>
+      {ask ? <SoonDialog start={ask.at} known={ask.known} onClose={() => setAsk(null)} /> : null}
     </div>
   );
 }

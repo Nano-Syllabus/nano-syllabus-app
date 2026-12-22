@@ -53,7 +53,7 @@ export default function Onboarding() {
         <Link to="/" reloadDocument aria-label={`${SITE} home`} className="relative mx-auto block h-[30px] w-[220px]">
           <img src="/brand-logo.svg" width={184} height={47} alt={SITE} className="absolute left-0 top-[-13px] h-[56.5px] w-[220px] max-w-none dark:brightness-0 dark:invert" />
         </Link>
-        <div className="mt-8"><CoursePicker busy={busy} onPick={(p, no) => void finish(p, no)} eyebrow={(step, of) => `Let’s get you started · Step ${step} of ${of}`} /></div>
+        <div className="mt-8"><CoursePicker busy={busy} onPick={(p, no) => void finish(p, no)} onNone={() => void finish(null, null)} eyebrow={(step, of) => `Let’s get you started · Step ${step} of ${of}`} /></div>
 
         {error ? <p role="alert" className="mt-4 text-center text-sm text-destructive">{error}</p> : null}
         {busy ? <p className="mt-4 text-center text-sm text-text-muted" role="status">Setting up your account…</p> : null}

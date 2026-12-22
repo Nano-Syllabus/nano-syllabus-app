@@ -7,7 +7,7 @@
 //
 // Lesson frame protocol 1 (the same as nano-syllabus-toolkit
 // engine/frame/frame.jsx, which runs `ns preview`; keep them in step):
-//   frame → page  hello · shown · height {value} · progress {value 0..1} · complete · error {message}
+//   frame → page  hello · shown · height {value} · progress {value 0..1} · tick {at, total, playing, asking} (once a second, seconds of the video) · complete · error {message}
 //                 layout {full: bool} (the lesson asks for the whole screen) · exit {back?: bool} (the lesson's close button; a video played alone ended, or was skipped back out of) · dock {height} (a docked video's height) · fullscreen {on: bool} (the video's full-screen button; the page takes the real screen)
 //   page → frame  init {moduleUrl, cssUrls, lesson, theme?} · theme {theme}  · fullscreen {on: bool} (the screen was given back, or the phone was turned sideways) · turned {on: bool} (the page shows the frame turned a quarter)
 // Every message is { ns: 1, type, … }.
@@ -210,6 +210,19 @@ function watchAlone() {
   new MutationObserver(look).observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 }
 
+/**
+ * Where the video is, once a second (2026-12-22, for the admin's Stats page). Read from the player's own progress bar,
+ * so every lesson already live reports it too. A lesson without that bar reports nothing.
+ */
+function tellTime() {
+  if (left || seeking) return;
+  const bar = document.querySelector('.scene-progress');
+  const total = Number(bar?.getAttribute('aria-valuemax'));
+  const at = parseFloat(bar?.querySelector<HTMLElement>('.sp-knob')?.style.left ?? '');
+  if (!(total > 0) || !(at >= 0)) return;
+  send({ type: 'tick', at: (at / 100) * total, total, playing: sounding().length > 0, asking: !!document.querySelector('.scene-screen.asking') });
+}
+
 type Msg = { ns: 1; type: string; [k: string]: unknown };
 // The frame's size changing a lot (the page turns it a quarter on an upright iPhone, or the phone itself turns)
 // re-fits the slide (2026-12-14, user: "full screen mode is like clipping things"). The player re-frames on
@@ -322,6 +335,7 @@ window.addEventListener('message', async (e: MessageEvent<Msg>) => {
     const { partAt, partOf } = (m.lesson ?? {}) as { partAt?: number; partOf?: number };
     if (typeof picked === 'string' && picked) await startAtSegment(picked, partAt, partOf);
     if (only) watchAlone();
+    setInterval(tellTime, 1000);
   } catch (err) {
     const message = String((err as Error)?.message ?? err);
     send({ type: 'error', message });
