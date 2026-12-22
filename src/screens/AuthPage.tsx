@@ -13,6 +13,7 @@ import { SITE, useSeo } from '../lib/seo';
 import { config } from '../lib/config';
 import { safeNext } from '../lib/next';
 import type { User } from '../lib/types';
+import { SKETCHES } from '../landing/sketches';
 
 const nameFromEmail = (email: string) => {
   const local = email.split('@')[0].replace(/[._\-+0-9]+/g, ' ').trim();
@@ -57,7 +58,7 @@ function FInput({ icon, invalid, right, ...rest }: InputHTMLAttributes<HTMLInput
   return (
     <label
       className={
-        'flex h-[46px] w-full items-center gap-1 rounded-[12px] border bg-card px-3 text-text-secondary transition focus-within:border-brand focus-within:ring-2 focus-within:ring-blue-600/15 ' +
+        'flex h-[52px] w-full items-center gap-2 rounded-[12px] border bg-card px-4 text-text-secondary transition focus-within:border-brand focus-within:ring-2 focus-within:ring-blue-600/15 ' +
         (invalid ? 'border-[#c53030]' : 'border-border')
       }
     >
@@ -65,7 +66,7 @@ function FInput({ icon, invalid, right, ...rest }: InputHTMLAttributes<HTMLInput
       <input
         {...rest}
         aria-invalid={invalid || undefined}
-        className="h-full min-w-0 flex-1 bg-transparent font-sans text-base text-text-primary outline-none placeholder:text-text-secondary"
+        className="h-full min-w-0 flex-1 bg-transparent font-sans text-base text-text-primary !outline-none placeholder:text-text-secondary"
       />
       {right}
     </label>
@@ -77,7 +78,7 @@ function PrimaryButton({ children, disabled }: { children: ReactNode; disabled?:
     <button
       type="submit"
       disabled={disabled}
-      className="ns-btn w-full"
+      className="ns-btn ns-btn-lg w-full"
     >
       {children}
     </button>
@@ -86,10 +87,10 @@ function PrimaryButton({ children, disabled }: { children: ReactNode; disabled?:
 
 function Or() {
   return (
-    <div className="flex items-center text-xs text-text-secondary">
-      <span className="h-px flex-1 bg-black/25 dark:bg-white/20" />
-      <span className="px-1">or</span>
-      <span className="h-px flex-1 bg-black/25 dark:bg-white/20" />
+    <div className="flex items-center text-[13px] text-text-secondary">
+      <span className="h-px flex-1 bg-border" />
+      <span className="px-3">or</span>
+      <span className="h-px flex-1 bg-border" />
     </div>
   );
 }
@@ -100,7 +101,7 @@ function Google({ next, label }: { next: string; label: string }) {
     <a
       href={`/api/auth/google/start?next=${encodeURIComponent(next)}`}
       onClick={() => setGoing(true)}
-      className="ns-btn-outline w-full"
+      className="ns-btn ns-btn-outline ns-btn-lg w-full"
     >
       <img src="/app/google.webp" width={21} height={21} alt="" />
       <span className="ml-1">{going ? 'Redirecting...' : label}</span>
@@ -108,22 +109,31 @@ function Google({ next, label }: { next: string; label: string }) {
   );
 }
 
-function Shell({ children, heading, sub }: { children: ReactNode; heading?: string; sub?: string }) {
+// One drawing per corner, from the landing's set: atom, triangle, leaf, monitor.
+const CORNERS = [
+  { d: SKETCHES[0].d[0], at: 'left-[9%] top-[14%] -rotate-6' },
+  { d: SKETCHES[1].d[0], at: 'right-[9%] top-[14%] rotate-6' },
+  { d: SKETCHES[3].d[2], at: 'bottom-[14%] left-[12%] rotate-3' },
+  { d: SKETCHES[6].d[0], at: 'bottom-[14%] right-[12%] -rotate-6' },
+];
+
+/** A white card on the site's soft background (2026-12-22, user: "make this a bit … good looking as well"). */
+function Shell({ children, heading, sub }: { children: ReactNode; heading: string; sub?: string }) {
   return (
-    <div className="flex min-h-[calc(100dvh/var(--z,1))] items-center justify-center bg-bg-primary px-4 py-10 text-text-primary">
-      <div className="w-full max-w-[317px] translate-y-[8px]">
-        <Link to="/" reloadDocument aria-label={`${SITE} home`} className="relative mx-auto block h-[30px] w-[260px]">
-          <img src="/brand-logo.svg" width={184} height={47} alt={SITE} className="absolute left-0 top-[-15.7px] h-[66.775px] w-[260px] max-w-none dark:brightness-0 dark:invert" />
+    <div className="relative isolate flex min-h-[calc(100dvh/var(--z,1))] items-center justify-center overflow-hidden bg-bg-secondary px-4 py-10 text-text-primary">
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[720px] w-[1000px] max-w-[170%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(220,250,114,.5),transparent)] dark:opacity-15" />
+      {CORNERS.map((c) => (
+        <svg key={c.at} viewBox="0 0 200 200" aria-hidden="true" className={`ns-sketch pointer-events-none absolute -z-10 w-[clamp(110px,10vw,150px)] max-lg:hidden ${c.at}`} dangerouslySetInnerHTML={{ __html: c.d }} />
+      ))}
+      <div className="w-full max-w-[420px] rounded-[20px] border border-border bg-card p-9 shadow-[0_24px_60px_-28px_rgba(16,24,40,.28)] max-sm:p-6">
+        <Link to="/" reloadDocument aria-label={`${SITE} home`} className="relative mx-auto block h-[28px] w-[210px]">
+          <img src="/brand-logo.svg" width={184} height={47} alt={SITE} className="absolute left-0 top-[-13px] h-[54px] w-[210px] max-w-none dark:brightness-0 dark:invert" />
         </Link>
-        {heading ? (
-          <div className="mt-6 text-center">
-            <h1 className="text-xl font-semibold">{heading}</h1>
-            {sub ? <p className="mt-1 text-sm text-text-secondary">{sub}</p> : null}
-          </div>
-        ) : (
-          <h1 className="sr-only">{sub}</h1>
-        )}
-        <div className="mx-[1.5px] mt-8">{children}</div>
+        <div className="mt-7 text-center">
+          <h1 className="ns-title">{heading}</h1>
+          {sub ? <p className="mt-2 text-[15px] leading-6 text-text-secondary [overflow-wrap:anywhere]">{sub}</p> : null}
+        </div>
+        <div className="mt-7">{children}</div>
       </div>
     </div>
   );
@@ -241,7 +251,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
             <Err msg={error} />
             <div className="pt-2"><PrimaryButton disabled={loading}>{loading ? 'Sending...' : 'Send code'}</PrimaryButton></div>
           </form>
-          <p className="mt-5 text-center text-sm text-text-secondary">Remembered it? <Link to={`/login${carry}`} className={linkCls}>Sign in</Link></p>
+          <p className="mt-5 text-center text-[15px] text-text-secondary">Remembered it? <Link to={`/login${carry}`} className={linkCls}>Sign in</Link></p>
         </Shell>
       );
     }
@@ -267,9 +277,9 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
   }
 
   return (
-    <Shell sub={isSignup ? 'Create your account' : 'Sign in'}>
+    <Shell heading={isSignup ? 'Create your account' : 'Welcome back'} sub={isSignup ? 'Free to start. It takes less than a minute.' : 'Sign in to keep learning.'}>
       <form onSubmit={onSubmit}>
-        <div className="space-y-[11px]">
+        <div className="space-y-3">
           <FInput icon={<MailIcon />} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" aria-label="Email" autoComplete="email" invalid={Boolean(error)} required />
           <FInput
             icon={<LockIcon />}
@@ -296,7 +306,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
           </div>
         ) : null}
         <div className="mt-5">
-          <PrimaryButton disabled={loading}>{loading ? (isSignup ? 'Creating account...' : 'Logging in...') : isSignup ? 'Sign up' : 'Login'}</PrimaryButton>
+          <PrimaryButton disabled={loading}>{loading ? (isSignup ? 'Creating account...' : 'Signing in...') : isSignup ? 'Sign up' : 'Sign in'}</PrimaryButton>
         </div>
       </form>
       {config.googleAuth ? (
@@ -305,7 +315,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
           <div className="mt-5"><Google next={next} label="Continue with Google" /></div>
         </>
       ) : null}
-      <p className="mt-5 text-center text-sm text-text-secondary">
+      <p className="mt-5 text-center text-[15px] text-text-secondary">
         {isSignup ? 'Existing user?' : 'New user?'}{' '}
         <Link to={`${isSignup ? '/login' : '/signup'}${carry}`} className={linkCls + ' ml-1'}>
           {isSignup ? 'Sign in' : 'Sign up'}
