@@ -11,7 +11,7 @@ import { SITE, useSeo } from '../lib/seo';
 import type { CourseCard, CourseDetail, User } from '../lib/types';
 import { subjectCourse, usePrograms, type Semester } from '../data/curriculum';
 import { rupees } from './Premium';
-import { CoursePicker, rememberSemester } from '../components/CoursePicker';
+import { CoursePicker } from '../components/CoursePicker';
 
 const ICONS: [RegExp, string][] = [
   [/physic|motor|machine|magnet|field|wave|electromag|antenna|propagation|microwave/i, 'ic-physics'],
@@ -450,12 +450,11 @@ function ChooseCourse() {
     const d = ref.current;
     if (d && !d.open) d.showModal();
   }, []);
-  const pick = async (p: { slug: string }, no: number | null) => {
+  const pick = async (p: { slug: string }) => {
     setBusy(true);
     setError('');
     try {
       const r = await api<{ user: User }>('/api/me/program', { method: 'PUT', body: { program: p.slug } });
-      if (no != null) rememberSemester(p.slug, no);
       ref.current?.close();
       setUser(r.user);
       navigate(`/app/topics/${p.slug}`, { replace: true });
@@ -471,7 +470,7 @@ function ChooseCourse() {
       aria-labelledby="choose-course-title"
       className="m-auto max-h-[calc(90dvh/var(--z,1))] w-[calc(100%-2rem)] max-w-[480px] overflow-y-auto rounded-[20px] border border-black/10 bg-card p-6 text-text-primary shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm dark:border-white/10 sm:p-8"
     >
-      <CoursePicker busy={busy} onPick={(p, no) => void pick(p, no)} titleId="choose-course-title" eyebrow={(step, of) => `Choose your course · Step ${step} of ${of}`} />
+      <CoursePicker busy={busy} onPick={(p) => void pick(p)} titleId="choose-course-title" eyebrow={(step, of) => `Choose your course · Step ${step} of ${of}`} />
       {error ? <p role="alert" className="mt-4 text-center text-sm text-destructive">{error}</p> : null}
       {busy ? <p className="mt-4 text-center text-sm text-text-muted" role="status">Saving your course…</p> : null}
     </dialog>

@@ -203,7 +203,7 @@ export default function Explore() {
 
   // No course is open: nothing to search or filter, so the page asks what they study instead, once per visit.
   const closed = PROGRAMS.every((p) => p.soon);
-  const [ask, setAsk] = useState<{ at: Program | null; known?: boolean } | null>(null);
+  const [ask, setAsk] = useState<{ at: Program | null } | null>(null);
   const none = usePickable()?.closed;
   const { user, ready } = useAuth();
   useEffect(() => {
@@ -213,7 +213,7 @@ export default function Explore() {
       sessionStorage.setItem(ASKED, '1');
     } catch { /* private mode: ask */ }
     const mine = PROGRAMS.find((p) => p.slug === user?.program) ?? null;
-    setAsk({ at: mine, known: !!mine });
+    setAsk({ at: mine });
   }, [none, ready]);
 
   // ⌘K / Ctrl+K jumps to the search.
@@ -449,7 +449,7 @@ export default function Explore() {
           </a>
         </Rise>
       </div>
-      {ask ? <SoonDialog start={ask.at} known={ask.known} onClose={() => setAsk(null)} /> : null}
+      {ask ? <SoonDialog start={ask.at} onClose={() => setAsk(null)} /> : null}
     </div>
   );
 }

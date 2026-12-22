@@ -1,5 +1,5 @@
 // "Find your course" while no course is open (2026-12-22, user: "if course zero … show more navigable and intuitive way
-// in the modal"): level → programme → semester, then what happens next: tell me when it's ready, or a free lesson now.
+// in the modal"): level → programme, then what happens next: tell me when it's ready, or a free lesson now.
 // /courses opens it by itself once per visit; "Notify me" on a course that is coming opens it at that programme.
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -9,23 +9,18 @@ import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { whatsappWith } from '../lib/contact';
 import type { User } from '../lib/types';
-import { CoursePicker, rememberSemester, savedSemester } from './CoursePicker';
+import { CoursePicker } from './CoursePicker';
 
 type Choice = { name: string; place: string; what: string };
+const choiceOf = (p: Program): Choice => ({ name: p.short, place: p.name, what: p.short });
 
-function choiceOf(p: Program, no: number | null): Choice {
-  const group = p.semesters.find((s) => s.no === no)?.part ?? '';
-  const when = !group || p.semesters.length <= 1 ? '' : /^class|^year/i.test(group) && !/part/i.test(group) ? group : `Semester ${no}`;
-  return { name: [p.short, when].filter(Boolean).join(' · '), place: p.name, what: [p.short, when].filter(Boolean).join(', ') };
-}
-
-/** `start`: the programme to begin at. `known`: it is already theirs, so go straight to what happens next. */
-export function SoonDialog({ start, known, onClose }: { start: Program | null; known?: boolean; onClose: () => void }) {
+/** `start`: the programme they asked about or already have, so go straight to what happens next. */
+export function SoonDialog({ start, onClose }: { start: Program | null; onClose: () => void }) {
   const { user, setUser } = useAuth();
   const ref = useRef<HTMLDialogElement>(null);
   const done = useRef<HTMLHeadingElement>(null);
   const [from, setFrom] = useState(start);
-  const [choice, setChoice] = useState<Choice | null>(() => (start && (known || start.semesters.length <= 1) ? choiceOf(start, known ? savedSemester() : null) : null));
+  const [choice, setChoice] = useState<Choice | null>(() => (start ? choiceOf(start) : null));
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) {
@@ -37,10 +32,9 @@ export function SoonDialog({ start, known, onClose }: { start: Program | null; k
     if (choice) done.current?.focus();
   }, [choice]);
 
-  const pick = (p: Program, no: number | null) => {
+  const pick = (p: Program) => {
     setFrom(p);
-    setChoice(choiceOf(p, no));
-    if (no != null) rememberSemester(p.slug, no);
+    setChoice(choiceOf(p));
     // Signed in: keep it on the account, so their course opens by itself once it is ready.
     if (user && user.program !== p.slug) api<{ user: User }>('/api/me/program', { method: 'PUT', body: { program: p.slug } }).then((r) => setUser(r.user)).catch(() => {});
   };
