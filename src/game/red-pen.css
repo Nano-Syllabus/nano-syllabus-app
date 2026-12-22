@@ -58,8 +58,6 @@
 .rp-streak.x3 em { background: #a34a00; color: #fff; }
 .rp-score { position: relative; min-width: 2ch; text-align: right; }
 .rp-score b { display: inline-block; font: 800 28px/1 var(--head); letter-spacing: -.03em; font-variant-numeric: tabular-nums; animation: rp-bump .25s var(--out); }
-.rp-score i { position: absolute; right: 0; bottom: 100%; color: var(--ok); font: 600 25px/1 "RP Pen", cursive; white-space: nowrap; pointer-events: none; animation: rp-float .9s ease-out both; }
-.rp-score i.is-up { font-size: 36px; }
 
 /* ---- the sheet ---- */
 .rp-sheet { position: relative; padding: 28px 32px 30px; border: 1px solid var(--line); border-radius: 18px; background: #fff; animation: rp-sheet .3s var(--out) both; }
@@ -92,8 +90,6 @@
 .rp .rp-fixed { color: var(--ok); font-weight: 650; font-size: 20px; line-height: 30px; overflow-wrap: anywhere; animation: rp-write .45s ease-out .1s both; }
 .rp-line .rp-fixed { display: block; margin-top: 13px; }
 .rp .rp-fixed.is-alone { display: flex; gap: 10px; margin-top: 14px; }
-.rp-stamp { position: absolute; right: 18px; top: 10px; padding: 1px 12px 3px; border-radius: 8px; border: 2.5px solid; background: #fff; color: var(--ok); font: 600 27px/1.1 "RP Pen", cursive; transform: rotate(-7deg); pointer-events: none; animation: rp-stamp .32s cubic-bezier(.2, 1.5, .5, 1) .12s both; }
-.rp-stamp.is-miss { color: var(--no); }
 
 /* options: the fixes, a choice round's answers */
 .rp-opts { display: grid; gap: 10px; }
@@ -144,7 +140,6 @@
 .rp-tray { position: sticky; bottom: 0; z-index: 3; margin: 0 -20px; padding: 16px 20px 20px; background: linear-gradient(rgb(245 247 252 / 0), var(--bg) 14px); }
 .rp .rp-ask { margin-bottom: 12px; text-align: center; font-size: 17px; color: var(--soft); } .rp-ask b { color: var(--ink); font-weight: 650; }
 .rp-tray[hidden] { display: none; }
-.rp .rp-do { margin-top: 16px; color: var(--soft); font-size: 17px; }
 .rp-calls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .rp-call { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 72px; border: 2px solid; border-radius: 18px; background: #fff; font: 750 20px/1 var(--head) !important; transition: background .12s, transform .08s; user-select: none; }
 .rp-call .pen { width: 30px; height: 30px; } .rp-call .pen path { stroke-width: 3.4; }
@@ -202,10 +197,7 @@
 .rp-stars.is-big svg.is-on { animation: rp-star .5s cubic-bezier(.2, 1.5, .5, 1) calc(var(--k) * .2s + .1s) both; }
 .rp-win { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 12px 0 34px; text-align: center; }
 .rp-win h1 { font: 800 clamp(32px, 6vw, 42px)/1.1 var(--head); letter-spacing: -.01em; } .rp .rp-win h1 { margin: 16px 0 18px; }
-.rp-win-pct { width: min(380px, 100%); } .rp-win-pct b { font: 800 22px/1 var(--head); } .rp .rp-win .rp-fine { margin-top: 12px; }
-.rp-win-pct i { position: relative; display: block; height: 12px; margin-top: 10px; border-radius: 6px; background: #dde3f0; }
-.rp-win-pct u { position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 1%); border-radius: 6px; background: var(--ok); transform-origin: left; animation: rp-grow .8s var(--out) .15s both; }
-.rp-win-pct s { position: absolute; top: -3px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: #b9bdae; } .rp-win-pct s.is-on { background: var(--star); }
+.rp .rp-win .rp-fine { margin-top: 12px; }
 .rp .rp-stats { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; margin: 28px 0; }
 .rp-stats div { display: flex; flex-direction: column-reverse; gap: 4px; padding: 0 8px; } .rp-stats div + div { border-left: 1px solid var(--line); }
 .rp-stats dt { color: var(--soft); font-size: 14px; } .rp-stats dd { font: 800 28px/1 var(--head); letter-spacing: -.03em; } .rp-stats small { color: var(--soft); font-size: 18px; }
@@ -236,10 +228,7 @@
 @keyframes rp-up { from { opacity: 0; transform: translateY(8px); } }
 @keyframes rp-fade { from { opacity: 0; } }
 @keyframes rp-bump { 0% { transform: scale(1.22); } }
-@keyframes rp-grow { from { transform: scaleX(0); } }
 @keyframes rp-star { from { opacity: 0; transform: scale(.3) rotate(-30deg); } }
-@keyframes rp-stamp { from { opacity: 0; transform: rotate(-7deg) scale(1.7); } }
-@keyframes rp-float { 0% { opacity: 0; transform: translateY(8px); } 20% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
 @keyframes rp-nope { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } }
 
 /* big screens: a bigger sheet, lower on the page, so the eyes and the buttons sit near the middle */
@@ -251,14 +240,14 @@
   .rp-ink, .rp .rp-fixed, .rp-writing { font-size: 22px; line-height: 34px; } .rp-margin { height: 34px; } .rp-line { padding-block: 12px; }
   .is-code :is(.rp-ink, .rp-fixed, .rp-writing, .rp-opt > span:last-child) { font-size: 18px !important; }
   .rp-opt, .rp-order button { min-height: 62px; font-size: 20px !important; }
-  .rp .rp-ask, .rp .rp-do { font-size: 18.5px; } .rp-call { min-height: 82px; font-size: 22px !important; }
+  .rp .rp-ask { font-size: 18.5px; } .rp-call { min-height: 82px; font-size: 22px !important; }
   .rp-verdict b { font-size: 21px; } .rp-verdict p { font-size: 18px; } .rp-tray { padding-top: 20px; }
   .rp-page { width: min(1060px, 100%); } .rp-page.is-done { width: min(680px, 100%); } .demo { padding: 34px 36px 30px; } .demo .demo-q { font-size: 23px; } .demo li { font-size: 22px; line-height: 32px; }
 }
 @media (max-width: 760px) { .rp-hero { grid-template-columns: minmax(0, 1fr); gap: 36px; margin-top: 12px; } .rp-hero .rp-cta { width: 100%; } .demo { padding: 20px; transform: none; } .demo li { font-size: 17px; } }
 @media (max-width: 640px) {
   .rp-play { padding: 8px 12px 0; } .rp-bar { margin: 0 -4px; gap: 6px; }
-  .rp-sub { margin: 4px 4px 8px; } .rp-inrow { display: none; }
+  .rp-sub { margin: 4px 4px 8px; }
   .rp-sheet { padding: 18px 16px 20px; border-radius: 16px; }
   .rp-q { font-size: 20px; } .rp-skill { font-size: 15px; }
   .rp .rp-lines { margin: 16px -8px 0; } .rp-line { grid-template-columns: 26px minmax(0, 1fr); gap: 8px; padding: 9px 8px; } .rp-margin { height: 26px; } .rp-margin .pen { width: 23px; height: 23px; }
@@ -268,7 +257,7 @@
   .rp-tiles { gap: 8px; } .rp-tiles button { min-height: 48px; padding: 7px 14px; font-size: 16.5px; } .rp-tiles.is-code button { font-size: 14px; }
   .rp-pad { grid-template-columns: repeat(3, 1fr); gap: 7px; } .rp-pad button { min-height: 48px; } .rp-pad button { order: 0 !important; } .rp-pad .rp-cta { min-height: 48px; }
   .pen-ring { inset: -4px -6px; width: calc(100% + 13px); height: calc(100% + 8px); }
-  .rp-stamp { top: 6px; right: 10px; font-size: 23px; } .rp .rp-do { margin-top: 12px; font-size: 16px; }
+ 
   /* thumbs: the tray is a bar at the very bottom */
   .rp-tray { margin: auto -12px 0; padding: 14px 12px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
   .rp-sheet { margin-bottom: 16px; }
@@ -303,3 +292,33 @@
 .rp-why-yours .pen, .rp-why-right .pen { flex: none; width: 22px; height: 22px; margin-top: 1px; }
 .rp-why-text { color: var(--ink); line-height: 1.55; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .rp-why { padding: 18px 16px; } .rp-failed { padding-top: 4vh; } }
+
+/* Intensity without decoration (2026-12-22, user: "dopamine and intensity … without too much graphic and distraction"):
+   while a verdict hangs, everything but the thing called goes quiet; a wrong call freezes the page. */
+.rp-sheet .rp-lines > *, .rp-q, .rp-call { transition: opacity .15s; }
+.rp-sheet[data-held] :is(.rp-q, .rp-line:not(.is-lean-x), .rp-opt:not(.is-held)) { opacity: .35; }
+.rp-call:disabled { opacity: .35; }
+.rp-opt.is-held { border-color: var(--ink); }
+.rp-area.is-picked { border: 3px solid var(--ink); } .rp-node.is-picked :is(rect, polygon) { stroke: var(--ink); stroke-width: 3; }
+.rp-play.is-over .rp-tray { visibility: hidden; }
+.rp-streak small { margin-right: 6px; font-size: 14px; color: var(--soft); }
+.rp-streak:is(.x3, .x4, .x5) em { background: #a34a00; color: #fff; }
+.rp .rp-stay { display: block; margin-top: 6px; padding: 4px 0; border: 0; background: none; color: var(--soft); font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+/* Next fills up as the next answer comes */
+.rp-cta.is-soon { background: linear-gradient(var(--blue-d), var(--blue-d)) 0 0 / 100% 100% no-repeat var(--blue); animation: rp-soon var(--beat) linear both; }
+@keyframes rp-soon { from { background-size: 0 100%; } }
+.rp-far { color: var(--soft); font-size: 17px; } .rp-far b { color: var(--ink); font-weight: 700; }
+.rp-failed { gap: 14px; padding-bottom: 32px; }
+.rp-put { display: grid; gap: 10px; }
+.rp-put li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; font-weight: 550; overflow-wrap: anywhere; }
+.rp-put .pen { width: 20px; height: 20px; margin-top: 2px; } .rp-put i { color: var(--soft); font-style: normal; text-align: center; font-weight: 700; }
+.rp-put .is-bad s { color: #8a5a57; text-decoration-color: var(--no); text-decoration-thickness: 2px; } .rp-put .is-bad b { display: block; margin-top: 3px; color: var(--ok); font-weight: 700; }
+.rp-put .is-after { color: #67718a; } .rp-put small { display: block; margin-top: 2px; color: var(--brown); font-size: 14px; font-weight: 500; }
+.rp-put.is-code span { font-family: var(--mono); font-size: 15px; white-space: pre-wrap; } .rp-put.is-code small { font-family: var(--sans); }
+.rp-why .rp-learn { justify-self: start; margin-top: 8px; }
+/* the job of the round: the first and biggest thing on the sheet; the question stands under it */
+.rp-job { font: 800 28px/1.2 var(--head); letter-spacing: -.01em; color: var(--no); text-wrap: balance; }
+.rp .rp-job { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.rp .rp-q { font-size: 22px; font-weight: 650; }
+@media (min-width: 1000px) { .rp-job { font-size: 34px; } .rp .rp-q { font-size: 25px; } }
+@media (max-width: 640px) { .rp-job { font-size: 23px; } .rp .rp-job { margin-bottom: 12px; padding-bottom: 11px; } .rp .rp-q { font-size: 18.5px; } }

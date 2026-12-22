@@ -4,33 +4,40 @@
 // Public on purpose (no sign-in), so shared links can send anyone straight into a round. Bests stay in this browser.
 // /games/red-pen?lesson=<id>: that topic's own game, made in the studio and shipped with the lesson (gameUrl, sent only
 // when the lecture is open). It lists its model questions (`models`); each round clears one step of one of them (`mq`,
-// `skill`). The results say which are cleared and offer the rest again.
+// `skill`).
+// 2026-12-22 (user: dopamine and intensity, no extra graphics; "fill the knowledge gap"): rounds follow each other by
+// themselves, a verdict comes after a silence, the last answers have a heartbeat and the last one counts double, and a
+// fail shows the whole answer put right, its video, how near the end was, and starts again on the same answer.
 // 2026-12-21 tickets: one wrong call fails the game ("You failed" with the reason, then back to the topic page), and
 // the model questions and their rounds play in a new random order each time (options were already shuffled), so the
 // answers can't be learnt as a pattern.
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { pickRound, shuffle, type ModelQuestion, type RedPenQuestion, type RoundKind } from '../game/questions';
-import { type Area, type Figure } from '../game/figure';
+import { FigureView, type Area, type Figure } from '../game/figure';
 import { Round, type Miss, type Outcome } from '../game/Round';
 import { planWays } from '../game/ways';
-import { DemoSheet, Flame, PenCross, PenTick, Stars } from '../game/pen';
+import { DemoSheet, PenCross, PenTick, Stars } from '../game/pen';
 import { redPenSeo } from '../lib/pages';
 import { SITE, useSeo } from '../lib/seo';
 import { useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { LECTURE } from '../lib/parts';
 import type { Lesson } from '../lib/types';
-import { STAR_AT, bestStars, percentOf, saveStars, starsFor } from '../game/stars';
-import { setSoundOn, sfx, soundOn } from '../game/sound';
+import { bestStars, saveStars } from '../game/stars';
+import { clock, recordOf, saveRun, type Rec } from '../game/record';
+import { buzz, setSoundOn, sfx, soundOn } from '../game/sound';
 import '../game/red-pen.css';
 
 const ROUND = 10;
 const BEST_KEY = 'ns-redpen-best-v2'; // v2: scored by line and streak (2026-12-16), not by the clock
-/** Right calls in a row multiply the points: ×2 from 5, ×3 from 10. */
-const MULT_AT = [5, 10];
+/** Right calls in a row multiply the points: ×2 from 5 … ×5 from 22 (a topic's game is about 20 calls). */
+const MULT_AT = [5, 10, 16, 22];
+const STILL = 950; // ms the page stands still on a wrong call
 const multOf = (streak: number) => 1 + MULT_AT.filter((n) => streak >= n).length;
 
-type Play = { round: RedPenQuestion[]; results: Outcome[]; score: number; streak: number };
+type Play = { round: RedPenQuestion[]; results: Outcome[]; score: number; ms: number };
+type Fail = { q: RedPenQuestion; miss?: Miss; got: number; of: number; score: number };
 
 // Played inside the landing page's phone frame (/games/red-pen?embed=1): no back button, links leave the frame.
 const EMBED = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('embed');
@@ -40,7 +47,7 @@ const readBest = (key: string) => {
 };
 
 /** A topic's game: who it is for (title, course) and its rounds. */
-export type TopicGame = { lessonId: number; title: string; topic?: string; course: { slug: string; title: string }; rounds: RedPenQuestion[]; models: ModelQuestion[] };
+export type TopicGame = { lessonId: number; title: string; topic?: string; course: { slug: string; title: string }; rounds: RedPenQuestion[]; models: ModelQuestion[]; parts: NonNullable<Lesson['parts']> };
 type RawRound = { kind?: RoundKind; q: string; lines?: string[]; wrong?: number; fix?: string[]; why: string; marks?: number; code?: boolean; mq?: string; skill?: string; figure?: Figure; areas?: Area[]; answer?: string | number; options?: string[]; steps?: string[] };
 type GameFile = { format?: number; models?: ModelQuestion[]; rounds?: RawRound[] };
 
@@ -113,7 +120,7 @@ function TopicRedPen({ id }: { id: string }) {
         });
         const models = (g.models ?? []).filter((m) => m && typeof m.id === 'string' && typeof m.q === 'string' && rounds.some((r) => r.mq === m.id));
         if (!rounds.length) setFailed(true);
-        else setGame({ lessonId: l.id, title: l.title, topic: l.topic, course: l.course, rounds, models });
+        else setGame({ lessonId: l.id, title: l.title, topic: l.topic, course: l.course, rounds, models, parts: l.parts ?? [] });
       })
       .catch(() => on && setFailed(true));
     return () => { on = false; };
@@ -146,23 +153,37 @@ function RedPenGame({ topic }: { topic?: TopicGame }) {
   const [round, setRound] = useState<RedPenQuestion[]>([]);
   const [play, setPlay] = useState<Play | null>(null);
   const [best, setBest] = useState(() => readBest(bestKey));
-  const [failed, setFailed] = useState<{ q: RedPenQuestion; miss?: Miss } | null>(null);
+  const [failed, setFailed] = useState<Fail | null>(null);
+  const recId = topic ? String(topic.lessonId) : 'open';
+  const [rec, setRec] = useState(() => recordOf(recId)); // as it was before the run on screen
   const nav = useNavigate();
 
-  // A new random order every play. `again` = only these rounds (what was not right last time).
-  const start = (again?: RedPenQuestion[]) => {
+  // A new random order every play. `beat` = the answer that ended the last run: it comes first, to be beaten.
+  const start = (beat?: RedPenQuestion) => {
     sfx('next');
-    setRound(again ? shuffle(again.slice()) : topic ? (topic.models.length ? playOrder(topic) : shuffle(topic.rounds.slice())) : pickRound(ROUND));
+    const order = topic ? (topic.models.length ? playOrder(topic) : shuffle(topic.rounds.slice())) : pickRound(ROUND);
+    setRound(beat ? firstUp(order, beat) : order);
+    setRec(recordOf(recId));
     setPlay(null);
     setScreen('play');
     window.scrollTo(0, 0);
   };
+  const keepBest = (score: number) => {
+    if (score <= best) return;
+    setBest(score);
+    try { localStorage.setItem(bestKey, String(score)); } catch { /* private mode */ }
+  };
+  const fail = (f: Fail) => {
+    keepBest(f.score);
+    setRec(saveRun(recId, f.got, 0));
+    // a run that ended early still earns its stars, up to two: the third is only for a clean run
+    if (topic) saveStars(topic.lessonId, Math.min(89, Math.round((100 * f.got) / f.of)));
+    setFailed(f); setScreen('failed'); window.scrollTo(0, 0);
+  };
   const finish = (p: Play) => {
     setPlay(p);
-    if (p.score > best) {
-      setBest(p.score);
-      try { localStorage.setItem(bestKey, String(p.score)); } catch { /* private mode */ }
-    }
+    keepBest(p.score);
+    setRec(saveRun(recId, p.round.length, p.ms));
     setScreen('done');
     window.scrollTo(0, 0);
   };
@@ -176,10 +197,10 @@ function RedPenGame({ topic }: { topic?: TopicGame }) {
 
   return (
     <div className={EMBED ? 'rp rp-embed' : 'rp'}>
-      {screen === 'intro' && <Intro best={best} onPlay={() => start()} topic={topic} />}
-      {screen === 'play' && <PlayScreen round={round} onDone={finish} onFail={(f) => { setFailed(f); setScreen('failed'); window.scrollTo(0, 0); }} onQuit={() => { setScreen('intro'); window.scrollTo(0, 0); }} topic={topic} />}
-      {screen === 'failed' && failed && <Failed topic={topic} q={failed.q} miss={failed.miss} onLeave={leave} />}
-      {screen === 'done' && play && <Done play={play} best={best} onAgain={start} topic={topic} />}
+      {screen === 'intro' && <Intro best={best} rec={rec} onPlay={() => start()} topic={topic} />}
+      {screen === 'play' && <PlayScreen key={round[0]?.id + rec.runs} round={round} best={rec} onDone={finish} onFail={fail} onQuit={() => { setScreen('intro'); window.scrollTo(0, 0); }} topic={topic} />}
+      {screen === 'failed' && failed && <Failed topic={topic} f={failed} was={rec} onAgain={() => start(failed.q)} onLeave={leave} />}
+      {screen === 'done' && play && <Done play={play} was={rec} onAgain={() => start()} topic={topic} />}
     </div>
   );
 }
@@ -189,28 +210,94 @@ function playOrder(topic: TopicGame) {
   return [...shuffle(topic.models.slice()).flatMap((m) => shuffle(topic.rounds.filter((r) => r.mq === m.id))), ...shuffle(topic.rounds.filter((r) => !r.mq || !topic.models.some((m) => m.id === r.mq)))];
 }
 
+/** The round that ended the last run comes first, its model question's other rounds right after it. */
+function firstUp(order: RedPenQuestion[], beat: RedPenQuestion) {
+  const kin = beat.mq ? order.filter((r) => r.id !== beat.id && r.mq === beat.mq) : [];
+  return [beat, ...kin, ...order.filter((r) => r.id !== beat.id && !kin.includes(r))].slice(0, order.length);
+}
+
+/** How this run stands next to the best one, in one line: a near miss is the reason to go again. */
+function nearLine(got: number, of: number, was: Rec) {
+  const left = of - got;
+  if (!got) return 'Read why, then beat this one.';
+  if (got > was.far) return left === 1 ? 'Your best run yet. One answer from the end.' : was.runs ? 'Your best run yet.' : `${left} more to clear it.`;
+  if (left === 1) return 'One answer from the end.';
+  const more = was.far - got;
+  return was.far >= of ? 'You have cleared this before.' : more === 0 ? 'Level with your best run.' : `Your best run got ${more} further.`;
+}
+
+/** What the player got wrong, said about this answer and not only "right" or "wrong". */
+function wentWrong(q: RedPenQuestion, miss: Miss) {
+  if (!q.lines.length || miss.at == null) return `${miss.did}.`;
+  return miss.at === q.wrong ? `Line ${q.wrong + 1} is the wrong one, and you ticked it.` : `Line ${miss.at + 1} is right, and you crossed it out. The mistake comes later, in line ${q.wrong + 1}.`;
+}
+
+/** The video that explains this question: its own model answer when the lesson has one, else the topic's lecture. */
+function videoOf(topic: TopicGame, q: RedPenQuestion) {
+  const same = (t: string) => t.trim().toLowerCase();
+  const model = topic.models.find((m) => m.id === q.mq);
+  const part = model ? topic.parts.find((x) => x.model && same(x.title) === same(model.q)) : undefined;
+  const to = `/app/watch/${topic.lessonId}`;
+  if (part) return { to: `${to}?part=${encodeURIComponent(part.id)}&list=topic`, say: `Watch this answer explained${part.seconds ? ` · ${clock(part.seconds * 1000)}` : ''}` };
+  return { to: topic.parts.length ? `${to}?part=${LECTURE}` : to, say: 'Watch the lecture on this' };
+}
+
+/** The whole answer as it should have been written (2026-12-22, user: "it's not filling the knowledge gap"). The wrong
+ *  line is struck and its right version stands under it, so a wrong statement is never shown as something to learn. */
+function Corrected({ q, miss }: { q: RedPenQuestion; miss?: Miss }) {
+  const code = q.code ? ' is-code' : '';
+  if (q.kind === 'order') return <ol className="rp-put is-steps">{q.steps?.map((t, k) => <li key={k}><i>{k + 1}</i><span>{t}</span></li>)}</ol>;
+  if (q.kind === 'tap') {
+    return (
+      <div className={q.fix.length ? '' : 'is-right-part'}>
+        {q.figure ? <FigureView fig={q.figure} areas={q.areas} tap={{ pick: miss?.at ?? null, wrong: q.wrong, reveal: true }} /> : null}
+        {q.fix.length ? <p className="rp-why-right"><PenTick /><span>{q.fix[0]}</span></p> : null}
+      </div>
+    );
+  }
+  if (q.kind === 'choice') return <p className={`rp-why-right${code}`}><PenTick /><span>{q.options?.[0]}</span></p>;
+  return (
+    <ol className={`rp-put${code}`}>
+      {q.lines.map((t, k) => (
+        <li key={k} className={k === q.wrong ? 'is-bad' : k > q.wrong ? 'is-after' : ''}>
+          {k < q.wrong ? <PenTick /> : k === q.wrong ? <PenCross /> : <i>·</i>}
+          <span>
+            {k === q.wrong ? <><s>{t}</s><b>{q.fix[0]}</b></> : t}
+            {miss?.at === k && k !== q.wrong ? <small>You crossed this out, but it is right</small> : null}
+            {k > q.wrong && k === q.lines.length - 1 ? <small>{k === q.wrong + 1 ? 'This line' : 'These lines'} may change once the mistake is fixed</small> : null}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** One wrong call ends the game. Before going back, it says why (2026-12-21, user: "give me the good learning reason
  *  why you failed before back to home"): what was done, what is right, and the question's own explanation. */
-function Failed({ topic, q, miss, onLeave }: { topic?: TopicGame; q: RedPenQuestion; miss?: Miss; onLeave: () => void }) {
-  useEffect(() => { sfx('lose'); }, []);
+function Failed({ topic, f, was, onAgain, onLeave }: { topic?: TopicGame; f: Fail; was: Rec; onAgain: () => void; onLeave: () => void }) {
+  const { q, miss } = f;
+  useEnter(onAgain);
+  const watch = topic ? videoOf(topic, q) : null;
   return (
     <main className="rp-page">
       <section className="rp-note rp-failed" role="alert">
         <span className="rp-verdict-ico" aria-hidden="true"><PenCross /></span>
         <h1>You failed</h1>
+        <p className="rp-far"><b>{f.got} of {f.of}</b> answers right. {nearLine(f.got, f.of, was)}</p>
         <div className="rp-why">
           <p className="rp-why-q">{q.q}</p>
-          {miss ? (
-            <>
-              <p className="rp-why-did">{miss.did}</p>
-              {miss.yours ? <p className="rp-why-yours"><PenCross /><span>{miss.yours}</span></p> : null}
-              {miss.right ? <><p className="rp-why-label">{miss.rightLabel ?? 'The right answer'}</p><p className="rp-why-right"><PenTick /><span>{miss.right}</span></p></> : null}
-            </>
-          ) : null}
+          <p className="rp-why-did">{miss ? wentWrong(q, miss) : null}</p>
+          {miss?.yours ? <p className="rp-why-yours"><PenCross /><span>{miss.yours}</span></p> : null}
+          <p className="rp-why-label">{q.lines.length ? 'The answer, put right' : q.kind === 'order' ? 'The right order' : 'The right answer'}</p>
+          <Corrected q={q} miss={miss} />
           <p className="rp-why-label">Why</p>
           <p className="rp-why-text">{q.why}</p>
+          {watch ? <Link className="rp-learn" to={watch.to}>{watch.say}</Link> : null}
         </div>
-        <button type="button" className="rp-cta" onClick={onLeave}>{topic ? 'Back to the topic' : 'Try again'}</button>
+        <div className="rp-done-btns">
+          <button type="button" className="rp-cta" onClick={onAgain}>Go again</button>
+          {EMBED ? null : <button type="button" className="rp-ghost" onClick={onLeave}>{topic ? 'Back to the topic' : 'Stop here'}</button>}
+        </div>
       </section>
     </main>
   );
@@ -250,7 +337,7 @@ function SoundButton() {
   );
 }
 
-function Intro({ best, onPlay, topic }: { best: number; onPlay: () => void; topic?: TopicGame }) {
+function Intro({ best, rec, onPlay, topic }: { best: number; rec: Rec; onPlay: () => void; topic?: TopicGame }) {
   const top = topic ? bestStars(topic.lessonId) : null;
   const n = topic?.rounds.length ?? ROUND;
   const facts = [
@@ -267,9 +354,9 @@ function Intro({ best, onPlay, topic }: { best: number; onPlay: () => void; topi
           <p className="rp-over">{topic ? `${topic.topic ? `${topic.topic} · ` : ''}${topic.title}` : 'IOE Edition'}</p>
           <h1 className="rp-logo">Red Pen</h1>
           <p className="rp-lead">You are the examiner. Tick each line that is right, cross out the one that is wrong.</p>
-          <button type="button" className="rp-cta" onClick={onPlay}>{top && top.stars < 3 ? 'Go for 3 stars' : 'Start marking'}</button>
+          <button type="button" className="rp-cta" onClick={onPlay}>{rec.clean ? 'Beat your time' : rec.runs ? 'Go again' : 'Start marking'}</button>
           <p className="rp-fine">{facts}</p>
-          {top ? <p className="rp-best"><Stars n={top.stars} /> Your best: {top.pct}%</p> : best > 0 ? <p className="rp-best">Your best score: {best}</p> : null}
+          {top ? <p className="rp-best"><Stars n={top.stars} /> {rec.time ? `Your best time: ${clock(rec.time)}` : rec.far ? `Your best run: ${rec.far} of ${n}` : `Your best: ${top.pct}%`}</p> : best > 0 ? <p className="rp-best">{rec.time ? `Your best time: ${clock(rec.time)} · ` : ''}Best score: {best}</p> : null}
         </div>
         <DemoSheet />
       </section>
@@ -277,32 +364,51 @@ function Intro({ best, onPlay, topic }: { best: number; onPlay: () => void; topi
   );
 }
 
-function PlayScreen({ round, onDone, onFail, onQuit, topic }: { round: RedPenQuestion[]; onDone: (p: Play) => void; onFail: (f: { q: RedPenQuestion; miss?: Miss }) => void; onQuit: () => void; topic?: TopicGame }) {
+function PlayScreen({ round, best, onDone, onFail, onQuit, topic }: { round: RedPenQuestion[]; best: Rec; onDone: (p: Play) => void; onFail: (f: Fail) => void; onQuit: () => void; topic?: TopicGame }) {
   const [i, setI] = useState(0);
   const [results, setResults] = useState<Outcome[]>([]);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [pop, setPop] = useState<{ n: number; key: number; up: boolean } | null>(null);
-  const longest = useRef(0);
-  const q = round[i];
+  const [over, setOver] = useState(false); // a wrong call was made: the moment before "You failed"
+  const began = useRef(performance.now());
+  const timer = useRef(0);
+  const q = round[i], last = i + 1 >= round.length;
   const ways = useMemo(() => planWays(round), [round]);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const call = (good: boolean, points: number, miss?: Miss) => {
-    // any wrong call fails the game (2026-12-21 ticket: "if any option is wrong, say 'you failed'")
-    if (!good) { onFail({ q, miss }); return; }
-    const s = streak + 1, m = multOf(s);
-    longest.current = Math.max(longest.current, s);
+    if (over) return;
+    // any wrong call fails the game (2026-12-21 ticket: "if any option is wrong, say 'you failed'"). The page stands
+    // still on the mistake for a moment first, so the player sees where the run ended.
+    if (!good) {
+      setOver(true);
+      sfx('wrong'); buzz([90, 60, 160]);
+      timer.current = window.setTimeout(() => onFail({ q, miss, got: i, of: round.length, score }), STILL);
+      return;
+    }
+    const s = streak + 1, m = multOf(s), big = points >= 50;
     setStreak(s);
-    setScore((x) => x + points * m);
-    setPop({ n: points * m, key: performance.now(), up: MULT_AT.includes(s) });
-    sfx(points >= 50 ? 'right' : 'mark', points >= 50 ? m : s);
+    setScore((x) => x + points * m * (last ? 2 : 1)); // the last answer counts double
+    sfx(big ? 'right' : 'mark', big ? m : s);
+    if (MULT_AT.includes(s)) sfx('up', m);
+    buzz(big ? 35 : 8);
   };
   const next = () => {
-    if (i + 1 >= round.length) { onDone({ round, results, score, streak: longest.current }); return; }
+    if (over) return;
+    if (last) { onDone({ round, results, score, ms: performance.now() - began.current }); return; }
     sfx('next');
     setI(i + 1);
     window.scrollTo(0, 0);
   };
+
+  // ---- the last answers have a heartbeat; it gets quicker, and stops for the verdict of the run ----
+  const left = round.length - i;
+  const pulse = over || results.length >= round.length || round.length < 4 ? 0 : left === 1 ? 3 : left === 2 ? 2 : left === 3 ? 1 : 0;
+  useEffect(() => {
+    if (!pulse) return;
+    const t = window.setInterval(() => { if (!document.hidden) sfx('beat', pulse); }, [0, 1250, 1000, 780][pulse]);
+    return () => clearInterval(t);
+  }, [pulse]);
 
   const models = topic?.models.filter((m) => round.some((r) => r.mq === m.id)) ?? [];
   const at = models.findIndex((m) => m.id === q.mq);
@@ -317,7 +423,7 @@ function PlayScreen({ round, onDone, onFail, onQuit, topic }: { round: RedPenQue
   const to = MULT_AT.find((n) => n > streak);
 
   return (
-    <main className="rp-play">
+    <main className={`rp-play${over ? ' is-over' : ''}`} {...(over ? { inert: '' } : {})}>
       <header className="rp-bar">
         <Back onClick={onQuit} />
         <div className="rp-pips" role="progressbar" aria-valuemin={1} aria-valuemax={round.length} aria-valuenow={i + 1} aria-label={`Answer ${i + 1} of ${round.length}`}>
@@ -328,38 +434,40 @@ function PlayScreen({ round, onDone, onFail, onQuit, topic }: { round: RedPenQue
         <SoundButton />
       </header>
       <div className="rp-sub">
-        <p className="rp-where">{at >= 0 ? <>Model question <b>{at + 1}</b> of {models.length}</> : <>Answer <b>{i + 1}</b> of {round.length}</>}</p>
+        <p className="rp-where">{last && round.length > 1 ? <b>Last one. Double points.</b> : best.far > 0 && best.far < round.length && i === best.far ? <b>Further than ever.</b>
+          : at >= 0 ? <>Model question <b>{at + 1}</b> of {models.length}</> : <>Answer <b>{i + 1}</b> of {round.length}</>}</p>
         <div className="rp-tally">
-          {streak >= 2 ? (
-            <span className={`rp-streak x${mult}`} title={to ? `${to - streak} more for ×${mult + 1}` : 'Top multiplier'}>
-              <Flame /><b>{streak}</b><span className="rp-inrow">in a row</span>{mult > 1 ? <em key={mult}>×{mult}</em> : null}
-            </span>
-          ) : null}
-          <span className="rp-score" aria-label={`Score ${score}`}><b key={score}>{score}</b>{pop ? <i key={pop.key} className={pop.up ? 'is-up' : ''}>+{pop.n}</i> : null}</span>
+          {mult > 1 || (to && to - streak <= 2) ? <span className={`rp-streak x${mult}`}>{to && to - streak <= 2 ? <small>{to - streak} to ×{mult + 1}</small> : null}{mult > 1 ? <em key={mult}>×{mult}</em> : null}</span> : null}
+          <span className="rp-score" aria-label={`Score ${score}`}><b key={score}>{score}</b></span>
         </div>
       </div>
-      <Round key={q.id} q={q} way={ways[i]} last={i + 1 >= round.length} cleared={cleared} onCall={call} onOutcome={(o) => setResults((r) => [...r, o])} onNext={next} />
+      <Round key={q.id} q={q} way={ways[i]} last={last} cleared={cleared} onCall={call} onOutcome={(o) => setResults((r) => [...r, o])} onNext={next} />
     </main>
   );
 }
 
-const right = (r?: Outcome) => !!r && r.found && r.fixed;
+/** Enter does the page's main thing, also when nothing is focused. */
+function useEnter(go: () => void) {
+  const f = useRef(go);
+  f.current = go;
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.repeat && !(e.target as HTMLElement | null)?.closest?.('button, a')) { e.preventDefault(); f.current(); } };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
+}
 
-function Done({ play, best, onAgain, topic }: { play: Play; best: number; onAgain: (again?: RedPenQuestion[]) => void; topic?: TopicGame }) {
-  const { round, results, score, streak } = play;
+/** Only a clean run gets here, so the score is no longer the question: the time is. `was` = the record before it. */
+function Done({ play, was, onAgain, topic }: { play: Play; was: Rec; onAgain: () => void; topic?: TopicGame }) {
+  const { round, results, score, ms } = play;
   const models = clearedOf(topic, round, results);
-  const missed = round.filter((_, k) => !right(results[k]));
-  const again = models ? round.filter((r) => missed.includes(r) || models.some((c) => c.m.id === r.mq && !c.cleared)) : missed;
-  const pct = percentOf(results), stars = starsFor(pct);
-  const ok = round.length - missed.length;
-  // a practice of only what was left is not a whole play: it doesn't set the topic's stars
-  const whole = round.length >= (topic ? topic.rounds.length : ROUND);
-  const [top] = useState(() => (topic ? (whole ? saveStars(topic.lessonId, pct) : bestStars(topic.lessonId)) : null));
-  const next = STAR_AT.find((x) => x > pct);
+  const faster = was.time > 0 && ms < was.time;
+  useEffect(() => { if (topic) saveStars(topic.lessonId, 100); sfx('win'); buzz([30, 50, 30, 50, 90]); }, [topic]);
+  useEnter(onAgain);
   const [copied, setCopied] = useState(false);
   const share = async () => {
     const url = `${window.location.origin}/games/red-pen`;
-    const text = `I marked ${round.length} answers on Red Pen and got ${pct}% (${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}). Can you beat me?`;
+    const text = `I marked ${round.length} answers on Red Pen without one mistake, in ${clock(ms)}. Can you beat me?`;
     try {
       if (navigator.share) { await navigator.share({ title: 'Red Pen · IOE Edition', text, url }); return; }
       await navigator.clipboard.writeText(`${text} ${url}`);
@@ -367,42 +475,27 @@ function Done({ play, best, onAgain, topic }: { play: Play; best: number; onAgai
       window.setTimeout(() => setCopied(false), 2000);
     } catch { /* cancelled */ }
   };
-  useEffect(() => { sfx(stars >= 1 ? 'win' : 'lose'); }, [stars]);
   return (
     <main className="rp-page is-done">
       <div className="rp-top"><Back /></div>
       <section className="rp-win">
-        <Stars n={stars} big />
-        <h1>{stars === 3 ? 'Nothing gets past you' : stars === 2 ? 'Sharp eye' : stars === 1 ? 'Good start' : 'Mark it once more'}</h1>
-        <p className="rp-win-pct" style={{ '--p': pct } as CSSProperties}><b>{pct}%</b><i aria-hidden="true"><u />{STAR_AT.map((x) => <s key={x} style={{ left: `${x}%` }} className={pct >= x ? 'is-on' : ''} />)}</i></p>
-        <p className="rp-fine">{!whole ? 'Practice round' : next != null ? `${next}% gives you ${starsFor(next)} star${starsFor(next) === 1 ? '' : 's'}` : 'All three stars'}{top && top.pct > pct ? ` · Your best: ${top.pct}%` : ''}</p>
+        <Stars n={3} big />
+        <h1>{was.clean ? (faster ? 'Faster than ever' : 'Clean again') : 'Not one mistake'}</h1>
+        <p className="rp-far">{was.clean ? (faster ? `${clock(was.time - ms)} off your best time.` : `Your best time is ${clock(was.time)}.`) : was.runs ? `It took you ${was.runs + 1} runs.` : 'On your very first run.'}</p>
         <dl className="rp-stats">
-          <div><dt>Fully right</dt><dd>{ok}<small>/{round.length}</small></dd></div>
-          <div><dt>Longest streak</dt><dd>{streak}</dd></div>
-          <div><dt>{score >= best && score > 0 ? 'Best score' : 'Score'}</dt><dd>{score}</dd></div>
+          <div><dt>Time</dt><dd>{clock(ms)}</dd></div>
+          <div><dt>Answers right</dt><dd>{round.length}<small>/{round.length}</small></dd></div>
+          <div><dt>Score</dt><dd>{score}</dd></div>
         </dl>
         <div className="rp-done-btns">
-          {again.length && again.length < round.length ? <button type="button" className="rp-cta" onClick={() => onAgain(again)}>Practise the {again.length} left</button> : null}
-          <button type="button" className={again.length && again.length < round.length ? 'rp-ghost' : 'rp-cta'} onClick={() => onAgain()}>{stars < 3 ? 'Play again' : 'Play once more'}</button>
+          <button type="button" className="rp-cta" onClick={onAgain}>Beat {clock(was.time ? Math.min(was.time, ms) : ms)}</button>
           <button type="button" className="rp-ghost" onClick={share}>{copied ? 'Link copied' : 'Challenge a friend'}</button>
         </div>
       </section>
       {models ? (
         <section className="rp-list">
           <h2>Model questions cleared <b>{models.filter((c) => c.cleared).length} of {models.length}</b></h2>
-          <ul>
-            {models.map((c) => (
-              <li key={c.m.id}>
-                {c.cleared ? <PenTick /> : <PenCross />}
-                <div><p>{c.m.q}</p>{c.cleared ? null : <small>{c.miss.length ? `Left: ${c.miss.join(', ')}` : `${c.of - c.ok} step${c.of - c.ok === 1 ? '' : 's'} left`}</small>}</div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : missed.length ? (
-        <section className="rp-list">
-          <h2>Worth another look</h2>
-          <ul>{missed.map((r) => <li key={r.id}><PenCross /><div><p>{r.q}</p><small>{r.why}</small></div></li>)}</ul>
+          <ul>{models.map((c) => <li key={c.m.id}><PenTick /><div><p>{c.m.q}</p></div></li>)}</ul>
         </section>
       ) : null}
       {topic

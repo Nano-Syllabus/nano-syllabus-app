@@ -162,6 +162,13 @@ User: "this demo lesson should have the best content … demo lesson should be s
 - Physics used everywhere: u = 20 m/s, g = 10 m/s², no air. Blue = sideways, coral = upward, lime = the flight.
 - The admin Videos stats don't cover it (it has no lesson id); page views of `/demo` are counted.
 
+### 16. Red Pen: intensity and teaching (2026-12-22)
+User: "revamp full red pen game flow … dopamine and intensity … without too much graphic and distraction", "it's not filling the knowledge gap", "since it's our game moat it should be on top". One wrong call still ends the game.
+- **Rhythm** (`Round.tsx`): ticks land at once; a deciding call hangs in silence first (`HOLD`, same whether right or wrong); a right round moves on by itself after its explanation's reading time (`beatOf`; "Keep this open" stops it). No stamps, floating points or flame.
+- **Stakes** (`RedPen.tsx`): ×2 to ×5 (`MULT_AT`), last answer double, heartbeat on the last three (`sfx('beat')`). A fail keeps up to 2 stars; the third needs a clean run. `record.ts` keeps best run, best time, runs.
+- **The fail screen teaches** (`Failed`, `Corrected`): the whole answer put right, never a wrong line shown as right; the reason; the matching model-question video (by its text, else the lecture). "Go again" starts with the same question.
+- **The round's job** ("Cross out every wrong answer") is the headline of the sheet, above the question.
+
 ### Status
 - The app and the landing are deployed and verified live through Cloudflare:
   - end-to-end checks passed 12/12 (sign-up, interactive lesson, KaTeX article, video, no 404s);

@@ -11,9 +11,6 @@ export const PenCross = ({ className = '' }: { className?: string }) => (
 export const PenRing = () => (
   <svg className="pen-ring" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M13 2 C 45 -2, 90 -3, 97 4 C 103 14, 102 34, 94 39 C 70 43, 20 43, 5 39 C -3 32, -3 10, 5 3 C 14 -1, 30 -2, 46 -1" /></svg>
 );
-export const Flame = () => (
-  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12.6 2c.5 3.4-1 5.2-2.6 7-1.3 1.4-1.7 2.4-1.6 3.7-1-.5-1.7-1.5-1.9-2.9C4.9 11.5 4 13.5 4 15.3 4 19.3 7.5 22 12 22s8-2.8 8-7.2c0-5.2-4.7-7.2-7.4-12.8z" /></svg>
-);
 
 export function Stars({ n, big }: { n: number; big?: boolean }) {
   return (

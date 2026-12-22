@@ -8,7 +8,11 @@
 // - choice: the same ways, or cross out every wrong answer.   - tap: tap the part of the figure.
 // - order: tap the next step, again and again.
 // No select-then-confirm, and no clock: reading carefully is the skill.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+// Rhythm (2026-12-22, user: "revamp the flow … dopamine and intensity … without too much graphic and distraction"):
+// - a tick lands at once; a call that can decide the round (a cross, the answer) hangs in silence for HOLD ms first,
+//   the same whether it is right or wrong, so the silence gives nothing away;
+// - a round that went right moves on by itself, after the time its explanation takes to read. "Keep this open" stops that.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { FigureView } from './figure';
 import { PenCross, PenRing, PenTick } from './pen';
 import { shuffle, type RedPenQuestion } from './questions';
@@ -18,11 +22,15 @@ import { gapOf, numberOf, othersOf, rightOf, tilesOf, toNumber, wasOf, type Way 
 /** found = the wrong line caught with no good line crossed out (or the question answered); fixed = put right. */
 export type Outcome = { found: boolean; fixed: boolean };
 /** A wrong call, told back on the "You failed" screen so the fail teaches something: what was done, what is right. */
-export type Miss = { did: string; yours?: string; rightLabel?: string; right?: string };
+/** `at`: the line marked (spot) or the part tapped (tap), so the screen can show the mistake where it was made. */
+export type Miss = { did: string; yours?: string; at?: number };
 type Stage = 'mark' | 'fix' | 'review';
 
 const PTS = { line: 10, step: 10, caught: 50, answer: 50, fix: 30 };
 const SWIPE = 72; // px a line is dragged before letting go marks it
+const HOLD = 480, HOLD_LAST = 850; // ms of silence before the verdict; longer on the last answer
+/** ms a round that went right stays before the next one comes: the time its explanation takes to read. */
+const beatOf = (why: string) => Math.min(7500, 1500 + why.split(/\s+/).length * 210);
 const DOUBLE = 170; // ms: a double tap never marks the next line too
 
 export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
@@ -52,6 +60,17 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
   const [misses, setMisses] = useState(0); // build: tiles that don't come next
   const [words, setWords] = useState<number[]>([]); // swap / strike: words tapped in the wrong line
   const [outs, setOuts] = useState<number[]>([]); // out: answers crossed out
+  const [held, setHeld] = useState(false); // a deciding call is made, its verdict not in yet
+  const [stay, setStay] = useState(false); // "Keep this open": no moving on by itself
+  const beat = beatOf(q.why);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  /** The silence before a verdict. Nothing else can be pressed in it, so what `then` closes over stays true. */
+  const hold = (then: () => void) => {
+    setHeld(true);
+    sfx('hold');
+    timer.current = window.setTimeout(() => { setHeld(false); then(); }, last ? HOLD_LAST : HOLD);
+  };
   const lastAt = useRef(0);
   const sheet = useRef<HTMLElement>(null);
   const tray = useRef<HTMLDivElement>(null);
@@ -68,20 +87,23 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
   }, [q]);
 
   const finish = (o: Outcome) => { setEnd(o); setStage('review'); onOutcome(o); };
-  const bad = (miss?: Miss) => { sfx('wrong'); try { navigator.vibrate?.(60); } catch { /* not supported */ } onCall(false, 0, miss); };
-  const answerMiss = (yours?: string): Miss => ({ did: kind === 'choice' ? 'Your answer was not right' : 'Your correction was not right', yours, rightLabel: 'The right answer', right: rightOf(q) });
+  const bad = (miss?: Miss) => onCall(false, 0, miss);
+  const answerMiss = (yours?: string): Miss => ({ did: kind === 'choice' ? 'Your answer was not right' : 'Your correction was not right', yours });
 
   // ---- the moves ----
-  const mark = useCallback((right: boolean) => {
-    if (kind !== 'spot' || stage !== 'mark' || performance.now() - lastAt.current < DOUBLE) return;
+  const mark = (right: boolean) => {
+    if (kind !== 'spot' || stage !== 'mark' || held || performance.now() - lastAt.current < DOUBLE) return;
     lastAt.current = performance.now();
+    if (right) land(true); else hold(() => land(false));
+  };
+  const land = (right: boolean) => {
     if (cur === q.wrong) {
       setCaught(!right);
-      if (!right) onCall(true, PTS.caught); else bad({ did: 'You ticked a wrong line as right', yours: q.lines[cur].trim(), rightLabel: 'It should read', right: q.fix[0]?.trim() });
+      if (!right) onCall(true, PTS.caught); else bad({ did: 'You ticked a wrong line as right', at: cur });
     } else if (right) onCall(true, PTS.line);
     // a line after the mistake may carry it on, and the game file doesn't say: crossing it out costs nothing
     else if (cur > q.wrong) { setLate((s) => [...s, cur]); sfx('tap'); }
-    else { setSlips((s) => [...s, cur]); bad({ did: 'You crossed out a line that was right', yours: q.lines[cur].trim(), rightLabel: 'The real mistake was this line', right: q.lines[q.wrong]?.trim() }); }
+    else { setSlips((s) => [...s, cur]); bad({ did: 'You crossed out a line that was right', at: cur }); }
     // every line is marked, caught or not. No fix step after the last one (2026-12-16, user: "omit this fix step"):
     // the round ends there and the review writes the corrected line under the wrong one.
     setCur(cur + 1);
@@ -89,15 +111,18 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
       const got = cur === q.wrong ? !right : caught;
       finish({ found: got && !slips.length, fixed: got }); // the last line is never before the wrong one: slips are all in
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, stage, cur, q, onCall, caught, slips]);
+  };
 
   const tapPart = (k: number) => {
-    if (stage !== 'mark') return;
+    if (stage !== 'mark' || held) return;
+    setPick(k);
+    hold(() => landPart(k));
+  };
+  const landPart = (k: number) => {
     const ok = k === q.wrong;
-    setPick(k); setCaught(ok);
+    setCaught(ok);
     const name = (j: number) => (q.figure?.type === 'flow' ? q.figure.nodes[j]?.text : `part ${j + 1}`);
-    if (ok) onCall(true, PTS.caught); else bad({ did: q.fix.length ? 'You tapped a part that was right' : 'You tapped the wrong part', yours: name(k), rightLabel: q.fix.length ? 'The wrong part was' : 'The right part was', right: name(q.wrong) });
+    if (ok) onCall(true, PTS.caught); else bad({ did: q.fix.length ? 'You tapped a part that was right' : 'You tapped the wrong part', yours: q.figure?.type === 'flow' ? name(k) : undefined, at: k });
     lastAt.current = performance.now();
     // no fix step (2026-12-21 ticket: "remove correct-wrong answer part"): the right part tapped ends the round
     finish({ found: ok, fixed: ok });
@@ -108,22 +133,22 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
     if (ok) onCall(true, kind === 'choice' ? PTS.answer : PTS.fix); else if (!said) bad(answerMiss(yours));
     finish(kind === 'choice' ? { found: ok, fixed: ok } : { found: caught && !slips.length, fixed: ok });
   };
-  const answering = !end && (stage === 'fix' || kind === 'choice');
+  const answering = !end && !held && (stage === 'fix' || kind === 'choice');
   const early = () => performance.now() - lastAt.current < DOUBLE;
 
   const choose = (k: number) => {
     if (!answering || chose != null || !options[k] || early()) return;
     if (way === 'out') {
       if (outs.includes(k)) return;
-      if (options[k].right) { setChose(k); bad({ did: 'You crossed out the right answer', yours: options[k].text.trim() }); return; }
+      if (options[k].right) { setChose(k); hold(() => bad({ did: 'You crossed out the right answer' })); return; }
       const now = [...outs, k];
       setOuts(now);
       // the last one standing is the answer
-      if (now.length === options.length - 1) { setChose(options.findIndex((o) => o.right)); settle(true); } else sfx('mark', now.length);
+      if (now.length === options.length - 1) hold(() => { setChose(options.findIndex((o) => o.right)); settle(true); }); else sfx('mark', now.length);
       return;
     }
     setChose(k);
-    settle(options[k].right, false, options[k].text.trim());
+    hold(() => settle(options[k].right, false, options[k].text.trim()));
   };
 
   const place = (k: number) => {
@@ -144,7 +169,7 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
     setTyped((t) => (key === 'back' ? t.slice(0, -1) : key === '−' ? (t.startsWith('−') ? t.slice(1) : `−${t}`) : t.replace('−', '').length >= 8 || (key === '.' && t.includes('.')) ? t : t + key));
   };
   const typedOk = /\d/.test(typed);
-  const write = () => { if (answering && typedOk) settle(toNumber(typed) === toNumber(num.value), false, `${num.pre ? `${num.pre} ` : ''}${typed}${num.post}`); };
+  const write = () => { if (answering && typedOk) hold(() => settle(toNumber(typed) === toNumber(num.value), false, `${num.pre ? `${num.pre} ` : ''}${typed}${num.post}`)); };
 
   const tapWord = (k: number) => {
     if (!answering || early()) return;
@@ -158,7 +183,7 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
 
   const step = (k: number) => {
     if (stage !== 'mark' || k < placed) return;
-    if (k !== placed) { setSlips((s) => [...s, placed]); setNope({ k, n: (nope?.n ?? 0) + 1 }); bad({ did: 'That step does not come next', yours: q.steps?.[k], rightLabel: 'Next was', right: q.steps?.[placed] }); return; }
+    if (k !== placed) { setSlips((s) => [...s, placed]); setNope({ k, n: (nope?.n ?? 0) + 1 }); bad({ did: `“${q.steps?.[k]}” does not come next` }); return; }
     // the last one is the only one left: it goes in by itself
     const n = placed + 1 >= pool.length - 1 ? pool.length : placed + 1;
     onCall(true, PTS.step);
@@ -214,13 +239,22 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
   }, [placed]);
 
   const good = !!end && end.found && end.fixed;
+  // ---- right: the next one comes by itself, so nothing breaks the run ----
+  const go = useRef(onNext);
+  go.current = onNext;
+  useEffect(() => {
+    if (!good || stay) return;
+    const t = window.setTimeout(() => go.current(), beat);
+    return () => clearTimeout(t);
+  }, [good, stay, beat]);
   const won = end ? cleared(end) : null;
   const head = !end ? '' : good ? (kind === 'spot' || (kind === 'tap' && q.fix.length) ? 'Caught it' : kind === 'order' ? 'Perfect order' : 'Right')
     : kind === 'order' ? `The right order, after ${slips.length} slip${slips.length === 1 ? '' : 's'}` : kind === 'choice' || !q.fix.length ? 'Not this time'
     : end.fixed ? (caught ? 'Caught, after crossing out a good line' : 'It slipped past, but you fixed it') : caught ? 'Caught, but the fix was off' : 'This one got away';
 
-  // what to do in the rounds that are not marked line by line; it stands right above the thing to tap
-  const ask = stage !== 'mark' || kind === 'spot' ? null : kind === 'choice' ? (way === 'out' ? 'Cross out every wrong answer' : way === 'build' ? 'Write the answer with these words' : way === 'number' ? 'Write the answer' : 'Choose the right answer') : kind === 'tap' ? (q.fix.length ? 'Tap the part that is wrong' : 'Tap the right part') : placed === 0 ? 'Tap the first step' : 'What comes next?';
+  // The job of the round, the first and biggest thing on the sheet (2026-12-22, user: "since it's our game moat it should be on top")
+  const job = kind === 'spot' ? 'Find the line that is wrong' : kind === 'order' ? 'Tap the steps in order' : kind === 'tap' ? (q.fix.length ? 'Tap the part that is wrong' : 'Tap the right part')
+    : way === 'out' ? 'Cross out every wrong answer' : way === 'build' ? 'Write the answer with these words' : way === 'number' ? 'Write the answer' : 'Choose the right answer';
   const fixAsk = { number: 'What should the number be?', swap: 'Two parts are swapped. Tap both.', strike: 'Cross out the part that is wrong.', build: 'Write it correctly.', out: '', pick: 'What should it say?' }[way];
   const optionList = (
     <div className={`rp-opts${q.code ? ' is-code' : ''}`}>
@@ -229,7 +263,7 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
         const mark = end ? (o.right ? 'v' : out || chose === k ? 'x' : '') : out ? 'x' : '';
         return (
           <button key={k} type="button" disabled={!!end || out} onClick={() => choose(k)}
-            className={`rp-opt${out ? ' is-out' : ''}${!end ? '' : o.right ? ' is-right' : chose === k ? ' is-wrong' : ' is-off'}`}>
+            className={`rp-opt${out ? ' is-out' : ''}${!end ? (held && chose === k ? ' is-held' : '') : o.right ? ' is-right' : chose === k ? ' is-wrong' : ' is-off'}`}>
             <span className="rp-opt-k" aria-hidden="true">{mark === 'v' ? <PenTick /> : mark === 'x' ? <PenCross /> : 'ABCDE'[k]}</span>
             <span>{o.text.trim()}</span>
           </button>
@@ -273,13 +307,13 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
 
   return (
     <>
-      <article className={`rp-sheet${q.code ? ' is-code' : ''}${kind === 'tap' && !q.fix.length ? ' is-right-part' : ''}`} ref={sheet}>
+      <article data-held={held ? '' : undefined} className={`rp-sheet${q.code ? ' is-code' : ''}${kind === 'tap' && !q.fix.length ? ' is-right-part' : ''}`} ref={sheet}>
+        <p className="rp-job">{job}</p>
         <header className="rp-sheet-head">
           {q.skill ? <span className="rp-skill">{q.skill}</span> : <span className="rp-skill">{q.head ?? q.subject}</span>}
           {q.marks && !end ? <span className="rp-marks">{q.marks} mark{q.marks === 1 ? '' : 's'}</span> : null}
         </header>
         <h1 className="rp-q">{q.q}</h1>
-        {ask && kind === 'tap' ? <p className="rp-do">{ask}</p> : null}
         {q.figure ? (
           <FigureView fig={q.figure} areas={q.areas}
             tap={kind === 'tap' ? { pick, wrong: q.wrong, reveal: stage !== 'mark', onPick: stage === 'mark' ? tapPart : undefined } : undefined} />
@@ -293,7 +327,7 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
               const note = stage === 'review' && k > q.wrong ? (k === q.lines.length - 1 ? `${k === q.wrong + 1 ? 'This line' : 'These lines'} may change once the mistake is fixed` : null)
                 : slips.includes(k) ? 'This line was right' : late.includes(k) ? 'No new mistake here' : null;
               return (
-                <Line key={k} state={state} onMark={mark} focus={k === (stage === 'mark' ? cur : q.wrong)} aside={note}
+                <Line key={k} state={state} held={held && k === cur} onMark={mark} focus={k === (stage === 'mark' ? cur : q.wrong)} aside={note}
                   ink={k === q.wrong ? wordLine : null} under={k === q.wrong && stage === 'fix' ? writing : null} yours={k === q.wrong ? yours : null}
                   fixed={stage === 'review' && k === q.wrong ? q.fix[0] : null} slip={slips.includes(k)} missed={!caught}>
                   {text}
@@ -304,7 +338,6 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
         ) : null}
         {kind === 'tap' && stage === 'fix' && writing ? <p className="rp-alone" data-now>{writing}</p> : null}
         {kind === 'tap' && stage === 'review' && q.fix.length ? <p className="rp-fixed is-alone" data-now><PenTick /><span>{q.fix[0]}</span></p> : null}
-        {kind === 'choice' || kind === 'order' ? <p className="rp-do" aria-live="polite">{ask ?? (good ? 'Right' : kind === 'choice' ? (way === 'build' || way === 'number' ? 'The right answer' : 'The right answer is ticked') : 'The right order')}</p> : null}
         {kind === 'choice' ? (!writing ? optionList : end
           ? <>{yours ? <small className="rp-aside">{yours}</small> : null}<p className="rp-fixed is-alone"><PenTick /><span>{rightOf(q)}</span></p></>
           : <><p className="rp-alone">{writing}</p>{pad}</>) : null}
@@ -323,16 +356,15 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
             })}
           </ol>
         ) : null}
-        {end ? <span className={`rp-stamp${good ? '' : ' is-miss'}`} aria-hidden="true">{good ? (kind === 'spot' ? 'Caught!' : 'Correct!') : 'Not quite'}</span> : null}
       </article>
 
       <div hidden={stage === 'mark' && kind !== 'spot'} className={`rp-tray is-${stage}${end ? (good ? ' is-good' : ' is-bad') : ''}`} ref={tray}>
         {stage === 'mark' && kind === 'spot' ? (
           <>
-            <p className="rp-ask" aria-live="polite">{cur === 0 ? <><b>One line goes wrong.</b> Is this one right?</> : cur === q.wrong + 1 ? <><b>{caught ? 'Caught it.' : 'That was the wrong line.'}</b> Does the rest hold up?</> : cur > q.wrong ? <b>Does this one hold up too?</b> : <b>Is this line right?</b>}</p>
+            <p className="rp-ask" aria-live="polite">{held ? <b>…</b> : cur === 0 ? <><b>One line goes wrong.</b> Is this one right?</> : cur === q.wrong + 1 ? <><b>{caught ? 'Caught it.' : 'That was the wrong line.'}</b> Does the rest hold up?</> : cur > q.wrong ? <b>Does this one hold up too?</b> : <b>Is this line right?</b>}</p>
             <div className="rp-calls">
-              <button type="button" className="rp-call is-x" onClick={() => mark(false)}><PenCross /><span>Wrong</span><kbd>←</kbd></button>
-              <button type="button" className="rp-call is-v" onClick={() => mark(true)}><PenTick /><span>Right</span><kbd>→</kbd></button>
+              <button type="button" className="rp-call is-x" disabled={held} onClick={() => mark(false)}><PenCross /><span>Wrong</span><kbd>←</kbd></button>
+              <button type="button" className="rp-call is-v" disabled={held} onClick={() => mark(true)}><PenTick /><span>Right</span><kbd>→</kbd></button>
             </div>
           </>
         ) : null}
@@ -349,10 +381,11 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
               <div>
                 <b>{head}</b>
                 <p>{q.why}</p>
+                {good && !stay ? <button type="button" className="rp-stay" onClick={() => setStay(true)}>Keep this open</button> : null}
                 {won ? <span className="rp-won">{won} cleared</span> : null}
               </div>
             </div>
-            <button type="button" className="rp-cta" onClick={onNext}>{last ? 'See results' : 'Next'}</button>
+            <button type="button" className={`rp-cta${good && !stay ? ' is-soon' : ''}`} style={{ '--beat': `${beat}ms` } as CSSProperties} onClick={onNext}>{last ? 'Finish' : 'Next'}</button>
           </>
         ) : null}
       </div>
@@ -364,7 +397,7 @@ export function Round({ q, way, last, cleared, onCall, onOutcome, onNext }: {
 const inset = (t: string): CSSProperties | undefined => { const n = t.length - t.trimStart().length; return n ? { marginLeft: `${n}ch` } : undefined; };
 
 /** One line of the answer. The one being marked can be swiped on a touch screen: right = ✓, left = ✗. */
-function Line({ state, focus, slip, missed, aside, ink, under, yours, fixed, onMark, children }: { state: string; focus: boolean; slip: boolean; missed: boolean; aside: string | null; ink: ReactNode; under: ReactNode; yours: string | null; fixed: string | null; onMark: (right: boolean) => void; children: string }) {
+function Line({ state, held, focus, slip, missed, aside, ink, under, yours, fixed, onMark, children }: { state: string; held: boolean; focus: boolean; slip: boolean; missed: boolean; aside: string | null; ink: ReactNode; under: ReactNode; yours: string | null; fixed: string | null; onMark: (right: boolean) => void; children: string }) {
   const [dx, setDx] = useState(0);
   const from = useRef<{ x: number; y: number; id: number } | null>(null);
   const now = state === 'is-now';
@@ -382,11 +415,11 @@ function Line({ state, focus, slip, missed, aside, ink, under, yours, fixed, onM
   };
   const lean = now && dx !== 0;
   return (
-    <li className={`rp-line ${state}${slip ? ' is-slip' : ''}${lean ? (dx > 0 ? ' is-lean-v' : ' is-lean-x') : ''}${Math.abs(dx) >= SWIPE ? ' is-armed' : ''}`}
+    <li className={`rp-line ${state}${slip ? ' is-slip' : ''}${held ? ' is-lean-x is-armed' : ''}${lean ? (dx > 0 ? ' is-lean-v' : ' is-lean-x') : ''}${Math.abs(dx) >= SWIPE ? ' is-armed' : ''}`}
       data-now={focus ? '' : undefined} aria-current={now ? 'step' : undefined}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { from.current = null; setDx(0); }}>
       <span className="rp-margin" aria-hidden="true">
-        {state.startsWith('is-marked') ? <PenTick /> : state === 'is-bad' ? (missed ? <PenCross /> : <span className="rp-caught">Caught</span>) : lean ? (dx > 0 ? <PenTick className="is-still" /> : <PenCross className="is-still" />) : null}
+        {state.startsWith('is-marked') ? <PenTick /> : state === 'is-bad' ? (missed ? <PenCross /> : <span className="rp-caught">Caught</span>) : held ? <PenCross /> : lean ? (dx > 0 ? <PenTick className="is-still" /> : <PenCross className="is-still" />) : null}
       </span>
       <div className="rp-text" style={lean ? { transform: `translateX(${dx * 0.55}px)` } as CSSProperties : undefined}>
         <span className="rp-ink" style={inset(children)}>{ink ?? children.trimStart()}{state === 'is-bad' ? <PenRing /> : null}</span>
