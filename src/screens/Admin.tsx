@@ -264,7 +264,7 @@ function Submissions({ status, quiet }: { status: string; quiet?: boolean }) {
     );
   return (
     <div className="grid gap-2">
-      {status === 'review' && <p className="m-0 text-sm text-text-secondary">Open a push to play it in the real player, then approve it or send it back.</p>}
+      {status === 'review' && <p className="m-0 text-sm text-text-secondary">Open a push to play it in the real player, then approve or reject it.</p>}
       {data.submissions.map((s) => (
         <Link
           key={s.id}
@@ -334,7 +334,7 @@ function ReviewQueue() {
 function RequestCard({ q, now, defaultPaisa, onDone }: { q: PublishRequest; now?: SiteSubject; defaultPaisa: number; onDone: (m: Msg) => void }) {
   const decide = async (approve: boolean, body: object) => {
     await api(`/api/admin/publish-requests/${q.id}/${approve ? 'approve' : 'reject'}`, { method: 'POST', body });
-    onDone({ ok: true, text: approve ? `${q.title} is approved${now?.lessons ? ' and live' : ': it shows as “Coming soon” until its first lessons are approved'}.` : `${q.title} was sent back. The studio shows your note.` });
+    onDone({ ok: true, text: approve ? `${q.title} is approved${now?.lessons ? ' and live' : ': it shows as “Coming soon” until its first lessons are approved'}.` : `${q.title} was rejected. The studio shows your note.` });
     await reloadSubjects();
   };
   const where = q.listings.map((l) => `${l.short || l.program} · ${l.part || `Semester ${l.semester}`}`).join(', ');
@@ -357,9 +357,9 @@ function RequestCard({ q, now, defaultPaisa, onDone }: { q: PublishRequest; now?
         wasFree={now?.pricePaisa === 0 && now.learners > 0}
         submit="Approve and publish"
         onSubmit={(v) => decide(true, v)}
-        cancel="Send back"
+        cancel="Reject"
         onCancel={async () => {
-          const note = (prompt(`Why is ${q.title} being sent back? The studio shows this.`) || '').trim();
+          const note = (prompt(`Why are you rejecting ${q.title}? The studio shows this.`) || '').trim();
           if (note) await decide(false, { note });
         }}
       />
@@ -752,10 +752,10 @@ const PAY_TONE: Record<ManualPayment['status'], string> = {
   approved: 'bg-green-600/10 text-green-700 dark:text-green-400',
   rejected: 'bg-red-600/10 text-destructive',
 };
-const PAY_WORD: Record<ManualPayment['status'], string> = { pending: 'To check', approved: 'Approved', rejected: 'Sent back' };
+const PAY_WORD: Record<ManualPayment['status'], string> = { pending: 'To check', approved: 'Approved', rejected: 'Rejected' };
 
 // QR payments: each learner's screenshot, checked against the bank app, then
-// approved (enrolls them) or sent back with a reason they will see.
+// approved (enrolls them) or rejected with a reason they will see.
 function Payments() {
   const { data, error } = useQuery<{ payments: ManualPayment[] }>('admin:payments', '/api/admin/payments');
   const [filter, setFilter] = useState<PayFilter | null>(null);
@@ -767,14 +767,14 @@ function Payments() {
   const review = async (p: ManualPayment, approve: boolean) => {
     let note = '';
     if (!approve) {
-      note = (prompt(`Why is ${p.userName}'s payment being sent back? They will see this.`) || '').trim();
+      note = (prompt(`Why are you rejecting ${p.userName}'s payment? They will see this.`) || '').trim();
       if (!note) return;
     } else if (!confirm(`Approve ${npr(p.amountPaisa)} from ${p.userName} (remark ${p.remark})? This opens ${p.courseTitle} for them.`)) return;
     setBusy(p.id);
     setMsg(null);
     try {
       await api(`/api/admin/payments/${p.id}/${approve ? 'approve' : 'reject'}`, { method: 'POST', body: { note } });
-      setMsg({ ok: true, text: `${p.userName}: ${approve ? 'approved, the course is open for them' : 'sent back'}.` });
+      setMsg({ ok: true, text: `${p.userName}: ${approve ? 'approved, the course is open for them' : 'rejected'}.` });
       setShot(null);
       invalidate('admin:payments');
       await prefetch('admin:payments', '/api/admin/payments');
@@ -803,7 +803,7 @@ function Payments() {
           options={[
             { id: 'pending', label: 'To check', n: n('pending') },
             { id: 'approved', label: 'Approved', n: n('approved') },
-            { id: 'rejected', label: 'Sent back', n: n('rejected') },
+            { id: 'rejected', label: 'Rejected', n: n('rejected') },
             { id: 'all', label: 'All', n: n('all') },
           ]}
         />
@@ -875,7 +875,7 @@ function Payments() {
                     <Check size={15} /> Approve
                   </button>
                   <button className={btnOutline + ' flex-1'} disabled={busy === p.id} onClick={() => void review(p, false)}>
-                    Send back
+                    Reject
                   </button>
                 </div>
               )}
@@ -923,7 +923,7 @@ function ShotViewer({ p, busy, onClose, onReview }: { p: ManualPayment; busy: bo
                 <Rocket size={15} /> Approve and open the course
               </button>
               <button className={btnOutline} disabled={busy} onClick={() => onReview(false)}>
-                Send back
+                Reject
               </button>
             </div>
           ) : (

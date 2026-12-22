@@ -1,6 +1,6 @@
 // /app/admin/preview/:id: a pushed course played in the real lesson player
 // before it is live: the teacher sees what the reviewer sees, and admins
-// approve it or send it back from here. Progress is not saved.
+// approve or reject it from here. Progress is not saved.
 
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -167,11 +167,11 @@ function ReviewBar({ s, previewKey }: { s: Submission; previewKey: string }) {
   return (
     <div className="card stack">
       <b>Review</b>
-      <textarea className="input" placeholder="Note for the sender (required when sending back; optional when approving)" value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea className="input" placeholder="Note for the sender (required when rejecting; optional when approving)" value={note} onChange={(e) => setNote(e.target.value)} />
       {err && <div className="alert alert-error">{err}</div>}
       <div className="row">
         <button className="btn btn-primary" disabled={busy} onClick={() => void act(true)}>Approve and publish</button>
-        <button className="btn" disabled={busy} onClick={() => void act(false)}>Send back</button>
+        <button className="btn" disabled={busy} onClick={() => void act(false)}>Reject</button>
       </div>
     </div>
   );

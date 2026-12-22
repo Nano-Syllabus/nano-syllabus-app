@@ -5,7 +5,7 @@ const STATUS_WORDS: Record<SubmissionStatus, string> = {
   failed: 'Failed checks',
   review: 'Waiting for review',
   approved: 'Live',
-  rejected: 'Sent back',
+  rejected: 'Rejected',
   superseded: 'Replaced',
 };
 

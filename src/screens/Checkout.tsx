@@ -210,7 +210,7 @@ export default function Checkout() {
       <>
         <h3 className="mt-[28px] text-xl font-semibold leading-7">Payment Screenshot</h3>
         {pay?.status === 'rejected' ? (
-          <p className="mt-3 rounded-[12px] border border-[#f3c4c4] bg-bg-secondary px-3 py-2 text-sm text-destructive">Your last screenshot was sent back: {pay.note}</p>
+          <p className="mt-3 rounded-[12px] border border-[#f3c4c4] bg-bg-secondary px-3 py-2 text-sm text-destructive">Your last screenshot was rejected: {pay.note}</p>
         ) : null}
         <div className="mt-[22px] grid grid-cols-[1fr_199px] gap-[17px] max-sm:grid-cols-1">
           <label
