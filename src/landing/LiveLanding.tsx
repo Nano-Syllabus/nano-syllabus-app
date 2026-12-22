@@ -10,7 +10,7 @@ import { SKETCHES } from './sketches';
 import type React from 'react';
 import { WHATSAPP_URL } from '../lib/contact';
 
-const DEMO_LESSON = '/demo'; // always a demo lesson that is live (src/screens/Demo.tsx)
+const DEMO_LESSON = '/demo'; // the site's own demo lesson (src/screens/Demo.tsx)
 // Get Started / Enroll / Start now: browse the programs first (public).
 const START = '/courses';
 // Start learning / Start now: sign in first, then Topics, which asks for a programme when none is saved (2026-12-17, user).

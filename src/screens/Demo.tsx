@@ -1,41 +1,24 @@
-// /demo (2026-12-07): the site's "Demo lesson" buttons land here and are sent
-// to a demo lesson that is live right now (a topic the studio marked as a
-// preview), so no button can point at a course that no longer exists.
-// Courses in the order given by DEMO_ORDER come first, then the rest of the catalogue.
-import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { api } from '../lib/api';
+// /demo: the site's own demo lesson (2026-12-22, user: "demo lesson should be separate … the best content"). It is made
+// by hand in src/demo/, not a studio lesson, and stays up whether or not any course is open.
+import { Link } from 'react-router-dom';
+import Player from '../demo/Player';
 import { useAuth } from '../lib/auth';
-import type { CourseCard, CourseDetail } from '../lib/types';
-
-// The site-wide 3-minute demo (2026-12-07): Energy stored in a capacitor, from the studio's NanoSyllabus Demo course.
-const DEMO_ORDER: string[] = ['nanosyllabus-demo'];
+import { demoSeo } from '../lib/pages';
+import { useSeo } from '../lib/seo';
+import '../demo/demo.css';
 
 export default function Demo() {
-  const navigate = useNavigate();
+  useSeo(demoSeo());
   const { user } = useAuth();
-  useEffect(() => {
-    let off = false;
-    void (async () => {
-      try {
-        const { courses } = await api<{ courses: CourseCard[] }>('/api/courses');
-        const rank = (s: string) => (DEMO_ORDER.includes(s) ? DEMO_ORDER.indexOf(s) : DEMO_ORDER.length);
-        for (const c of [...courses].sort((a, b) => rank(a.slug) - rank(b.slug))) {
-          const d = await api<CourseDetail>(`/api/courses/${encodeURIComponent(c.slug)}`);
-          const t = (d.subjects ?? []).flatMap((u) => u.topics ?? []).find((x) => x.preview && x.lesson);
-          if (t?.lesson) {
-            if (!off) navigate(user ? `/app/watch/${t.lesson}` : `/preview/${t.lesson}`, { replace: true });
-            return;
-          }
-        }
-      } catch {
-        /* fall through */
-      }
-      if (!off) navigate('/courses', { replace: true });
-    })();
-    return () => {
-      off = true;
-    };
-  }, [navigate, user]);
-  return <div className="min-h-[calc(100dvh/var(--z,1))]" />;
+  const start = user ? { to: '/app/topics', label: 'Go to my topics' } : { to: '/login?next=%2Fapp%2Ftopics', label: 'Start learning' };
+  return (
+    <main className="dl-page">
+      <h1 className="sr-only">Demo lesson: projectile motion</h1>
+      <div className="dl-top">
+        <a href="/"><img src="/nanologo-76.png" alt="" width="34" height="34" />Nano Syllabus</a>
+        <Link to={start.to} className="ns-btn ns-btn-sm">{start.label}</Link>
+      </div>
+      <Player start={start} />
+    </main>
+  );
 }

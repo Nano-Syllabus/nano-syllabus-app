@@ -120,6 +120,12 @@ export const gamesSeo = (): Seo => ({
   image: '/game/red-pen-poster.webp',
 });
 
+export const demoSeo = (): Seo => ({
+  title: `Demo lesson: projectile motion in 3 minutes · ${SITE_NAME}`,
+  description: 'Why does 45° go the furthest, and why do 30° and 60° land on the same spot? A free interactive video lesson. No sign-in needed.',
+  path: '/demo',
+});
+
 export const redPenSeo = (): Seo => ({
   title: `Red Pen · IOE Edition · ${SITE_NAME}`,
   description: "This answer looks right. It's not. Catch the mistake in real IOE-style answers before the examiner does. Free to play.",

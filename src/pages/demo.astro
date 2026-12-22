@@ -1,13 +1,10 @@
 ---
-// "Demo lesson" buttons: straight to a free lesson that is live now. The app's own /demo (screens/Demo.tsx) does the
-// same in the browser; doing it here saves loading the app twice over.
+// The demo lesson (src/screens/Demo.tsx), drawn on the server like /games.
 import Document from '../layouts/Document.astro';
-import { SITE_NAME } from '../lib/pages';
-import { course, siteConfig } from '../server/origin';
-
-const demo = await course('nanosyllabus-demo').catch(() => null);
-const topic = demo?.subjects.flatMap((u) => u.topics ?? []).find((t) => t.preview && t.lesson);
-if (topic) return Astro.redirect(`${Astro.locals.signedIn ? '/app/watch' : '/preview'}/${topic.lesson}`, 302);
+import { demoSeo } from '../lib/pages';
+import { siteConfig } from '../server/origin';
+import { renderApp } from '../server/render';
 const settings = await siteConfig();
+const html = Astro.locals.signedIn ? undefined : await renderApp(Astro.url, {}, settings);
 ---
-<Document seo={{ title: SITE_NAME, noindex: true }} {settings} />
+<Document seo={demoSeo()} {settings} {html} />

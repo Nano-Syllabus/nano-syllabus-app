@@ -1,0 +1,62 @@
+{
+  "voice": "af_heart",
+  "speed": 0.96,
+  "chapters": [
+    { "id": "hook", "title": "Same kick, different angle", "lines": [
+      { "id": "three", "say": "Three kicks. Same ball. Same speed.", "gap": 0.35 },
+      { "id": "angle", "say": "Only one thing changes. The angle.", "gap": 0.5, "stop": "guess" },
+      { "id": "watch", "say": "Okay. Watch.", "gap": 3.7 },
+      { "id": "wins", "say": "Forty five degrees goes the furthest.", "gap": 0.4 },
+      { "id": "same", "say": "But look at the other two. Thirty and sixty land on exactly the same spot.", "gap": 0.5 },
+      { "id": "why", "say": "Strange, right? Give me three minutes, and you will see why.", "gap": 0.9 }
+    ] },
+    { "id": "two", "title": "Two motions in one", "lines": [
+      { "id": "secret", "say": "Here is the secret. A flying ball is doing two things at once.", "gap": 0.5 },
+      { "id": "above", "say": "Shine a light from above. The shadow on the ground moves in equal steps. Steady speed, all the way.", "gap": 0.6 },
+      { "id": "side", "say": "Now shine it from the side. This shadow climbs, slows down, stops, and falls back. That is gravity.", "gap": 0.6 },
+      { "id": "both", "say": "So the curve is just two easy motions together. Steady sideways, and up and down.", "gap": 0.9 }
+    ] },
+    { "id": "split", "title": "Split the speed", "lines": [
+      { "id": "kick", "say": "So let us split the kick into two parts.", "gap": 0.3 },
+      { "id": "flat", "say": "The sideways part is u cos theta.", "gap": 0.3 },
+      { "id": "up", "say": "The upward part is u sine theta.", "gap": 0.5 },
+      { "id": "trade", "say": "Aim higher, and you gain upward speed. But you lose sideways speed.", "gap": 0.5 },
+      { "id": "try", "say": "Try it. Turn the arrow until both parts are equal.", "gap": 0.4, "stop": "equal" },
+      { "id": "equal", "say": "Forty five degrees. Keep that in mind. It is about to matter.", "gap": 0.9 }
+    ] },
+    { "id": "time", "title": "How long does it fly?", "lines": [
+      { "id": "q", "say": "First, how long does the ball stay in the air? Only the upward part decides that.", "gap": 0.5 },
+      { "id": "g", "say": "Gravity takes away ten metres per second, every second.", "gap": 0.4 },
+      { "id": "up1", "say": "Start upward at ten, and after one second, the ball has stopped rising.", "gap": 0.3 },
+      { "id": "down", "say": "One more second, and it is back on the ground.", "gap": 0.5 },
+      { "id": "t", "say": "Up, and down again. So the time of flight is two u sine theta, over g.", "gap": 1.0 }
+    ] },
+    { "id": "range", "title": "The rectangle trick", "lines": [
+      { "id": "far", "say": "Now, how far? The sideways speed never changes. So distance is just speed, times time.", "gap": 0.5 },
+      { "id": "mult", "say": "That means we multiply the sideways part, by the upward part.", "gap": 0.4 },
+      { "id": "area", "say": "And multiplying two sides gives you the area of a rectangle. A bigger area means a longer kick.", "gap": 0.6 },
+      { "id": "thirty", "say": "Thirty degrees makes a wide rectangle.", "gap": 0.3 },
+      { "id": "sixty", "say": "Sixty degrees makes a tall one.", "gap": 0.4 },
+      { "id": "turn", "say": "Turn it on its side. It is the same rectangle. Same area. Same distance.", "gap": 0.7 },
+      { "id": "square", "say": "And the biggest one you can make is a square. Both parts equal. Forty five degrees.", "gap": 0.7 },
+      { "id": "formula", "say": "In your exam, write it like this. R equals u squared, sine two theta, over g.", "gap": 1.0 }
+    ] },
+    { "id": "play", "title": "Your turn to kick", "lines": [
+      { "id": "go", "say": "Now you kick. Hit the target. Then hit it again, from a different angle.", "gap": 0.4, "stop": "game" },
+      { "id": "ninety", "say": "Two angles, one target. And they always add up to ninety.", "gap": 0.9 }
+    ] },
+    { "id": "exam", "title": "Write it in the exam", "lines": [
+      { "id": "sheet", "say": "Let us answer a real exam style question.", "gap": 0.3 },
+      { "id": "question", "say": "A ball is kicked at twenty metres per second, at thirty degrees. Find the time of flight, and the range.", "gap": 0.5 },
+      { "id": "ans1", "say": "Write the formula. Put in the values. Two times twenty, times a half, over ten. Two seconds.", "gap": 0.5 },
+      { "id": "ans2", "say": "Now the range. Twenty squared, times sine sixty, over ten. Thirty four point six metres.", "gap": 0.5 },
+      { "id": "tip", "say": "Formula, values, answer with its unit. Never skip one.", "gap": 0.4 },
+      { "id": "last", "say": "One last check. No calculator.", "gap": 0.3, "stop": "check" },
+      { "id": "yes", "say": "The same distance. Because thirty and sixty make ninety.", "gap": 0.9 }
+    ] },
+    { "id": "end", "title": "What you know now", "lines": [
+      { "id": "recap", "say": "Split the speed. Find the time. Multiply. That is projectile motion.", "gap": 0.5 },
+      { "id": "bye", "say": "And that is how every topic should feel. See you in the next one.", "gap": 1.2 }
+    ] }
+  ]
+}
