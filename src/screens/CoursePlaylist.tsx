@@ -54,8 +54,8 @@ function BigPlay({ open }: { open: boolean }) {
 }
 
 const TILE = 'group block min-w-0 rounded-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#456dff]';
-// every picture sits at the bottom of the same box, which leaves the room above it for the stack's back card
-const TILE_PIC = 'relative isolate block aspect-[5/3]';
+// one 16:9 box for all three: the pile's front card is a little smaller, so its back card fits in it too
+const TILE_PIC = 'relative isolate block aspect-video';
 
 /** The model questions as a pile of cards: the first question's slide on top, the second one's behind it (it fans out
  *  under the pointer), and how many there are. Opens the playlist at the first one (QuestionPlaylist.tsx). */
@@ -78,7 +78,6 @@ function QuestionPile({ questions, open, to, title }: { questions: NonNullable<L
           <span className="absolute bottom-[6px] right-[6px] rounded-[6px] bg-[#7030A0] px-2 text-[12px] font-semibold leading-[20px] text-white">{n} {n === 1 ? 'question' : 'questions'}{secs ? ` · ${duration(secs)}` : ''}</span>
         </span>
       </span>
-      <span className="mt-2 block text-[13.5px] font-semibold leading-[20px] text-[#7030A0] dark:text-[#d3b3ef]">Model questions</span>
     </Link>
   );
 }
@@ -96,10 +95,10 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
   const meta = [`${count} ${count === 1 ? 'video' : 'videos'}`, mins(videoSeconds(parts) || l.durationSeconds)].filter(Boolean).join(' · ');
   return (
     <section
-      className={'rounded-[20px] border bg-card ' + (current ? 'border-brand-line shadow-[0_6px_20px_rgba(63,81,224,0.10)]' : 'border-border') + (first ? ' mt-3' : ' mt-4')}
+      className={'rounded-[20px] border bg-card ' + (current ? 'border-brand-line shadow-[0_6px_20px_rgba(63,81,224,0.10)]' : 'border-border') + (first ? ' mt-2' : ' mt-3')}
       aria-label={`${l.topic ? l.topic + ' ' : ''}${l.title}`}
     >
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-1 pt-3 max-sm:px-3">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 pt-[10px]">
         <h3 className="m-0 min-w-0 flex-1 basis-[200px] font-clash text-[17px] font-medium leading-[1.35] text-text-primary">
           {l.topic ? <span className="mr-2 inline-block rounded-[6px] bg-brand-soft px-[7px] align-[2px] font-sans text-[12px] font-bold leading-[20px] text-brand-text">{l.topic}</span> : null}
           {l.title}
@@ -114,30 +113,30 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-bg-secondary px-[10px] py-[3px] text-[12px] font-medium text-text-secondary"><Lock /> Locked</span>
         ) : null}
       </header>
-      <div className="grid grid-cols-3 gap-[18px] px-4 pb-4 max-sm:grid-cols-2 max-sm:gap-x-[14px] max-sm:gap-y-3 max-sm:px-3 max-sm:pb-3">
+      <div className="grid grid-cols-3 gap-3 px-3 pb-3 max-sm:grid-cols-2 max-sm:gap-[10px]">
         {lecture ? (
           <Link to={questions.length ? toPart(LECTURE) : href} aria-current={current ? 'step' : undefined} aria-label={`Deep Dive into Concept: ${l.title}${open ? '' : ', locked'}`} className={TILE}>
             <span className={TILE_PIC}>
               <span aria-hidden className={'absolute inset-x-0 bottom-0 flex aspect-video items-center justify-center overflow-hidden rounded-[12px] border border-brand shadow-[0_2px_8px_rgba(63,81,224,0.18)] ' + (lecturePoster ? 'bg-brand-soft' : 'bg-[linear-gradient(135deg,#1646d8,#5b86ff)]')}>
                 {lecturePoster ? <Pic src={lecturePoster} className="absolute inset-0 h-full w-full object-cover" /> : null}
                 <BigPlay open={open} />
+                {/* the name sits in the picture, left of the time (2026-12-23, user); two lines where one doesn't fit */}
+                <span className="absolute bottom-[6px] left-[6px] rounded-[6px] max-w-[calc(100%-62px)] bg-brand px-[7px] py-[3px] text-[12px] font-semibold leading-[14px] text-white max-sm:text-[11px]">Deep Dive into Concept</span>
                 <VideoLength seconds={parts.length ? videoSeconds(parts, LECTURE) : l.durationSeconds} />
               </span>
-            </span>
-            <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] font-semibold leading-[20px] text-brand-text">
-              Deep Dive into Concept
             </span>
           </Link>
         ) : null}
         {questions.length ? <QuestionPile questions={questions} open={open} to={toPart(questions[0].id)} title={l.title} /> : null}
         {l.hasGame ? (
-          <Link to={open ? `/games/red-pen?lesson=${l.id}` : href} aria-label={`Mock up exam: ${l.title}${l.gameMinutes ? `, about ${l.gameMinutes} minutes` : ''}${tier ? `, best ${TIER[tier].name}` : ''}${open ? '' : ', locked'}`} className={TILE + ' max-sm:col-span-2 max-sm:flex max-sm:items-center max-sm:gap-3 max-sm:bg-[#FDF8EA] max-sm:p-2 max-sm:dark:bg-[#E0A91B]/10'}>
-            <span className={TILE_PIC + ' max-sm:aspect-video max-sm:w-[124px] max-sm:shrink-0'}>
+          <Link to={open ? `/games/red-pen?lesson=${l.id}` : href} aria-label={`Mock up exam: ${l.title}${l.gameMinutes ? `, about ${l.gameMinutes} minutes` : ''}${tier ? `, best ${TIER[tier].name}` : ''}${open ? '' : ', locked'}`} className={TILE + ' max-sm:col-span-2 max-sm:flex max-sm:items-center max-sm:gap-3 max-sm:bg-[#FDF8EA] max-sm:p-[6px] max-sm:dark:bg-[#E0A91B]/10'}>
+            <span className={TILE_PIC + ' max-sm:aspect-video max-sm:w-[96px] max-sm:shrink-0'}>
               <span className="absolute inset-x-0 bottom-0 block aspect-video overflow-hidden rounded-[12px] border border-brand shadow-[0_2px_8px_rgba(74,53,214,0.22)] max-sm:rounded-[12px]">
-                <ExamThumb stars={tier} open={open} />
+                <ExamThumb stars={tier} open={open} minutes={l.gameMinutes} />
               </span>
             </span>
-            <span className="mt-2 block min-w-0 flex-1 max-sm:mt-0">
+            {/* phones only: the picture is too small there for the name it carries */}
+            <span className="min-w-0 flex-1 sm:hidden">
               <span className="flex items-center gap-[6px] text-[13.5px] font-semibold leading-[20px] text-[#8A5A00] dark:text-[#f2c94c]">Mock up exam{l.gameMinutes ? ` · ${l.gameMinutes} min` : ''}{open ? null : <Lock />}</span>
             </span>
           </Link>

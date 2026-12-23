@@ -5,7 +5,8 @@ const STAR = 'M0-12 3.5-4.2 12-3.4 5.6 2.3 7.5 10.6 0 6.2-7.5 10.6-5.6 2.3-12-3.
 const RAYS = Array.from({ length: 12 }, (_, i) => i * 30);
 const BITS: [number, number, number, string][] = [[34, 44, 20, '#FFD54A'], [58, 112, -30, '#5EE6B0'], [26, 146, 40, '#FF8FB1'], [286, 40, -20, '#5EE6B0'], [296, 106, 35, '#FFD54A'], [270, 152, 10, '#8FD0FF'], [74, 24, 50, '#8FD0FF'], [246, 22, 15, '#FF8FB1']];
 
-export function ExamThumb({ stars, open }: { stars: number; open: boolean }) {
+/** The name stands above the game (2026-12-23, user), except on phones, where the row says it beside the picture. */
+export function ExamThumb({ stars, open, minutes }: { stars: number; open: boolean; minutes?: number | null }) {
   const move = 'transition-transform duration-300 ease-out [transform-box:fill-box] [transform-origin:center] ';
   return (
     <svg viewBox="0 0 320 180" aria-hidden className="block h-full w-full" preserveAspectRatio="xMidYMid slice">
@@ -16,6 +17,9 @@ export function ExamThumb({ stars, open }: { stars: number; open: boolean }) {
       <circle cx="160" cy="98" r="84" fill="#7C6BFF" opacity=".55" />
       {BITS.map(([x, y, r, c]) => <rect key={`${x}-${y}`} x={x} y={y} width="9" height="5" rx="1.5" fill={c} transform={`rotate(${r} ${x} ${y})`} />)}
 
+      <text x="160" y="22" textAnchor="middle" fontFamily="Inter, system-ui, sans-serif" fontSize="17" fontWeight="700" fill="#fff" className="max-sm:hidden">Mock up exam{minutes ? ` · ${minutes} min` : ''}</text>
+
+      <g className="[transform-box:view-box] [transform-origin:50%_100%] sm:scale-[.84]">
       {/* the answer sheet */}
       <g transform="rotate(-5 160 104)">
         <rect x="97" y="53" width="126" height="108" rx="9" fill="#23136F" opacity=".35" />
@@ -51,6 +55,7 @@ export function ExamThumb({ stars, open }: { stars: number; open: boolean }) {
         <rect x="109" y="137" width="102" height="36" rx="18" fill="#B87700" /><rect x="109" y="132" width="102" height="36" rx="18" fill="#FFCB2E" />
         {open ? <path d="M129 141.500v17l14-8.500z" fill="#3B2300" /> : <path d="M128 148h14v11h-14zM131 148v-3a4 4 0 0 1 8 0v3" fill="#3B2300" stroke="#3B2300" strokeWidth="2" fillOpacity={open ? 0 : 1} />}
         <text x="149" y="156.500" fontFamily="Inter, system-ui, sans-serif" fontSize="18" fontWeight="800" letterSpacing=".5" fill="#3B2300">PLAY</text>
+      </g>
       </g>
     </svg>
   );

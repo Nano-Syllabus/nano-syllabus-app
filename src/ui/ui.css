@@ -21,6 +21,7 @@
 @source "../screens";
 @source "../components";
 @source "../content";
+@source "../game/ExamThumb.tsx";
 
 @custom-variant dark (&:is([data-theme="dark"] *));
 
