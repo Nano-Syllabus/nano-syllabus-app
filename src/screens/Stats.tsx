@@ -207,19 +207,35 @@ function Funnel({ now }: { now: Totals }) {
   ];
   const max = Math.max(...steps.map((s) => s.n));
   if (!max) return null;
+  // Centred bands as wide as their count, joined by slopes: the shape is the numbers, so a step more people did than
+  // the one before it (someone logging in without opening a course page) is a little wider, never hidden.
+  const width = (n: number) => (n ? Math.max(3, (n / max) * 100) : 0);
+  const slope = (from: number, to: number) => `polygon(${50 - from / 2}% 0, ${50 + from / 2}% 0, ${50 + to / 2}% 100%, ${50 - to / 2}% 100%)`;
+  const row = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_68px] gap-x-2 sm:grid-cols-[210px_minmax(0,1fr)_130px] sm:gap-x-6';
   return (
     <Panel title="From visitor to buyer" note="How many people did each step in this period.">
-      <ol className="m-0 grid list-none gap-4 p-0">
+      <ol className="m-0 grid list-none p-0">
         {steps.map((s, i) => (
-          <li key={s.label} className="grid gap-1.5">
-            <div className="flex items-baseline justify-between gap-x-3">
-              <span className="min-w-0 text-[15px] font-medium text-text-primary">{s.label}{s.note && <span className="block text-sm font-normal text-text-secondary sm:ml-2 sm:inline">{s.note}</span>}</span>
-              <span className="flex-none text-sm text-text-secondary"><b className="mr-2 text-[17px] font-semibold tabular-nums text-text-primary">{num(s.n)}</b>{i > 0 && now.visitors > 0 && s.n <= now.visitors ? `${pct(s.n / now.visitors)} of visitors` : ''}</span>
+          <li key={s.label}>
+            <div className={row + ' min-h-[48px]'}>
+              <span className="self-center py-1 text-[15px] font-medium leading-5 text-text-primary">{s.label}{s.note && <span className="block text-[13px] font-normal text-text-secondary">{s.note}</span>}</span>
+              <span aria-hidden className="grid justify-items-center">
+                {s.n ? <span className="h-full bg-brand" style={{ width: `${width(s.n)}%` }} /> : <span className="h-0.5 w-6 self-center rounded-full bg-text-secondary opacity-40" />}
+              </span>
+              <span className="self-center text-right text-[13px] leading-5 text-text-secondary">
+                <b className="block text-[19px] font-semibold leading-6 tabular-nums text-text-primary">{num(s.n)}</b>
+                {i > 0 && now.visitors > 0 && s.n <= now.visitors && <>{s.n && s.n / now.visitors < 0.005 ? '<1%' : pct(s.n / now.visitors)}<span className="max-sm:sr-only"> of visitors</span></>}
+              </span>
             </div>
-            <span className="h-3 rounded-full bg-bg-tertiary"><span className="block h-full rounded-full bg-brand" style={{ width: s.n ? `max(12px, ${(s.n / max) * 100}%)` : 0 }} /></span>
+            {i < steps.length - 1 && (
+              <div aria-hidden className={row}>
+                <span className="col-start-2 h-6 bg-brand opacity-20" style={{ clipPath: slope(width(s.n), width(steps[i + 1].n)) }} />
+              </div>
+            )}
           </li>
         ))}
       </ol>
+      <p className="mb-0 mt-3 text-[13px] text-text-secondary sm:hidden">Percentages are of all visitors.</p>
     </Panel>
   );
 }
