@@ -1,9 +1,9 @@
 // /app/admin?tab=students: every student account with what they did, grouped by whether they are learning.
 import { Fragment, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronDown, Copy, Search } from 'lucide-react';
+import { ChevronDown, Copy, Search, Trash2 } from 'lucide-react';
 import { ErrorBox } from '../components/bits';
-import { useQuery } from '../lib/api';
+import { api, invalidate, setCached, useQuery } from '../lib/api';
 import { card, Loading, Table, td } from './Stats';
 
 type Student = { id: number; name: string; email: string; program: string; joinedAt: string; lastLearned: string | null; started: number; finished: number; bought: number; paidPaisa: number };
@@ -86,7 +86,7 @@ export function StudentsTab() {
                   <td className={td + ' max-sm:hidden'}>{day(s.joinedAt)}</td>
                   <td className={td}><button type="button" aria-expanded={on} aria-label={`What ${s.name || s.email} opened`} className="grid h-8 w-8 place-items-center"><ChevronDown size={18} className={'transition ' + (on ? 'rotate-180' : '')} /></button></td>
                 </tr>
-                {on && <tr><td colSpan={7} className="px-3 pb-4"><Lessons id={s.id} /></td></tr>}
+                {on && <tr><td colSpan={7} className="px-3 pb-4"><Lessons id={s.id} /><Remove s={s} gone={() => setOpen(null)} /></td></tr>}
               </Fragment>
             );
           })}
@@ -94,6 +94,33 @@ export function StudentsTab() {
         {rows.length > most && <button type="button" className="ns-btn ns-btn-outline ns-btn-sm mt-4" onClick={() => setMost(most + 100)}>Show more ({rows.length - most} left)</button>}
       </div>
     </section>
+  );
+}
+
+/** Deletes the account for good (user, 2026-12-23). The server refuses anyone who has paid or is paying. */
+function Remove({ s, gone }: { s: Student; gone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  if (s.paidPaisa > 0) return <p className="mb-0 mt-3 text-sm text-text-secondary">Has paid, so this account can’t be deleted: the payment is part of your sales.</p>;
+  const remove = async () => {
+    if (!confirm(`Delete ${s.name || 'this student'} (${s.email}) for good?\n\nTheir account, progress and access to courses are erased. This can’t be undone.`)) return;
+    setBusy(true);
+    setErr('');
+    try {
+      await api(`/api/admin/students/${s.id}`, { method: 'DELETE', body: {} });
+      gone();
+      setCached<{ students: Student[] }>('admin:students', (d) => ({ students: (d?.students ?? []).filter((x) => x.id !== s.id) }));
+      invalidate('admin:stats:', `admin:student:${s.id}`);
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <button type="button" disabled={busy} onClick={() => void remove()} className="ns-btn ns-btn-outline ns-btn-sm !text-destructive"><Trash2 size={16} /> {busy ? 'Deleting…' : 'Delete student'}</button>
+      {err && <p role="alert" className="m-0 min-w-[200px] flex-1 text-sm text-destructive">{err}</p>}
+    </div>
   );
 }
 

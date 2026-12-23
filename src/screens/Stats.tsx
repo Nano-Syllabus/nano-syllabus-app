@@ -10,7 +10,7 @@ import { ErrorBox } from '../components/bits';
 import { useQuery } from '../lib/api';
 import { isModel, LECTURE, questionText } from '../lib/parts';
 
-type Totals = { visitors: number; courseViews: number; opens: number; viewers: number; minutes: number; covered: number; finished: number; signups: number; courseVisitors: number; buyVisitors: number; buyers: number; learning: number; sales: number; salesPaisa: number };
+type Totals = { visitors: number; courseViews: number; opens: number; viewers: number; minutes: number; covered: number; finished: number; signups: number; courseVisitors: number; buyVisitors: number; buyers: number; loggedIn: number; loggedInNew: number; freeViewers: number; learning: number; sales: number; salesPaisa: number };
 type Day = { day: string; visitors: number; opens: number; minutes: number; signups: number };
 type CourseRow = { slug: string; title: string; views: number; visitors: number; viewers: number; opens: number; minutes: number; covered: number; buy: number; sales: number };
 type VideoRow = { lessonId: number; part: string; title: string; topic: string; question: string; course: string; opens: number; plays: number; viewers: number; minutes: number; total: number; covered: number; finished: number; replays: number };
@@ -93,7 +93,7 @@ function insights(d: Overview): Insight[] {
 
 const weakest = (videos: VideoRow[]) => videos.filter((v) => v.plays >= ENOUGH && v.covered < 0.7).sort((a, b) => a.covered - b.covered);
 
-/** `review`: how many lessons and subjects wait for a review; null while loading. */
+/** `review`: how many subjects wait for a review; null while loading. */
 export function OverviewTab({ review }: { review: number | null }) {
   const { days, picker } = usePeriod();
   const { data, error } = useStats(days);
@@ -107,7 +107,7 @@ export function OverviewTab({ review }: { review: number | null }) {
       {(st.waiting > 0 || !!review) && (
         <div className="grid gap-3 sm:grid-cols-2">
           {st.waiting > 0 && <Todo to="?tab=payments" n={st.waiting} text={st.waiting === 1 ? 'payment to check' : 'payments to check'} note="A student is waiting for access." />}
-          {!!review && <Todo to="?tab=review" n={review} text={review === 1 ? 'item to review' : 'items to review'} note="New lessons and subjects go live when you approve them." />}
+          {!!review && <Todo to="?tab=review" n={review} text={review === 1 ? 'subject to review' : 'subjects to review'} note="New lessons and subjects go live when you approve them." />}
         </div>
       )}
 
@@ -193,38 +193,38 @@ function Since({ d }: { d: Overview }) {
   );
 }
 
-/** People at each step towards buying, each compared with the step before it. */
+/** The whole way from a visit to a sale (2026-12-23, user). Each step counts who did it in the period, so a returning
+ *  student is in "Logged in" without being in "Signed up"; that is why every share is of the visitors. */
 function Funnel({ now }: { now: Totals }) {
   const steps = [
     { label: 'Visited the site', n: now.visitors },
     { label: 'Opened a course page', n: now.courseVisitors },
-    { label: 'Watched a video', n: now.viewers },
+    { label: 'Signed up', n: now.signups, note: 'New accounts' },
+    { label: 'Logged in', n: now.loggedIn, note: now.loggedIn ? `${num(now.loggedInNew)} new, ${num(now.loggedIn - now.loggedInNew)} came back` : '' },
+    { label: 'Watched a free lesson', n: now.freeViewers, note: 'Or opened the demo lesson' },
     { label: 'Opened the payment page', n: now.buyVisitors },
-    { label: 'Paid', n: now.buyers },
+    { label: 'Bought a course', n: now.buyers },
   ];
   const max = Math.max(...steps.map((s) => s.n));
   if (!max) return null;
   return (
-    <Panel title="From visitor to buyer" note="How many people reach each step.">
+    <Panel title="From visitor to buyer" note="How many people did each step in this period.">
       <ol className="m-0 grid list-none gap-4 p-0">
-        {steps.map((s, i) => {
-          const from = steps[i - 1];
-          return (
-            <li key={s.label} className="grid gap-1.5">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <span className="text-[15px] font-medium text-text-primary">{s.label}</span>
-                <span className="text-sm text-text-secondary"><b className="mr-2 text-[17px] font-semibold tabular-nums text-text-primary">{num(s.n)}</b>{from && from.n > 0 && s.n <= from.n ? `${pct(s.n / from.n)} of the step above` : ''}</span>
-              </div>
-              <span className="h-3 rounded-full bg-bg-tertiary"><span className="block h-full rounded-full bg-brand" style={{ width: s.n ? `max(12px, ${(s.n / max) * 100}%)` : 0 }} /></span>
-            </li>
-          );
-        })}
+        {steps.map((s, i) => (
+          <li key={s.label} className="grid gap-1.5">
+            <div className="flex items-baseline justify-between gap-x-3">
+              <span className="min-w-0 text-[15px] font-medium text-text-primary">{s.label}{s.note && <span className="block text-sm font-normal text-text-secondary sm:ml-2 sm:inline">{s.note}</span>}</span>
+              <span className="flex-none text-sm text-text-secondary"><b className="mr-2 text-[17px] font-semibold tabular-nums text-text-primary">{num(s.n)}</b>{i > 0 && now.visitors > 0 && s.n <= now.visitors ? `${pct(s.n / now.visitors)} of visitors` : ''}</span>
+            </div>
+            <span className="h-3 rounded-full bg-bg-tertiary"><span className="block h-full rounded-full bg-brand" style={{ width: s.n ? `max(12px, ${(s.n / max) * 100}%)` : 0 }} /></span>
+          </li>
+        ))}
       </ol>
     </Panel>
   );
 }
 
-const PAGES: Record<string, string> = { home: 'Landing page', courses: 'All courses', topics: 'My topics', signup: 'Sign up', login: 'Sign in', games: 'Games', 'buy-semester': 'Payment · whole semester' };
+const PAGES: Record<string, string> = { home: 'Landing page', courses: 'All courses', topics: 'My topics', signup: 'Sign up', login: 'Sign in', games: 'Games', demo: 'Demo lesson', 'buy-semester': 'Payment · whole semester' };
 function pageLabel(page: string, courses: CourseRow[]) {
   const [kind, slug] = page.split(':');
   if (!slug) return PAGES[kind] ?? page;

@@ -115,10 +115,10 @@ function AdminHome() {
   const tab = at.id;
 
   // The numbers in the menu (the same keys the panels use, so nothing loads twice).
-  const { data: queue } = useQuery<{ submissions: Submission[] }>('admin:subs:review', '/api/admin/submissions?status=review');
+  const { data: queue } = useQuery<{ submissions: Submission[] }>(REVIEW_KEY, REVIEW_URL);
   const { data: pays } = useQuery<{ payments: ManualPayment[] }>('admin:payments', '/api/admin/payments');
   const { data: subjects } = useQuery<SubjectsData>(SUBJECTS_KEY, SUBJECTS_URL);
-  const review = subjects ? (queue?.submissions.length ?? 0) + subjects.requests.length : null;
+  const review = subjects && queue ? toReview(subjects.requests, queue.submissions).length : null; // subjects, not pushes
   const todo: Partial<Record<Tab, number>> = { review: review ?? 0, payments: pays?.payments.filter((p) => p.status === 'pending').length ?? 0 };
 
   // On a phone the menu is one row that scrolls: keep the open item in sight.
@@ -154,7 +154,7 @@ function AdminHome() {
           <p className="mb-0 mt-1.5 text-base text-text-secondary">{at.note}</p>
         </header>
         <div key={tab} className="min-w-0">
-          {tab === 'overview' ? <OverviewTab review={review} /> : tab === 'videos' ? <VideosTab /> : tab === 'students' ? <StudentsTab /> : tab === 'studio' ? <StudioTab /> : tab === 'teachers' ? <Team /> : tab === 'versions' ? <CourseVersions /> : tab === 'payments' ? <Payments /> : tab === 'subjects' ? <Subjects /> : tab === 'review' ? <ReviewQueue /> : <Submissions status="" />}
+          {tab === 'overview' ? <OverviewTab review={review} /> : tab === 'videos' ? <VideosTab /> : tab === 'students' ? <StudentsTab /> : tab === 'studio' ? <StudioTab /> : tab === 'teachers' ? <Team /> : tab === 'versions' ? <CourseVersions /> : tab === 'payments' ? <Payments /> : tab === 'subjects' ? <Subjects /> : tab === 'review' ? <ReviewQueue /> : <Submissions />}
         </div>
       </div>
     </main>
@@ -251,20 +251,14 @@ const DOT: Record<string, string> = {
   superseded: 'bg-border',
 };
 
-function Submissions({ status, quiet }: { status: string; quiet?: boolean }) {
-  const { data, error } = useQuery<{ submissions: Submission[] }>(`admin:subs:${status}`, `/api/admin/submissions?status=${status}`);
+/** Every push the studio sent, the newest first (Update history). */
+function Submissions() {
+  const { data, error } = useQuery<{ submissions: Submission[] }>('admin:subs:', '/api/admin/submissions?status=');
   if (error) return <ErrorBox message={error.message} retry={() => location.reload()} />;
   if (!data) return <Skeleton />;
-  if (!data.submissions.length && quiet) return null;
-  if (!data.submissions.length)
-    return status === 'review' ? (
-      <Empty icon={<Check size={22} />} title="Nothing waiting for review" text="Subjects published from the studio and new lesson pushes wait here for you." />
-    ) : (
-      <Empty icon={<Inbox size={22} />} title="No pushes yet" />
-    );
+  if (!data.submissions.length) return <Empty icon={<Inbox size={22} />} title="No pushes yet" />;
   return (
     <div className="grid gap-2">
-      {status === 'review' && <p className="m-0 text-sm text-text-secondary">Open a push to play it in the real player, then approve or reject it.</p>}
       {data.submissions.map((s) => (
         <Link
           key={s.id}
@@ -290,7 +284,7 @@ function Submissions({ status, quiet }: { status: string; quiet?: boolean }) {
             {s.note && <span className="truncate text-sm italic text-text-secondary">“{s.note}”</span>}
           </span>
           <span className="hidden items-center gap-1 text-sm font-semibold text-blue-600 sm:flex dark:text-blue-400">
-            {s.status === 'review' ? 'Review' : 'Open'}
+            Open
           </span>
           <ChevronRight size={18} className="flex-none text-text-secondary transition group-hover:translate-x-0.5" />
         </Link>
@@ -310,59 +304,132 @@ async function reloadSubjects() {
   invalidate('courses', 'course:', 'programs', 'home');
 }
 
-/** The studio's Publish on a subject waits here until an admin sets its price; below it, the lesson pushes. */
+/** One subject waiting for an admin: its publish request, its new lessons, or both. */
+type SubjectToReview = { slug: string; title: string; request?: PublishRequest; pushes: Submission[] };
+
+/** The review queue by subject (user, 2026-12-23: review a subject, not topics). The longest waiting comes last, as before. */
+function toReview(requests: PublishRequest[], pushes: Submission[]): SubjectToReview[] {
+  const by = new Map<string, SubjectToReview>();
+  for (const q of requests) by.set(q.slug, { slug: q.slug, title: q.title, request: q, pushes: [] });
+  for (const p of pushes) {
+    const at = by.get(p.courseSlug);
+    if (at) at.pushes.push(p);
+    else by.set(p.courseSlug, { slug: p.courseSlug, title: p.courseTitle || p.courseSlug, pushes: [p] });
+  }
+  return [...by.values()];
+}
+
+const REVIEW_KEY = 'admin:subs:review';
+const REVIEW_URL = '/api/admin/submissions?status=review';
+
+async function reloadReview() {
+  const [subjects, queue] = await Promise.all([api<SubjectsData>(SUBJECTS_URL), api<{ submissions: Submission[] }>(REVIEW_URL)]);
+  invalidate('admin:versions', 'teach:preview:', 'courses', 'course:', 'programs', 'home');
+  setCached(SUBJECTS_KEY, () => subjects);
+  setCached(REVIEW_KEY, () => queue);
+}
+
 function ReviewQueue() {
   const { data, error } = useQuery<SubjectsData>(SUBJECTS_KEY, SUBJECTS_URL);
+  const { data: queue, error: queueError } = useQuery<{ submissions: Submission[] }>(REVIEW_KEY, REVIEW_URL);
   const [msg, setMsg] = useState<Msg>(null);
+  const failed = error ?? queueError;
+  if (failed) return <ErrorBox message={failed.message} retry={() => location.reload()} />;
+  if (!data || !queue) return <Skeleton />;
+  const list = toReview(data.requests, queue.submissions);
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-3">
       <Banner msg={msg} onClose={() => setMsg(null)} />
-      {error && <ErrorBox message={error.message} retry={() => location.reload()} />}
-      {!!data?.requests.length && (
-        <section className="grid gap-3">
-          <p className="m-0 text-sm text-text-secondary">Subjects to publish. Set what each one costs; it goes on the website when you approve.</p>
-          {data.requests.map((q) => (
-            <RequestCard key={q.id} q={q} now={data.subjects.find((s) => s.slug === q.slug)} defaultPaisa={data.defaultPricePaisa} onDone={setMsg} />
-          ))}
-        </section>
+      {list.length ? (
+        <p className="m-0 text-sm text-text-secondary">One decision for each subject. Approving it puts all its waiting lessons on the website.</p>
+      ) : (
+        <Empty icon={<Check size={22} />} title="Nothing waiting for review" text="Subjects sent from the studio wait here for you." />
       )}
-      <Submissions status="review" quiet={!!data?.requests.length} />
+      {list.map((x) => (
+        <SubjectCard key={x.slug} x={x} now={data.subjects.find((s) => s.slug === x.slug)} defaultPaisa={data.defaultPricePaisa} onDone={setMsg} />
+      ))}
     </div>
   );
 }
 
-function RequestCard({ q, now, defaultPaisa, onDone }: { q: PublishRequest; now?: SiteSubject; defaultPaisa: number; onDone: (m: Msg) => void }) {
+function SubjectCard({ x, now, defaultPaisa, onDone }: { x: SubjectToReview; now?: SiteSubject; defaultPaisa: number; onDone: (m: Msg) => void }) {
+  const { request: q, pushes } = x;
+  const [busy, setBusy] = useState(false);
+  const onSite = now?.lessons ?? 0;
+
+  // The request goes first: a new subject's lessons take the price it carries. Then its pushes, the oldest first, so
+  // the newest wins. If one fails, the rest stays on the card and can be decided again.
   const decide = async (approve: boolean, body: object) => {
-    await api(`/api/admin/publish-requests/${q.id}/${approve ? 'approve' : 'reject'}`, { method: 'POST', body });
-    onDone({ ok: true, text: approve ? `${q.title} is approved${now?.lessons ? ' and live' : ': it shows as “Coming soon” until its first lessons are approved'}.` : `${q.title} was rejected. The studio shows your note.` });
-    await reloadSubjects();
+    const word = approve ? 'approve' : 'reject';
+    onDone(null);
+    setBusy(true);
+    try {
+      if (q) await api(`/api/admin/publish-requests/${q.id}/${word}`, { method: 'POST', body });
+      const note = approve ? {} : body;
+      for (const p of [...pushes].sort((a, b) => a.id - b.id)) await api(`/api/admin/submissions/${p.id}/${word}`, { method: 'POST', body: note });
+      const soon = q && !pushes.length && !onSite;
+      onDone({ ok: true, text: approve ? `${x.title} is approved${soon ? ': it shows as “Coming soon” until its first lessons are approved' : now && !now.published && !q ? ', but the subject is still hidden on the site' : ' and live'}.` : `${x.title} was rejected. The studio shows your note.` });
+    } catch (e) {
+      onDone({ ok: false, text: `${x.title}: ${(e as Error).message} What is still waiting stays in this list.` });
+    } finally {
+      setBusy(false);
+      await reloadReview().catch(() => {});
+    }
   };
-  const where = q.listings.map((l) => `${l.short || l.program} · ${l.part || `Semester ${l.semester}`}`).join(', ');
+  const reject = async () => {
+    const note = (prompt(`Why are you rejecting ${x.title}? The studio shows this.`) || '').trim();
+    if (note) await decide(false, { note });
+  };
+
+  const where = q?.listings.map((l) => `${l.short || l.program} · ${l.part || `Semester ${l.semester}`}`).join(', ');
+  const by = q?.requestedBy || pushes[0]?.teacher.title;
+  const at = [q?.createdAt, ...pushes.map((p) => p.createdAt)].filter((t): t is string => !!t).sort().pop();
+  const sent = pushes.length === 1 ? (pushes[0].lessons ? `${pushes[0].lessons} ${pushes[0].lessons === 1 ? 'lesson' : 'lessons'} to review` : 'only the syllabus changed') : pushes.length ? `${pushes.length} updates to review` : 'no lessons to review';
+  // What the sender wrote, without the topic numbers the studio puts in front.
+  const notes = pushes.map((p) => p.note.replace(/^Topics [\d.,\s]+(:\s*|(?=\())/, '').replace(/^\(?all steps done, with audio\)?\.?$/, '')).filter(Boolean);
   return (
-    <section className="grid gap-4 rounded-2xl border border-amber-500/40 bg-card p-4 sm:p-5">
-      <div className="grid gap-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <b className="text-base font-semibold">{q.title}</b>
-          {q.code && <span className="font-mono text-xs text-text-secondary">{q.code}</span>}
-          <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-warning">Wants to go live</span>
-        </span>
-        <span className="text-xs text-text-secondary" title={when(q.createdAt)}>
-          {where} · {now?.lessons ? `${now.lessons} lessons on the site` : 'no lessons on the site yet'}
-          {q.requestedBy ? ` · ${q.requestedBy}` : ''} · {ago(q.createdAt)}
-        </span>
+    <section className="grid gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="grid min-w-0 flex-1 basis-60 gap-1">
+          <span className="flex flex-wrap items-center gap-2">
+            <b className="text-base font-semibold">{x.title}</b>
+            {q?.code && <span className="font-mono text-xs text-text-secondary">{q.code}</span>}
+            <span className={'rounded-full px-2 py-0.5 text-xs font-semibold ' + (q ? 'bg-amber-500/10 text-warning' : 'bg-blue-600/10 text-blue-600 dark:text-blue-400')}>{q ? 'Wants to go live' : onSite ? 'Update' : 'New lessons'}</span>
+          </span>
+          <span className="text-sm text-text-secondary">
+            {sent} · {onSite ? `${onSite} on the site now` : 'none on the site yet'}
+          </span>
+          <span className="text-xs text-text-secondary" title={when(at)}>
+            {[where, by, ago(at)].filter(Boolean).join(' · ')}
+          </span>
+          {notes.map((n) => <span key={n} className="text-sm">{n}</span>)}
+        </div>
+        {pushes.map((p, i) => p.lessons > 0 && (
+          <Link key={p.id} className={btnOutline} to={`/app/admin/preview/${p.id}`}>
+            <PlayCircle size={15} /> {pushes.length > 1 ? `Watch update ${pushes.length - i}` : 'Watch lessons'}
+          </Link>
+        ))}
       </div>
-      <SubjectForm
-        pricePaisa={now?.pricePaisa || defaultPaisa}
-        tagline={now?.tagline ?? ''}
-        wasFree={now?.pricePaisa === 0 && now.learners > 0}
-        submit="Approve and publish"
-        onSubmit={(v) => decide(true, v)}
-        cancel="Reject"
-        onCancel={async () => {
-          const note = (prompt(`Why are you rejecting ${q.title}? The studio shows this.`) || '').trim();
-          if (note) await decide(false, { note });
-        }}
-      />
+      {q ? (
+        <SubjectForm
+          pricePaisa={now?.pricePaisa || defaultPaisa}
+          tagline={now?.tagline ?? ''}
+          wasFree={now?.pricePaisa === 0 && now.learners > 0}
+          submit="Approve and publish"
+          onSubmit={(v) => decide(true, v)}
+          cancel="Reject"
+          onCancel={reject}
+        />
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <button className={btnPrimary} disabled={busy} onClick={() => confirm(`Publish ${x.title} for every student?`) && void decide(true, {})}>
+            <Check size={15} /> Approve and publish
+          </button>
+          <button className={btnOutline} disabled={busy} onClick={() => void reject()}>
+            Reject
+          </button>
+        </div>
+      )}
     </section>
   );
 }

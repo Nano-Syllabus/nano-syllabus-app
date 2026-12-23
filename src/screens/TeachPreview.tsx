@@ -1,13 +1,13 @@
 // /app/admin/preview/:id: a pushed course played in the real lesson player
-// before it is live: the teacher sees what the reviewer sees, and admins
-// approve or reject it from here. Progress is not saved.
+// before it is live. Admins decide on the whole subject, in Admin → Review.
+// Progress is not saved.
 
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
 import { ProblemList, StatusBadge, when } from '../components/teach';
 import { LessonBody, type PlayableLesson } from '../content/LessonBody';
-import { api, invalidate, setCached, useQuery } from '../lib/api';
+import { useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { duration } from '../lib/format';
 import { SITE, useSeo } from '../lib/seo';
@@ -22,7 +22,7 @@ export default function TeachPreview() {
   const { user } = useAuth();
   const [pick, setPick] = useState<string | null>(null);
   // An interactive lesson can take the whole screen, so it starts on a click
-  // and its X comes back here: the review buttons must stay reachable.
+  // and its X comes back here: the way back to Review must stay reachable.
   const [playing, setPlaying] = useState(false);
   const [events, setEvents] = useState<string[]>([]);
   useSeo({ title: `Preview #${id} · ${SITE}`, noindex: true });
@@ -74,7 +74,11 @@ export default function TeachPreview() {
       {s.note && <div className="alert"><b>Note:</b> {s.note}</div>}
       {s.reviewNote && <div className={s.status === 'rejected' ? 'alert alert-error' : 'alert alert-success'}><b>{s.reviewedBy || 'Reviewer'}:</b> {s.reviewNote}</div>}
 
-      {user?.role === 'admin' && s.status === 'review' && <ReviewBar s={s} previewKey={key} />}
+      {user?.role === 'admin' && s.status === 'review' && (
+        <div className="row">
+          <Link className="btn btn-primary" to="/app/admin?tab=review">Approve or reject this subject</Link>
+        </div>
+      )}
 
       {!data.course ? (
         <div className="card stack">
@@ -142,37 +146,5 @@ export default function TeachPreview() {
         </div>
       )}
     </main>
-  );
-}
-
-function ReviewBar({ s, previewKey }: { s: Submission; previewKey: string }) {
-  const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  const act = async (approve: boolean) => {
-    if (!approve && !note.trim()) return setErr('Write what should be fixed; the sender sees this note.');
-    if (approve && !confirm(`Publish "${s.courseTitle || s.courseSlug}" for every student?`)) return;
-    setBusy(true);
-    setErr('');
-    try {
-      const x = await api<Submission>(`/api/admin/submissions/${s.id}/${approve ? 'approve' : 'reject'}`, { method: 'POST', body: { note } });
-      setCached<Preview>(previewKey, (prev) => (prev ? { ...prev, submission: x } : prev!));
-      invalidate('admin:', 'courses', 'home');
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="card stack">
-      <b>Review</b>
-      <textarea className="input" placeholder="Note for the sender (required when rejecting; optional when approving)" value={note} onChange={(e) => setNote(e.target.value)} />
-      {err && <div className="alert alert-error">{err}</div>}
-      <div className="row">
-        <button className="btn btn-primary" disabled={busy} onClick={() => void act(true)}>Approve and publish</button>
-        <button className="btn" disabled={busy} onClick={() => void act(false)}>Reject</button>
-      </div>
-    </div>
   );
 }
