@@ -7,6 +7,7 @@
 // lesson code can never touch the learner's account. Lessons compiled into
 // this app (contentRef) are our own code and render in the page.
 
+import { keepAwake } from '../lib/awake';
 import { IosSteps, isIOS, isStandalone } from '../components/InstallApp';
 import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { loadArticle } from './host';
@@ -261,6 +262,8 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
     setFull(true);
     askedLayout.current = false;
     let inline = 0;
+    let lastAt = Infinity;
+    const awake = keepAwake();
     const abs = (u: string) => new URL(u, location.href).href;
     const timeout = window.setTimeout(() => setError((e) => e ?? 'This lesson is taking too long to load. Check your connection.'), 20000);
     const onMessage = (e: MessageEvent) => {
@@ -296,6 +299,9 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
           break;
         case 'tick':
           watching.current?.tick(Number(m.at), Number(m.total), m.playing === true, m.asking === true);
+          // a muted video has no sound playing, but its place moves
+          if (m.playing === true || Number(m.at) > lastAt) awake.playing();
+          lastAt = Number(m.at);
           break;
         case 'complete':
           watching.current?.done();
@@ -349,6 +355,7 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
     return () => {
       clearTimeout(timeout);
       clearTimeout(inline);
+      awake.stop();
       window.removeEventListener('message', onMessage);
       offTheme();
     };

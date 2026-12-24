@@ -22,6 +22,7 @@ import * as jsxRuntime from 'react/jsx-runtime';
 import { Component, type ComponentType, type ReactNode } from 'react';
 import '../styles.css';
 import './frame.css';
+import { atVolume, touchControls } from './touch';
 
 globalThis.__NS_HOST__ = {
   api: 1,
@@ -39,6 +40,7 @@ const play = HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
   media.add(this);
   if (seeking) this.muted = true;
+  atVolume(this);
   return play.call(this);
 };
 const sounding = () => [...media].filter((m) => !m.paused && !m.ended);
@@ -80,6 +82,21 @@ addEventListener('click', (e) => {
   e.stopImmediatePropagation();
   e.preventDefault();
 }, true);
+
+// Opened with the phone already sideways (2026-12-24): the page says so before the player is there to hear it, and the
+// video stayed small with its controls below the screen. It is said again once the player is up.
+let sideways = false;
+const untilPlayer = new MutationObserver(() => {
+  const scene = document.querySelector('.scene');
+  if (!scene) return;
+  untilPlayer.disconnect();
+  setTimeout(() => {
+    if (sideways && !document.querySelector('.scene.full')) window.dispatchEvent(new MessageEvent('message', { source: window.parent, data: { ns: 1, type: 'fullscreen', on: true } }));
+  }, 100);
+});
+untilPlayer.observe(document.documentElement, { subtree: true, childList: true });
+
+touchControls(media); // after the turned frame's own taps, which it then sees like any other
 
 // A video's name in the player's list; a model question's is its question (players since 2026-12-15).
 const NAME = ':is(.pl-title, .pl-marquee)';
@@ -286,6 +303,14 @@ const PLAYER_FIXES = `
 @media (max-height: 520px) and (orientation: landscape) {
   .scene.full .scene-screen.asking .scene-ask { overflow-y: auto; padding-bottom: 76px; }
 }
+/* A phone is longer than 16:9: in full screen the picture keeps its 16:9 shape, with black at the sides (2026-12-24,
+   user: "side margin add gara, ratio fix rakham"). It was stretched over the whole length. */
+@media (max-height: 520px) and (orientation: landscape) {
+  html:has(.scene.full), html:has(.scene.full) :is(body, .player, .card, .scroll, .content.wide, .figure) { background: #000 !important; }
+  .scene.full { width: min(100vw, calc(100dvh * 16 / 9)) !important; height: min(100dvh, calc(100vw * 9 / 16)) !important; margin: auto !important; inset: 0 !important; }
+}
+/* Sliding a finger over the picture is the volume there (touch.ts), not a scroll. */
+.scene.full .scene-stage { touch-action: none; }
 `;
 try {
   const sheet = new CSSStyleSheet();
@@ -303,6 +328,7 @@ window.addEventListener('message', async (e: MessageEvent<Msg>) => {
   if (!m || m.ns !== 1) return;
   if (m.type === 'theme') return setTheme(m.theme);
   if (m.type === 'turned') { turned = m.on === true; return; }
+  if (m.type === 'fullscreen') { if (e.isTrusted) sideways = m.on === true; return; }
   if (m.type !== 'init' || booted) return;
   booted = true;
   setTheme(m.theme);

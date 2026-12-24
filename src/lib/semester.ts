@@ -7,6 +7,8 @@ import type { CourseCard, CourseDetail, Home } from './types';
 import { subjectCourse, usePrograms, type Semester } from '../data/curriculum';
 
 const SEM_KEY = 'ns-you-semester';
+/** Another course: the semester picked in the last one says nothing about it. */
+export const forgetSemester = () => { try { localStorage.removeItem(SEM_KEY); } catch { /* private mode */ } };
 
 export const semName = (s: Semester) => (s.part === 'Subjects' ? 'Subjects' : `Semester ${s.no}`);
 

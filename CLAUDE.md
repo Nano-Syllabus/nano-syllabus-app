@@ -201,3 +201,12 @@ Landing "Start learning" and the bottom "Start now" go to `/login?next=/app/topi
 
 ## Review = one decision per subject (2026-12-23)
 `/app/admin?tab=review` shows one card per subject (`toReview` in `src/screens/Admin.tsx`): the publish request and every waiting push of that course together, with one Approve and publish / Reject. Approving sends the request first, then the pushes, oldest first. The preview page has no approve buttons of its own; it links back to Review. `Update history` is only a history.
+
+### Phone video controls and Change course (2026-12-24)
+User (Prashant): "ratio bigrirahx phone ma, side margin add gara", "screen off hunna khojxa", "youtube jasto 10 second … double tap, up down slide ma volume", "setting ma change course".
+- **All in the lesson frame, not in the toolkit's player**, so lessons already live have them without a rebuild. Studio preview and share links use their own frame and do not.
+- `src/frame/touch.ts`: two taps on the left/right 40% of the picture = 10 s back/ahead, further taps add up; it presses the player's own progress bar. A single tap there waits 280 ms; the middle acts at once. Sliding up/down = volume, **only in full screen** (in the page it scrolls). iPhones ignore a page's volume, so there it says to use the phone's buttons. Arrow keys still skip 5 s.
+- 16:9 with black sides in full screen on phones: `PLAYER_FIXES` in `src/frame/main.tsx`. Desktop and tablets are unchanged.
+- `src/lib/awake.ts`: the page (the sandbox may not) holds a screen wake lock while `tick` says the video moves, and for 60 s after.
+- A lesson opened with the phone already sideways now starts full screen (`untilPlayer`).
+- Account → Study details → **Course · Change**: the `CoursePicker` (level, then programme), `PUT /api/me/program`, then its Topics. Purchases and progress stay.

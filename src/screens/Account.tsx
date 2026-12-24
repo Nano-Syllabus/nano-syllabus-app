@@ -17,14 +17,15 @@
 // a second email, changing the password while signed in, deleting the account.
 // Add ?demo=1 to any of these URLs to see them filled with the Figma sample
 // data (MOCK_* below).
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, NavLink, useLocation, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, NavLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { semName, subjectIcon, useStudy } from '../lib/semester';
+import { forgetSemester, semName, subjectIcon, useStudy } from '../lib/semester';
+import { CoursePicker } from '../components/CoursePicker';
 import { SITE, useSeo } from '../lib/seo';
 import type { CourseDetail, User } from '../lib/types';
-import { subjectCourse, type Semester } from '../data/curriculum';
+import { subjectCourse, usePrograms, type Semester } from '../data/curriculum';
 import { getThemeMode, setThemeMode, type ThemeMode } from '../ui/theme';
 import { setPref, usePrefs } from '../lib/prefs';
 import { comboOf, comboPath } from '../lib/combo';
@@ -136,6 +137,50 @@ function splitName(name: string) {
   return [parts.slice(0, -1).join(' '), parts[parts.length - 1]];
 }
 
+/** Change course (2026-12-24, user: "setting ma change course ko option"): the same two questions as a new account,
+ *  +2 or Bachelor and then the programme. Only what Topics shows changes; purchases and progress stay. */
+function ChangeCourse({ onClose }: { onClose: () => void }) {
+  const { user, setUser } = useAuth();
+  const navigate = useNavigate();
+  const ref = useRef<HTMLDialogElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  const pick = async (p: { slug: string }) => {
+    setBusy(true);
+    setError('');
+    try {
+      const r = await api<{ user: User }>('/api/me/program', { method: 'PUT', body: { program: p.slug } });
+      if (p.slug !== user?.program) forgetSemester();
+      ref.current?.close();
+      setUser(r.user);
+      navigate(`/app/topics/${p.slug}`);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && ref.current?.close()}
+      aria-labelledby="change-course-title"
+      className="m-auto max-h-[calc(90dvh/var(--z,1))] w-[calc(100%-2rem)] max-w-[480px] overflow-y-auto rounded-[20px] border border-border bg-card p-0 text-text-primary shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+    >
+      <div tabIndex={-1} className="relative p-6 pt-12 outline-none sm:p-8 sm:pt-12">
+        <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full text-[22px] text-text-secondary transition hover:bg-bg-secondary hover:text-text-primary">×</button>
+        <CoursePicker busy={busy} onPick={(p) => void pick(p)} titleId="change-course-title" eyebrow={(step, of) => `Change course · Step ${step} of ${of}`} />
+        {error ? <p role="alert" className="mt-4 text-center text-sm text-destructive">{error}</p> : null}
+        {busy ? <p className="mt-4 text-center text-sm text-text-muted" role="status">Saving your course…</p> : null}
+      </div>
+    </dialog>
+  );
+}
+
 function AccountPage() {
   const { user, setUser, logout } = useAuth();
   const { demo } = useDemo();
@@ -170,6 +215,8 @@ function AccountPage() {
 
   const [emailNote, setEmailNote] = useState(false);
   const [semOpen, setSemOpen] = useState(false);
+  const [courseOpen, setCourseOpen] = useState(false);
+  const mine = usePrograms().find((p) => p.slug === user?.program); // as saved, also one that isn't open yet
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [pwNote, setPwNote] = useState<string | null>(null);
@@ -219,6 +266,16 @@ function AccountPage() {
       <section className={divided}>
         <h2 className={sectionTitle}>Study details</h2>
         <div className="rounded-[12px] border border-solid border-border max-sm:rounded-[12px] max-sm:border-[0.75px]">
+          <div className="flex min-h-[66px] items-center justify-between gap-3 border-b border-border px-[18px] py-2 max-sm:min-h-[55px] max-sm:px-[15px]">
+            <span className="flex min-w-0 flex-col gap-[2px] max-sm:gap-[1px]">
+              <span className="text-[13px] text-text-muted max-sm:text-[10.9px]">Course</span>
+              <span className="text-[16px] font-medium text-text-primary max-sm:text-[13.6px] max-sm:font-normal">{mine?.name ?? 'Not chosen yet'}</span>
+            </span>
+            <button type="button" aria-haspopup="dialog" aria-label="Change course" disabled={demo} onClick={() => setCourseOpen(true)} className="shrink-0 cursor-pointer text-[14px] font-medium text-brand-text hover:underline max-sm:text-[12.24px] max-sm:font-normal">
+              {mine ? 'Change' : 'Choose'}
+            </button>
+          </div>
+          {courseOpen ? <ChangeCourse onClose={() => setCourseOpen(false)} /> : null}
           <div className="flex h-[66px] items-center justify-between px-[18px] max-sm:h-[55px] max-sm:px-[15px]">
             <span className="flex flex-col gap-[2px] max-sm:gap-[1px]">
               <span className="text-[13px] text-text-muted max-sm:text-[10.9px]">Current semester</span>
