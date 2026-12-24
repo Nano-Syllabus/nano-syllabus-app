@@ -45,14 +45,21 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
     if (nextLesson) void prefetch<Lesson>(`lesson:${nextLesson}`, `/api/lessons/${nextLesson}`).then((x) => x && !x.locked && prefetchLesson(x));
   }, [nextLesson]);
 
+  // A row under the pointer (or a finger): its lesson is asked for before the press ends.
+  const warm = (x: Item) => { if (x.open && x.lesson.id !== l.id) void prefetch<Lesson>(`lesson:${x.lesson.id}`, `/api/lessons/${x.lesson.id}`).then((y) => y && !y.locked && prefetchLesson(y)); };
+
   // The playing row is in sight inside the list; the page itself never moves for it.
   const list = useRef<HTMLOListElement>(null);
+  const placed = useRef(false);
   useEffect(() => {
     const ol = list.current, row = ol?.querySelector<HTMLElement>('[aria-current]');
     if (!ol || !row) return;
     const a = ol.getBoundingClientRect(), b = row.getBoundingClientRect();
     const zoom = ol.offsetHeight ? a.height / ol.offsetHeight : 1;
-    ol.scrollTop += (b.top - a.top) / zoom - 70;
+    // Already in sight (the row just pressed): the list stays where it is. Else it glides there; only the first time it jumps.
+    if (placed.current && b.top >= a.top && b.bottom <= a.bottom) return;
+    ol.scrollTo({ top: ol.scrollTop + (b.top - a.top) / zoom - 70, behavior: placed.current ? 'smooth' : 'auto' });
+    placed.current = true;
   }, [at, items.length]);
   useEffect(() => { window.scrollTo(0, 0); }, [l.id, part]);
 
@@ -73,7 +80,7 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
           <div className="mx-auto overflow-hidden rounded-[12px] border border-border bg-white max-sm:rounded-none max-sm:border-x-0" style={{ maxWidth: 'max(320px, calc((100dvh / var(--z, 1) - 250px) * 16 / 9))' }}>
             <LessonBody
               key={lecture ? `${l.id}:lecture` : 'question'}
-              lesson={lecture ? { ...l, counted: true, solo: true, dock: true, ...(part === LECTURE ? {} : { part, partTitle: l.parts?.find((x) => x.id === part)?.title }) } : { ...l, counted: true, solo: true, dock: true, part, partTitle: l.parts?.find((x) => x.id === part)?.title, partAt: asked.findIndex((x) => x.id === part), partOf: asked.length }}
+              lesson={lecture ? { ...l, counted: true, solo: true, dock: true, cover: now?.poster, ...(part === LECTURE ? {} : { part, partTitle: l.parts?.find((x) => x.id === part)?.title }) } : { ...l, counted: true, solo: true, dock: true, cover: now?.poster, part, partTitle: l.parts?.find((x) => x.id === part)?.title, partAt: asked.findIndex((x) => x.id === part), partOf: asked.length }}
               onSave={onSave}
               onExit={(wentBack) => {
                 const go = wentBack ? prev : next;
@@ -126,7 +133,7 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
                 return (
                   <Fragment key={x.key}>
                     {prep && x.unit && x.unit !== items[i - 1]?.unit ? <li className="px-4 pb-1 pt-3 text-[12.5px] font-bold leading-[18px] text-[#7030A0] first:pt-1 dark:text-[#d3b3ef]">{x.unit}</li> : null}
-                    <li aria-current={on ? 'true' : undefined}>{on ? row : <Link to={x.href} className="block">{row}</Link>}</li>
+                    <li aria-current={on ? 'true' : undefined}>{on ? row : <Link to={x.href} className="block" onPointerEnter={() => warm(x)} onFocus={() => warm(x)}>{row}</Link>}</li>
                   </Fragment>
                 );
               })}

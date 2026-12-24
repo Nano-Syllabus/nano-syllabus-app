@@ -56,7 +56,7 @@ export default function Watch() {
   const { id = '' } = useParams();
   const routeLocation = useLocation();
   const navigate = useNavigate();
-  const picked = new URLSearchParams(routeLocation.search).get('part') ?? undefined;
+  const asked = new URLSearchParams(routeLocation.search).get('part') ?? undefined;
   const prep = new URLSearchParams(routeLocation.search).has('prep'); // Last Minute Prep: the whole subject's model questions
   // Signed out: only demo (preview) lessons play; everything else asks to sign up, and no progress is saved.
   const { user } = useAuth();
@@ -66,8 +66,13 @@ export default function Watch() {
   const hint = isLessonLoadingHint(routeLocation.state) ? routeLocation.state : null;
   const [videoReadyId, setVideoReadyId] = useState<number | null>(null);
   const [videoErrorId, setVideoErrorId] = useState<number | null>(null);
-  const key = `lesson:${id}`;
-  const { data: l, error } = useQuery<Lesson>(key, `/api/lessons/${encodeURIComponent(id)}`);
+  const { data, error } = useQuery<Lesson>(`lesson:${id}`, `/api/lessons/${encodeURIComponent(id)}`);
+  // While the next lesson's data comes, the one before it stays on the page (never an empty page in between).
+  const held = useRef<{ l: Lesson; picked?: string } | null>(null);
+  if (data) held.current = { l: data, picked: asked };
+  const l = data ?? held.current?.l;
+  const picked = data ? asked : held.current?.picked;
+  const key = `lesson:${l?.id ?? id}`;
   // Opened without saying which video (a free preview, the demo): the Concept Video, with the topic's videos beside it,
   // not the player's own old list (2026-12-20, user: "show right videos in playlist").
   const part = picked ?? (l?.parts?.some((p) => isModel(p)) && l.parts.some((p) => !isModel(p)) ? LECTURE : undefined);
@@ -92,6 +97,7 @@ export default function Watch() {
   }, [l?.nextId]);
 
   const lastSaved = useRef(0);
+  useEffect(() => { lastSaved.current = 0; }, [l?.id, part]);
   const save = useCallback(
     (position: number, completed: boolean) => {
       if (!l || l.locked || guest) return;

@@ -6,7 +6,9 @@ import { useLocation } from 'react-router-dom';
 export function PageFade({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   return (
-    <div key={pathname} className="ns-page">
+    // From one lesson to the next it is the same page: only the video and the marked row change (2026-12-24, user: "it
+    // should be smooth while changing why flickering"). Built anew, the whole page went and faded in again.
+    <div key={pathname.replace(/^\/(app\/watch|preview)\/.*/, '/$1')} className="ns-page">
       {children}
     </div>
   );

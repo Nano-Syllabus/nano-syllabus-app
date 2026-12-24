@@ -8,7 +8,7 @@
 // Lesson frame protocol 1 (the same as nano-syllabus-toolkit
 // engine/frame/frame.jsx, which runs `ns preview`; keep them in step):
 //   frame → page  hello · shown · height {value} · progress {value 0..1} · tick {at, total, playing, asking} (once a second, seconds of the video) · complete · error {message}
-//                 layout {full: bool} (the lesson asks for the whole screen) · exit {back?: bool} (the lesson's close button; a video played alone ended, or was skipped back out of) · dock {height} (a docked video's height) · fullscreen {on: bool} (the video's full-screen button; the page takes the real screen)
+//                 layout {full: bool} (the lesson asks for the whole screen) · exit {back?: bool} (the lesson's close button; a video played alone ended, or was skipped back out of) · dock {height} (a docked video's height) · ready (the player is drawn, at the video asked for) · fullscreen {on: bool} (the video's full-screen button; the page takes the real screen)
 //   page → frame  init {moduleUrl, cssUrls, lesson, theme?} · theme {theme}  · fullscreen {on: bool} (the screen was given back, or the phone was turned sideways) · turned {on: bool} (the page shows the frame turned a quarter)
 // Every message is { ns: 1, type, … }.
 //
@@ -362,6 +362,9 @@ window.addEventListener('message', async (e: MessageEvent<Msg>) => {
     if (typeof picked === 'string' && picked) await startAtSegment(picked, partAt, partOf);
     if (only) watchAlone();
     setInterval(tellTime, 1000);
+    // The player is drawn, at the right video: the page takes its cover away.
+    for (const end = Date.now() + 5000; Date.now() < end && !document.querySelector('.scene-stage'); ) await new Promise((r) => setTimeout(r, 30));
+    requestAnimationFrame(() => requestAnimationFrame(() => send({ type: 'ready' })));
   } catch (err) {
     const message = String((err as Error)?.message ?? err);
     send({ type: 'error', message });

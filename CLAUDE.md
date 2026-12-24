@@ -210,3 +210,10 @@ User (Prashant): "ratio bigrirahx phone ma, side margin add gara", "screen off h
 - `src/lib/awake.ts`: the page (the sandbox may not) holds a screen wake lock while `tick` says the video moves, and for 60 s after.
 - A lesson opened with the phone already sideways now starts full screen (`untilPlayer`).
 - Account → Study details → **Course · Change**: the `CoursePicker` (level, then programme), `PUT /api/me/program`, then its Topics. Purchases and progress stay.
+
+### From one question to the next without a flicker (2026-12-24)
+User: "it should be smooth while changing why flickering bro?" (Last Minute Prep). Four causes, each gone:
+- `PageFade` was keyed by the whole address, so every lesson built the page anew and faded it in. All lesson pages share one key now; state that belongs to one lesson must reset on `l.id`/`part`.
+- `Watch` drew nothing until the next lesson's data came: it keeps the one before (`held`). Rows are fetched ahead on hover/touch.
+- The docked frame forgot its height (`lastDock` keeps it) and was empty while loading (`.lesson-cover`, taken away by the frame's new `ready` message, or after 8 s).
+- The playlist jumped to put the playing row at the top: now only when that row is out of sight, and it glides.

@@ -166,6 +166,16 @@ a.list-item:hover { background: var(--bg-soft); }
 
 /* ── Teacher tools, review and the teacher guide ─────────────────────── */
 .lesson-frame { width: 100%; }
+/* A video in the page: a plain white slide stands in its place until the player is drawn, then fades away. The video's
+   still comes only when that takes over half a second: it has the finished slide's red marks, a flash of its own. */
+.lesson-frame-docked { position: relative; }
+.lesson-cover { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: #e6e8eb; transition: opacity .18s ease-out, visibility 0s .18s; }
+.lesson-cover > :is(img, span) { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #fff; }
+.lesson-cover > img { animation: lesson-tip-in .2s .5s backwards; }
+.lesson-cover.is-gone { opacity: 0; visibility: hidden; pointer-events: none; }
+/* A slow connection only: a small spinner after a second. */
+.lesson-cover > i { position: absolute; left: calc(50% - 16px); top: calc(50% - 16px); width: 32px; height: 32px; border-radius: 50%; border: 3px solid rgba(69,109,255,.25); border-top-color: #456dff; opacity: 0; animation: lesson-cover-spin .8s linear infinite, lesson-tip-in .2s 1s forwards; }
+@keyframes lesson-cover-spin { to { transform: rotate(360deg); } }
 /* A lesson that asked for the whole screen (lesson frame `layout`). */
 .lesson-frame-full { position: fixed; inset: 0; z-index: 80; margin: 0; background: #f7f7f5; }
 /* A phone held sideways: the picture and its controls keep clear of the notch, the corners and the home bar. */

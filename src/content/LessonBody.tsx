@@ -40,6 +40,8 @@ export type PlayableLesson = {
   counted?: boolean;
   /** The video sits in the page, beside the page's own playlist, instead of covering it. */
   dock?: boolean;
+  /** Its first slide: shown in the docked video's place until the video itself is there. */
+  cover?: string;
 };
 
 export type OnSave = (position: number, done: boolean) => void;
@@ -210,6 +212,8 @@ async function takeScreen(el: HTMLElement | null, on: boolean): Promise<boolean>
 const UPRIGHT_PHONE = '(orientation: portrait) and (pointer: coarse) and (max-width: 600px)';
 const SIDEWAYS_PHONE = '(orientation: landscape) and (pointer: coarse) and (max-height: 520px)';
 
+let lastDock = { width: 0, height: 0 }; // how high the docked video before this one was
+
 /** An interactive lesson in the sealed lesson frame (lesson frame protocol 1). */
 function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableLesson; onSave: OnSave; onExit?: (back?: boolean) => void; loader?: ReactNode }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -246,7 +250,9 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
   const [sideways, setSideways] = useState(false); // a phone turned by hand
   const docked = !!lesson.dock && !wantsSide && !sideways;
   const full = asksFull && !docked;
-  const [dockHeight, setDockHeight] = useState(0);
+  // The next video starts at the last one's height, so the page under it never jumps.
+  const [dockHeight, setDockHeight] = useState(() => (lastDock.width === innerWidth ? lastDock.height : 0));
+  const [ready, setReady] = useState(false); // the player is drawn, at the video that was asked for
   const askedLayout = useRef(false);
   const exit = useRef(onExit);
   exit.current = onExit;
@@ -258,6 +264,8 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
 
   useEffect(() => {
     setShown(false);
+    setReady(false);
+    let late = 0;
     setError(null);
     setFull(true);
     askedLayout.current = false;
@@ -289,6 +297,7 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
           clearTimeout(timeout);
           setShown(true);
           // The player asks for the screen from an effect, just after it is shown.
+          late = window.setTimeout(() => setReady(true), 8000); // whatever happens, the cover goes
           inline = window.setTimeout(() => { if (!askedLayout.current) setFull(false); }, 400);
           break;
         case 'height':
@@ -315,7 +324,10 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
           exit.current?.(m.back === true);
           break;
         case 'dock':
-          setDockHeight(Math.max(0, Math.min(3000, Number(m.height) || 0)));
+          setDockHeight((lastDock = { width: innerWidth, height: Math.max(0, Math.min(3000, Number(m.height) || 0)) }).height);
+          break;
+        case 'ready':
+          setReady(true);
           break;
         case 'fullscreen': {
           const ask = ++fullAsk.current;
@@ -355,6 +367,7 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
     return () => {
       clearTimeout(timeout);
       clearTimeout(inline);
+      clearTimeout(late);
       awake.stop();
       window.removeEventListener('message', onMessage);
       offTheme();
@@ -448,6 +461,12 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
             setSteps(true);
           }}>How</button>
           <button type="button" aria-label="Close" onClick={() => setTip(false)}>×</button>
+        </div>
+      ) : null}
+      {docked && !error ? (
+        <div aria-hidden className={`lesson-cover${ready ? ' is-gone' : ''}`}>
+          {lesson.cover ? <img src={lesson.cover} alt="" /> : <span />}
+          <i />
         </div>
       ) : null}
       {steps ? <IosSteps onClose={() => setSteps(false)} /> : null}
