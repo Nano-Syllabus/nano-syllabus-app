@@ -95,10 +95,12 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
   const meta = [`${count} ${count === 1 ? 'video' : 'videos'}`, mins(videoSeconds(parts) || l.durationSeconds)].filter(Boolean).join(' · ');
   return (
     <section
-      className={'rounded-[20px] border bg-card ' + (current ? 'border-brand-line shadow-[0_6px_20px_rgba(63,81,224,0.10)]' : 'border-border') + (first ? ' mt-2' : ' mt-3')}
+      // --air: the space around and between the pictures (2026-12-25, user's picture: "this spacious"): 38px on a
+      // full-width page, 12px where the column is narrow and on phones
+      className={'rounded-[20px] border bg-card [--air:clamp(12px,8.6cqw-35px,38px)] ' + (current ? 'border-brand-line shadow-[0_6px_20px_rgba(63,81,224,0.10)]' : 'border-border') + (first ? ' mt-2' : ' mt-3')}
       aria-label={`${l.topic ? l.topic + ' ' : ''}${l.title}`}
     >
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 pt-[10px]">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 px-[var(--air)] pb-[calc(var(--air)/2)] pt-[calc(var(--air)*0.7)] max-sm:pb-2 max-sm:pt-[10px]">
         <h3 className="m-0 min-w-0 flex-1 basis-[200px] font-clash text-[17px] font-medium leading-[1.35] text-text-primary">
           {l.topic ? <span className="mr-2 inline-block rounded-[6px] bg-brand-soft px-[7px] align-[2px] font-sans text-[12px] font-bold leading-[20px] text-brand-text">{l.topic}</span> : null}
           {l.title}
@@ -113,7 +115,7 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-bg-secondary px-[10px] py-[3px] text-[12px] font-medium text-text-secondary"><Lock /> Locked</span>
         ) : null}
       </header>
-      <div className="grid grid-cols-3 gap-3 px-3 pb-3 max-sm:grid-cols-2 max-sm:gap-[10px]">
+      <div className="grid grid-cols-3 gap-[var(--air)] px-[var(--air)] pb-[var(--air)] max-sm:grid-cols-2 max-sm:gap-[10px]">
         {lecture ? (
           <Link to={questions.length ? toPart(LECTURE) : href} aria-current={current ? 'step' : undefined} aria-label={`Deep Dive into Concept: ${l.title}${open ? '' : ', locked'}`} className={TILE}>
             <span className={TILE_PIC}>

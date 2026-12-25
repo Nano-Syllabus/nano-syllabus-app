@@ -1,13 +1,15 @@
 // /app/admin?tab=students: every student account with what they did, grouped by whether they are learning.
 import { Fragment, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { ChevronDown, Copy, Search, Trash2 } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ChevronDown, Copy, Mail, Search, Trash2 } from 'lucide-react';
 import { ErrorBox } from '../components/bits';
 import { api, invalidate, setCached, useQuery } from '../lib/api';
-import { card, Loading, Table, td } from './Stats';
+import { hourName } from './Behaviour';
+import { card, Loading, mins, pct, Table, td } from './Stats';
 
-type Student = { id: number; name: string; email: string; program: string; joinedAt: string; lastLearned: string | null; started: number; finished: number; bought: number; paidPaisa: number };
+type Student = { id: number; name: string; email: string; program: string; joinedAt: string; lastLearned: string | null; started: number; finished: number; bought: number; paidPaisa: number; minutes: number };
 type Lesson = { lessonId: number; title: string; topic: string; course: string; position: number; duration: number; done: boolean; at: string };
+type Own = { minutes: number; videos: number; covered: number; finished: number; visits: number; days: number; hour: number | null };
 type Group = 'active' | 'slow' | 'quiet' | 'never';
 
 const DAY = 86_400_000;
@@ -60,6 +62,9 @@ export function StudentsTab() {
           <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary" />
           <input value={find} onInput={(e) => setFind(e.currentTarget.value)} placeholder="Name, email or programme" className="h-12 w-full rounded-[12px] border border-border bg-card pl-11 pr-4 text-base text-text-primary" />
         </label>
+        {rows.length > 0 && !q && (
+          <Link to={`?tab=emails${show ? `&who=${show === 'active' ? 'learning' : show === 'slow' ? 'quiet' : show}` : ''}`} className="ns-btn ns-btn-outline"><Mail size={16} /> Write to them</Link>
+        )}
         {rows.length > 0 && (
           <button type="button" className="ns-btn ns-btn-outline"
             onClick={() => void navigator.clipboard?.writeText(rows.map((s) => s.email).join(', ')).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>
@@ -69,7 +74,7 @@ export function StudentsTab() {
       </div>
 
       <div className={card + ' min-w-0 p-5 max-sm:p-4 max-sm:[&_thead]:hidden'}>
-        <Table head={['Student', 'State', 'Last learned', 'Lessons finished', 'Bought', 'Joined', '']} empty={!rows.length && (data.students.length ? 'No student matches.' : 'No student account yet.')}>
+        <Table head={['Student', 'State', 'Last learned', 'Time watched', 'Lessons finished', 'Bought', 'Joined', '']} empty={!rows.length && (data.students.length ? 'No student matches.' : 'No student account yet.')}>
           {rows.slice(0, most).map((s) => {
             const g = GROUPS.find((x) => x.id === groupOf(s))!;
             const on = open === s.id;
@@ -77,16 +82,17 @@ export function StudentsTab() {
               <Fragment key={s.id}>
                 <tr className="cursor-pointer border-t border-border transition hover:bg-bg-secondary" onClick={() => setOpen(on ? null : s.id)}>
                   <td className={td + ' w-full max-w-0 sm:min-w-[210px]'}><b className="block truncate font-semibold">{s.name || 'No name'}</b><span className="block truncate text-[13px] text-text-secondary" title={s.email}>{s.email}{s.program ? ` · ${s.program.toUpperCase()}` : ''}</span>
-                    <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-text-secondary sm:hidden"><span className={'rounded-full px-2.5 py-0.5 font-semibold ' + g.tone}>{g.label}</span>{s.lastLearned ? `${day(s.lastLearned)} · ${s.finished} of ${s.started} finished` : `joined ${day(s.joinedAt)}`}</span>
+                    <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-text-secondary sm:hidden"><span className={'rounded-full px-2.5 py-0.5 font-semibold ' + g.tone}>{g.label}</span>{s.lastLearned ? `${day(s.lastLearned)} · ${s.minutes ? `${mins(s.minutes)} watched` : `${s.finished} of ${s.started} finished`}` : `joined ${day(s.joinedAt)}`}</span>
                   </td>
                   <td className={td + ' max-sm:hidden'}><span className={'rounded-full px-2.5 py-1 text-[13px] font-semibold ' + g.tone}>{g.label}</span></td>
                   <td className={td + ' max-sm:hidden'}>{s.lastLearned ? day(s.lastLearned) : '–'}</td>
+                  <td className={td + ' max-sm:hidden'}>{s.minutes ? mins(s.minutes) : '–'}</td>
                   <td className={td + ' max-sm:hidden'}>{s.started ? `${s.finished} of ${s.started} started` : '–'}</td>
                   <td className={td + ' max-sm:hidden'}>{s.paidPaisa ? `Rs. ${(s.paidPaisa / 100).toLocaleString('en-IN')}` : '–'}</td>
                   <td className={td + ' max-sm:hidden'}>{day(s.joinedAt)}</td>
                   <td className={td}><button type="button" aria-expanded={on} aria-label={`What ${s.name || s.email} opened`} className="grid h-8 w-8 place-items-center"><ChevronDown size={18} className={'transition ' + (on ? 'rotate-180' : '')} /></button></td>
                 </tr>
-                {on && <tr><td colSpan={7} className="px-3 pb-4"><Lessons id={s.id} /><Remove s={s} gone={() => setOpen(null)} /></td></tr>}
+                {on && <tr><td colSpan={8} className="px-3 pb-4"><Lessons id={s.id} /><Remove s={s} gone={() => setOpen(null)} /></td></tr>}
               </Fragment>
             );
           })}
@@ -125,12 +131,22 @@ function Remove({ s, gone }: { s: Student; gone: () => void }) {
 }
 
 function Lessons({ id }: { id: number }) {
-  const { data, error } = useQuery<{ lessons: Lesson[] }>(`admin:student:${id}`, `/api/admin/students/${id}/lessons`);
+  const { data, error } = useQuery<{ lessons: Lesson[]; habits: Own }>(`admin:student:${id}`, `/api/admin/students/${id}/lessons`);
   if (error) return <p className="m-0 text-[15px] text-destructive">{error.message}</p>;
   if (!data) return <div className="h-16 animate-pulse rounded-[12px] bg-border" />;
-  if (!data.lessons.length) return <p className="m-0 rounded-[12px] bg-bg-secondary p-4 text-[15px] text-text-secondary">Has not opened a lesson yet.</p>;
+  const own = data.habits;
+  const facts = own.minutes || own.videos ? [
+    [mins(own.minutes), 'watched'], [String(own.videos), own.videos === 1 ? 'video opened' : 'videos opened'], [String(own.finished), 'watched to the end'],
+    [own.videos ? pct(own.covered) : '–', 'of a video, on average'], [String(own.days), own.days === 1 ? 'day on the site' : 'days on the site'], [own.hour === null ? '–' : hourName(own.hour), 'studies most around'],
+  ] : [];
+  const strip = facts.length > 0 && (
+    <dl className="m-0 mb-3 grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
+      {facts.map(([v, k]) => <div key={k} className="flex flex-col-reverse justify-end"><dt className="whitespace-normal text-[13px] leading-[18px] text-text-secondary">{k}</dt><dd className="m-0 text-[17px] font-semibold tabular-nums text-text-primary">{v}</dd></div>)}
+    </dl>
+  );
+  if (!data.lessons.length) return <>{strip}<p className="m-0 rounded-[12px] bg-bg-secondary p-4 text-[15px] text-text-secondary">{own.videos ? 'No saved lesson progress yet.' : 'Has not opened a lesson yet.'}</p></>;
   return (
-    <ul className="m-0 grid list-none gap-3 rounded-[12px] bg-bg-secondary p-4">
+    <>{strip}<ul className="m-0 grid list-none gap-3 rounded-[12px] bg-bg-secondary p-4">
       {data.lessons.map((l) => {
         const f = l.done ? 1 : l.duration ? Math.min(1, l.position / l.duration) : 0;
         return (
@@ -143,6 +159,6 @@ function Lessons({ id }: { id: number }) {
           </li>
         );
       })}
-    </ul>
+    </ul></>
   );
 }

@@ -182,6 +182,11 @@ User: "revamp full red pen game flow … dopamine and intensity … without too 
 - A link from the landing into `/courses` (for now it is "Coming soon"). The landing is the waitlist on `nanosyllabus.com`, and the app is on `live.nanosyllabus.com`.
 - brilliant-sample LessonPlayer journeys as interactive lessons (that work belongs in the content repo).
 
+### Link previews, Behaviour, Emails (2026-12-25)
+- **Previews of shared links** (user: "make this preview awesome"): a course link shows a picture drawn by the server from the course's own slides (`/og/courses/<slug>.jpg`, `courseCard` in `src/lib/pages.ts`). App addresses preview too (`/app/courses/…`, `/app/watch/…`, `/preview/…`, `/app/topics/…`): `src/server/share.ts`, in step with `appHead` in the server's `spa.go`. They stay `noindex`. Raise `CARD` with the server's `cardDesign` when the drawing changes: Discord and Facebook keep a picture as long as its address is the same.
+- **Behaviour** (`?tab=behaviour`, `src/screens/Behaviour.tsx`): online now, visits a day, bounce, peak, minutes per student, switching, week × hour grid, coming back, where visits come from. A visit goes on while the page is heard from (`stillHere` in `lib/stats.ts`, once a minute; the landing's `COUNT_SCRIPT` has its own copy) and ends after 30 quiet minutes.
+- **Emails** (`?tab=emails`, `src/screens/Emails.tsx`): programme or subject + which of its students, test, send, history. Without `NEWS_SMTP_HOST` on the server it opens Gmail with everyone in Bcc instead.
+
 ## Rules
 - Never push or deploy without the user saying so in that turn. Commit only when asked.
 - **Never put secrets in `public/`.** Everything in it is published. A Cloudflare private key once landed in `public/message.txt` and was caught before it was built.

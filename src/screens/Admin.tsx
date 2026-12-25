@@ -5,6 +5,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  Activity,
   BarChart3,
   Check,
   ChevronRight,
@@ -16,6 +17,7 @@ import {
   ImageIcon,
   Inbox,
   Layers,
+  Mail,
   PlayCircle,
   RefreshCw,
   Rocket,
@@ -30,18 +32,21 @@ import { StatusBadge, when } from '../components/teach';
 import { api, invalidate, prefetch, setCached, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { SITE, useSeo } from '../lib/seo';
+import { BehaviourTab } from './Behaviour';
+import { EmailsTab } from './Emails';
 import { OverviewTab, VideosTab } from './Stats';
 import { StudentsTab } from './Students';
 import { StudioTab } from './StudioKeys';
 import type { StaffMember, Submission, VersionedCourse } from '../lib/types';
 
-type Tab = 'overview' | 'videos' | 'students' | 'review' | 'payments' | 'subjects' | 'versions' | 'all' | 'studio' | 'teachers';
+type Tab = 'overview' | 'videos' | 'students' | 'behaviour' | 'emails' | 'review' | 'payments' | 'subjects' | 'versions' | 'all' | 'studio' | 'teachers';
 type TabInfo = { id: Tab; label: string; icon: ReactNode; note: string };
 const GROUPS: { label: string; tabs: TabInfo[] }[] = [
   { label: 'Insights', tabs: [
     { id: 'overview', label: 'Overview', icon: <BarChart3 size={19} />, note: 'How the site is doing and what to fix first.' },
     { id: 'videos', label: 'Videos', icon: <PlayCircle size={19} />, note: 'How much of each video people watch, and where they stop.' },
     { id: 'students', label: 'Students', icon: <GraduationCap size={19} />, note: 'Who is learning, who went quiet and who never started.' },
+    { id: 'behaviour', label: 'Behaviour', icon: <Activity size={19} />, note: 'Who is online, when they study, and whether they stay and come back.' },
   ] },
   { label: 'To do', tabs: [
     { id: 'review', label: 'Review', icon: <ClipboardCheck size={19} />, note: 'New subjects and lessons waiting for your approval.' },
@@ -53,7 +58,10 @@ const GROUPS: { label: string; tabs: TabInfo[] }[] = [
     { id: 'all', label: 'Update history', icon: <Inbox size={19} />, note: 'Everything the studio has sent to the site.' },
     { id: 'studio', label: 'Studio', icon: <Wand2 size={19} />, note: 'Where lessons are made, and your keys for it.' },
   ] },
-  { label: 'People', tabs: [{ id: 'teachers', label: 'Team', icon: <Users size={19} />, note: 'Everyone who can open this admin area.' }] },
+  { label: 'People', tabs: [
+    { id: 'emails', label: 'Emails', icon: <Mail size={19} />, note: 'Write to the students of a course, or to those who went quiet.' },
+    { id: 'teachers', label: 'Team', icon: <Users size={19} />, note: 'Everyone who can open this admin area.' },
+  ] },
 ];
 const TABS = GROUPS.flatMap((g) => g.tabs);
 
@@ -154,7 +162,7 @@ function AdminHome() {
           <p className="mb-0 mt-1.5 text-base text-text-secondary">{at.note}</p>
         </header>
         <div key={tab} className="min-w-0">
-          {tab === 'overview' ? <OverviewTab review={review} /> : tab === 'videos' ? <VideosTab /> : tab === 'students' ? <StudentsTab /> : tab === 'studio' ? <StudioTab /> : tab === 'teachers' ? <Team /> : tab === 'versions' ? <CourseVersions /> : tab === 'payments' ? <Payments /> : tab === 'subjects' ? <Subjects /> : tab === 'review' ? <ReviewQueue /> : <Submissions />}
+          {tab === 'overview' ? <OverviewTab review={review} /> : tab === 'videos' ? <VideosTab /> : tab === 'students' ? <StudentsTab /> : tab === 'behaviour' ? <BehaviourTab /> : tab === 'emails' ? <EmailsTab /> : tab === 'studio' ? <StudioTab /> : tab === 'teachers' ? <Team /> : tab === 'versions' ? <CourseVersions /> : tab === 'payments' ? <Payments /> : tab === 'subjects' ? <Subjects /> : tab === 'review' ? <ReviewQueue /> : <Submissions />}
         </div>
       </div>
     </main>

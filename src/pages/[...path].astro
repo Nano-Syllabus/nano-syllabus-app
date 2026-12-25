@@ -4,15 +4,16 @@
 import Document from '../layouts/Document.astro';
 import { redPenSeo, SITE_NAME } from '../lib/pages';
 import { siteConfig } from '../server/origin';
+import { sharedSeo } from '../server/share';
 import { renderApp } from '../server/render';
 
 // Keep in step with App.tsx and the Go server's appRoute (internal/httpapi/spa.go).
 const APP = /^\/(login|signup|forgot|onboarding|teach|app(\/.*)?|preview\/[^/]+|games\/red-pen)$/;
 const path = Astro.url.pathname;
 if (!APP.test(path)) return Astro.rewrite('/404');
-const settings = await siteConfig();
+const [settings, shared] = await Promise.all([siteConfig(), Astro.locals.signedIn ? undefined : sharedSeo(path)]);
 const form = /^\/(login|signup|forgot)$/.test(path) && !Astro.locals.signedIn;
 const html = form ? await renderApp(Astro.url, {}, settings) : undefined;
-const seo = path === '/games/red-pen' ? redPenSeo() : { title: SITE_NAME, noindex: true };
+const seo = path === '/games/red-pen' ? redPenSeo() : shared ?? { title: SITE_NAME, description: settings?.siteDescription, noindex: true };
 ---
 <Document {seo} {settings} {html} />

@@ -21,7 +21,7 @@ export function headHtml({ title, description = '', path, image, noindex, jsonLd
     meta('property', 'og:image', absolute(image ?? SHARE_IMAGE)),
     meta('property', 'og:image:alt', title),
   );
-  if (!image) out.push(meta('property', 'og:image:width', '1200'), meta('property', 'og:image:height', '630'));
+  if (!image || image.startsWith('/og/')) out.push(meta('property', 'og:image:width', '1200'), meta('property', 'og:image:height', '630'));
   out.push(
     meta('name', 'twitter:card', 'summary_large_image'),
     meta('name', 'twitter:title', title),

@@ -26,24 +26,24 @@ const RANGES = [{ d: 1, label: 'Today' }, { d: 7, label: '7 days' }, { d: 30, la
 /** Fewer plays than this say little about a video. */
 const ENOUGH = 5;
 
-const num = (n: number) => Math.round(n).toLocaleString('en-IN');
-const pct = (f: number) => `${Math.round(f * 100)}%`;
-const mins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : m > 0 && m < 1 ? '<1 min' : `${Math.round(m)} min`);
+export const num = (n: number) => Math.round(n).toLocaleString('en-IN');
+export const pct = (f: number) => `${Math.round(f * 100)}%`;
+export const mins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : m > 0 && m < 1 ? '<1 min' : `${Math.round(m)} min`);
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const dayName = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-const videoName = (v: { part: string; title: string; question: string }) => (v.part === LECTURE ? v.title : questionText(v.question) || 'Model question');
+export const videoName = (v: { part: string; title: string; question: string }) => (v.part === LECTURE ? v.title : questionText(v.question) || 'Model question');
 
 export const card = 'rounded-[20px] border border-border bg-card';
 const th = 'px-3 py-3 text-left text-[13px] font-semibold text-text-secondary whitespace-nowrap';
 export const td = 'px-3 py-3.5 text-[15px] tabular-nums text-text-primary whitespace-nowrap';
-const people = (n: number) => `${num(n)} ${n === 1 ? 'person' : 'people'}`;
-const students = (n: number) => `${num(n)} ${n === 1 ? 'student' : 'students'}`;
+export const people = (n: number) => `${num(n)} ${n === 1 ? 'person' : 'people'}`;
+export const students = (n: number) => `${num(n)} ${n === 1 ? 'student' : 'students'}`;
 
 export function useStats(days: number) {
   return useQuery<Overview>(`admin:stats:${days}`, `/api/admin/stats?days=${days}`);
 }
 
-function usePeriod() {
+export function usePeriod() {
   const [params, setParams] = useSearchParams();
   const days = RANGES.find((r) => String(r.d) === params.get('days'))?.d ?? 30;
   const set = (k: string, v: string | null) => setParams((p) => { const q = new URLSearchParams(p); if (v === null) q.delete(k); else q.set(k, v); return q; });
@@ -564,7 +564,7 @@ function Tip({ left, children }: { left: number; children: ReactNode }) {
   );
 }
 
-function Bars({ values, max, height, top, label, tip }: { values: number[]; max: number; height: number; top: string; label: string; tip: (i: number) => ReactNode }) {
+export function Bars({ values, max, height, top, label, tip }: { values: number[]; max: number; height: number; top: string; label: string; tip: (i: number) => ReactNode }) {
   const [at, setAt] = useState<number | null>(null);
   return (
     <div className="relative" onPointerLeave={() => setAt(null)}>
@@ -581,7 +581,7 @@ function Bars({ values, max, height, top, label, tip }: { values: number[]; max:
   );
 }
 
-function Tile({ label, value, note, now, before }: { label: string; value: string; note?: string; now?: number; before?: number }) {
+export function Tile({ label, value, note, now, before }: { label: string; value: string; note?: string; now?: number; before?: number }) {
   const change = before && now !== undefined ? (now - before) / before : null;
   return (
     <div className={card + ' grid content-start gap-1 p-5 max-sm:p-4'}>

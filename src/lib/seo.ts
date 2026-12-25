@@ -50,8 +50,9 @@ export function useSeo({ title, description = SITE_DESCRIPTION, path, image, noi
     meta('property', 'og:url', canonical);
     meta('property', 'og:image', picture);
     meta('property', 'og:image:alt', title);
-    meta('property', 'og:image:width', image ? undefined : '1200');
-    meta('property', 'og:image:height', image ? undefined : '630');
+    const sized = !image || image.startsWith('/og/');
+    meta('property', 'og:image:width', sized ? '1200' : undefined);
+    meta('property', 'og:image:height', sized ? '630' : undefined);
     meta('name', 'twitter:title', title);
     meta('name', 'twitter:description', description);
     meta('name', 'twitter:image', picture);

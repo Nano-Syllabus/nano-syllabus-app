@@ -37,11 +37,30 @@ function post(path: string, body: unknown) {
   void fetch(path, { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
 }
 
+const phone = () => matchMedia('(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 520px)').matches;
+
+/** Where this visit came from: a link's utm_source, else the site before ours. */
+function cameFrom(): string {
+  const utm = new URLSearchParams(location.search).get('utm_source');
+  if (utm) return utm.slice(0, 60);
+  try { return document.referrer ? new URL(document.referrer).hostname : ''; } catch { return ''; }
+}
+
 let last = '';
 export function countPage(path: string) {
   if (path === last) return;
+  if (!last) stillHere();
   last = path;
-  post('/api/stats/view', { path, visitor: visitor() });
+  post('/api/stats/view', { path, visitor: visitor(), phone: phone(), from: cameFrom() });
+}
+
+/** An open, visible page says so once a minute and as it is left: who is online, and how long a visit lasts
+ *  (2026-12-25, user). The landing page has its own copy (COUNT_SCRIPT in LiveLanding.tsx). */
+function stillHere() {
+  if (!on) return;
+  const say = () => post('/api/stats/here', { visitor: visitor(), phone: phone() });
+  setInterval(() => { if (document.visibilityState === 'visible') say(); }, 60_000);
+  document.addEventListener('visibilitychange', say);
 }
 
 export type Watching = {
@@ -53,7 +72,7 @@ export type Watching = {
 
 export function countWatching(lesson: number, part: string = LECTURE): Watching {
   const s = {
-    id: uuid(), lesson, part, visitor: visitor(), phone: matchMedia('(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 520px)').matches,
+    id: uuid(), lesson, part, visitor: visitor(), phone: phone(),
     seconds: 0, total: 0, at: 0, done: false, heat: [] as number[], back: [] as number[], skip: [] as number[], pause: [] as number[],
   };
   const add = (list: number[], at: number) => {

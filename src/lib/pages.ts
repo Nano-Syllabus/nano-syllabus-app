@@ -7,6 +7,12 @@ export const SITE_URL = 'https://nanosyllabus.com';
 export const SITE_NAME = 'Nano Syllabus';
 export const SHARE_IMAGE = '/og-image.jpg';
 
+/** The picture a shared course link shows, drawn by the server from the course's own slides (nano-syllabus-server
+ *  internal/sharecard). `version` changes with the course, because Discord and Facebook keep a picture for as long as
+ *  its address stays the same. CARD: raise it with cardDesign in the server's sharecard.go when the drawing changes. */
+const CARD = 1;
+export const courseCard = (slug: string, version: string | number = 0) => `/og/courses/${slug}.jpg?v=${CARD}-${new Date(version).getTime() || 0}`;
+
 export type Seo = {
   title: string;
   description?: string;
@@ -63,7 +69,7 @@ export function courseSeo(c: CourseDetail): Seo {
     title: `${c.title}: video lectures, topic by topic · ${SITE_NAME}`,
     description: clip(c.tagline || c.description),
     path,
-    image: c.coverUrl || undefined,
+    image: courseCard(c.slug, c.updatedAt),
     jsonLd: [
       {
         '@context': 'https://schema.org',
