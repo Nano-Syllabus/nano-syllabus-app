@@ -78,12 +78,15 @@ export function loadArticle(htmlUrl: string, cssUrls?: string[]): Promise<string
   return p;
 }
 
+const warmed = new Set<string>();
 /** Warm the next lesson's code while the learner is still on this one. */
 export function prefetchLesson(l: { kind: string; moduleUrl?: string; htmlUrl?: string; cssUrls?: string[] }) {
   if (l.kind === 'interactive' && l.moduleUrl) {
     // The lesson runs in the sandboxed frame, so warm the HTTP cache rather
     // than this page's module map.
     for (const href of ['/lesson-frame.html', l.moduleUrl, ...(l.cssUrls ?? [])]) {
+      if (warmed.has(href)) continue; // once is enough: a pointer passing over a long playlist asked again and again
+      warmed.add(href);
       const link = document.createElement('link');
       link.rel = 'prefetch';
       link.href = href;

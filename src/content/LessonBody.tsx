@@ -212,6 +212,15 @@ async function takeScreen(el: HTMLElement | null, on: boolean): Promise<boolean>
 const UPRIGHT_PHONE = '(orientation: portrait) and (pointer: coarse) and (max-width: 600px)';
 const SIDEWAYS_PHONE = '(orientation: landscape) and (pointer: coarse) and (max-height: 520px)';
 
+// Clicking quickly through a playlist (2026-12-25, user: "xito xito switch garda crash hunxa"): only the video stopped at
+// is loaded. The first one starts at once; one opened within RUSH of the last waits SETTLE, and is never loaded if the
+// learner has already gone on.
+const RUSH = 700;
+const SETTLE = 300;
+let lastOpened = -Infinity;
+/** How long a lesson may take to appear before it is fetched again by itself; after the last one the learner is told. */
+const PATIENCE = [9000, 12000, 20000];
+
 let lastDock = { width: 0, height: 0 }; // how high the docked video before this one was
 
 /** An interactive lesson in the sealed lesson frame (lesson frame protocol 1). */
@@ -259,10 +268,19 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
   const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const tries = useRef(0); // times it was fetched again by itself
+  const [settled, setSettled] = useState(() => !lesson.dock || performance.now() - lastOpened > RUSH);
+  useEffect(() => {
+    lastOpened = performance.now();
+    if (settled) return;
+    const t = window.setTimeout(() => setSettled(true), SETTLE);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const save = useRef(onSave);
   save.current = onSave;
 
   useEffect(() => {
+    if (!settled) return;
     setShown(false);
     setReady(false);
     let late = 0;
@@ -273,7 +291,22 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
     let lastAt = Infinity;
     const awake = keepAwake();
     const abs = (u: string) => new URL(u, location.href).href;
-    const timeout = window.setTimeout(() => setError((e) => e ?? 'This lesson is taking too long to load. Check your connection.'), 20000);
+    // A request that got lost holds everything after it: a new frame asks again, and keeps what already came.
+    let here = false; // the lesson is on the page
+    let retry = 0;
+    const failed = (message: string) => {
+      clearTimeout(timeout);
+      if (!here && tries.current < PATIENCE.length - 1) {
+        tries.current++;
+        clearTimeout(retry);
+        retry = window.setTimeout(() => setAttempt((n) => n + 1), 500);
+        return;
+      }
+      setFull(false);
+      setWantsSide(false);
+      setError(message);
+    };
+    const timeout = window.setTimeout(() => failed('Check your connection, then try again.'), PATIENCE[tries.current]);
     const onMessage = (e: MessageEvent) => {
       const win = frame.current?.contentWindow;
       if (!win || e.source !== win) return;
@@ -295,6 +328,7 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
           break;
         case 'shown':
           clearTimeout(timeout);
+          here = true;
           setShown(true);
           // The player asks for the screen from an effect, just after it is shown.
           late = window.setTimeout(() => setReady(true), 8000); // whatever happens, the cover goes
@@ -354,10 +388,7 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
           break;
         }
         case 'error':
-          clearTimeout(timeout);
-          setFull(false);
-          setWantsSide(false);
-          setError(String(m.message ?? 'This lesson hit a problem.'));
+          failed(String(m.message ?? 'This lesson hit a problem.'));
           break;
       }
     };
@@ -366,13 +397,14 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
     const offTheme = onTheme((theme) => frame.current?.contentWindow?.postMessage({ ns: 1, type: 'theme', theme }, '*'));
     return () => {
       clearTimeout(timeout);
+      clearTimeout(retry);
       clearTimeout(inline);
       clearTimeout(late);
       awake.stop();
       window.removeEventListener('message', onMessage);
       offTheme();
     };
-  }, [lesson.id, lesson.moduleUrl, lesson.cssUrls, lesson.title, lesson.durationSeconds, attempt]);
+  }, [lesson.id, lesson.moduleUrl, lesson.cssUrls, lesson.title, lesson.durationSeconds, attempt, settled]);
 
   // The screen given back (Back gesture, Esc): the video leaves full screen too.
   // Closing the lesson gives it back as well.
@@ -439,7 +471,7 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
 
   return (
     <div ref={box} className={`lesson-frame${docked ? ' lesson-frame-docked' : ''}${full || turned ? ' lesson-frame-full' : ''}${turned ? ' lesson-frame-turned' : ''}`}>
-      {error && <Unavailable message={`This lesson didn't load. ${error}`} retry={() => setAttempt((n) => n + 1)} />}
+      {error && <Unavailable message={`This lesson didn't load. ${error}`} retry={() => { tries.current = 0; setAttempt((n) => n + 1); }} />}
       {APP_LOADERS && !shown && !error && (loader ?? (full ? (
         <div className="lesson-loading" role="status" aria-label="Loading the lesson">
           {onExit ? <button type="button" className="lesson-loading-close" aria-label="Close lesson" onClick={() => exit.current?.()}>
@@ -466,11 +498,11 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
       {docked && !error ? (
         <div aria-hidden className={`lesson-cover${ready ? ' is-gone' : ''}`}>
           {lesson.cover ? <img src={lesson.cover} alt="" /> : <span />}
-          <i />
+          <b><i />Loading video…</b>
         </div>
       ) : null}
       {steps ? <IosSteps onClose={() => setSteps(false)} /> : null}
-      <iframe
+      {settled ? <iframe
         key={attempt}
         ref={frame}
         src="/lesson-frame.html"
@@ -479,7 +511,7 @@ function SandboxedLesson({ lesson, onSave, onExit, loader }: { lesson: PlayableL
         title={lesson.title}
         loading="eager"
         style={{ width: '100%', ...(docked ? (dockHeight ? { height: dockHeight } : { aspectRatio: '16 / 10' }) : { height: shown ? (full ? '100%' : height) : 0 }), border: 0, display: 'block', colorScheme: 'normal' }}
-      />
+      /> : <div style={dockHeight ? { height: dockHeight } : { aspectRatio: '16 / 10' }} />}
     </div>
   );
 }

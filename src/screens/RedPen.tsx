@@ -11,12 +11,12 @@
 // 2026-12-21 tickets: one wrong call fails the game ("You failed" with the reason, then back to the topic page), and
 // the model questions and their rounds play in a new random order each time (options were already shuffled), so the
 // answers can't be learnt as a pattern.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { pickRound, shuffle, type ModelQuestion, type RedPenQuestion, type RoundKind } from '../game/questions';
+import { QUESTIONS, shuffle, type ModelQuestion, type RedPenQuestion, type RoundKind } from '../game/questions';
 import { FigureView, type Area, type Figure } from '../game/figure';
 import { Round, type Miss, type Outcome } from '../game/Round';
-import { planWays } from '../game/ways';
+import { someMarkings, toMarking, toMarkings, type Marking } from '../game/marking';
 import { DemoSheet, PenCross, PenTick, Stars } from '../game/pen';
 import { redPenSeo } from '../lib/pages';
 import { SITE, useSeo } from '../lib/seo';
@@ -36,8 +36,8 @@ const MULT_AT = [5, 10, 16, 22];
 const STILL = 950; // ms the page stands still on a wrong call
 const multOf = (streak: number) => 1 + MULT_AT.filter((n) => streak >= n).length;
 
-type Play = { round: RedPenQuestion[]; results: Outcome[]; score: number; ms: number };
-type Fail = { q: RedPenQuestion; miss?: Miss; got: number; of: number; score: number };
+type Play = { round: Marking[]; results: Outcome[]; score: number; ms: number };
+type Fail = { q: Marking; miss?: Miss; got: number; of: number; score: number };
 
 // Played inside the landing page's phone frame (/games/red-pen?embed=1): no back button, links leave the frame.
 const EMBED = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('embed');
@@ -116,7 +116,8 @@ function TopicRedPen({ id }: { id: string }) {
         const head = `${l.topic ? `${l.topic} · ` : ''}${l.title}`;
         const rounds: RedPenQuestion[] = (g.rounds ?? []).flatMap((r, k) => {
           const x = toRound(r);
-          return x ? [{ ...x, id: `${l.id}-${k}`, subject: l.course.title, head }] : [];
+          const round = x && { ...x, id: `${l.id}-${k}`, subject: l.course.title, head };
+          return round && toMarking(round) ? [round] : []; // only what can be marked ✓ or ✗
         });
         const models = (g.models ?? []).filter((m) => m && typeof m.id === 'string' && typeof m.q === 'string' && rounds.some((r) => r.mq === m.id));
         if (!rounds.length) setFailed(true);
@@ -150,7 +151,7 @@ function RedPenGame({ topic }: { topic?: TopicGame }) {
   useSeo(topic ? { title: `Red Pen · ${topic.title} · ${SITE}`, description: 'Mark a worked answer line by line: tick what is right, cross out what is wrong.' } : redPenSeo());
   const bestKey = topic ? `${BEST_KEY}:${topic.lessonId}` : BEST_KEY;
   const [screen, setScreen] = useState<'intro' | 'play' | 'done' | 'failed'>('intro');
-  const [round, setRound] = useState<RedPenQuestion[]>([]);
+  const [round, setRound] = useState<Marking[]>([]);
   const [play, setPlay] = useState<Play | null>(null);
   const [best, setBest] = useState(() => readBest(bestKey));
   const [failed, setFailed] = useState<Fail | null>(null);
@@ -159,9 +160,9 @@ function RedPenGame({ topic }: { topic?: TopicGame }) {
   const nav = useNavigate();
 
   // A new random order every play. `beat` = the answer that ended the last run: it comes first, to be beaten.
-  const start = (beat?: RedPenQuestion) => {
+  const start = (beat?: Marking) => {
     sfx('next');
-    const order = topic ? (topic.models.length ? playOrder(topic) : shuffle(topic.rounds.slice())) : pickRound(ROUND);
+    const order = topic ? (topic.models.length ? playOrder(topic) : toMarkings(shuffle(topic.rounds.slice()))) : someMarkings(QUESTIONS, ROUND);
     setRound(beat ? firstUp(order, beat) : order);
     setRec(recordOf(recId));
     setPlay(null);
@@ -207,11 +208,11 @@ function RedPenGame({ topic }: { topic?: TopicGame }) {
 
 /** The model questions in a random order, each one's rounds shuffled too and kept together (the rest last, shuffled). */
 function playOrder(topic: TopicGame) {
-  return [...shuffle(topic.models.slice()).flatMap((m) => shuffle(topic.rounds.filter((r) => r.mq === m.id))), ...shuffle(topic.rounds.filter((r) => !r.mq || !topic.models.some((m) => m.id === r.mq)))];
+  return toMarkings([...shuffle(topic.models.slice()).flatMap((m) => shuffle(topic.rounds.filter((r) => r.mq === m.id))), ...shuffle(topic.rounds.filter((r) => !r.mq || !topic.models.some((m) => m.id === r.mq)))]);
 }
 
 /** The round that ended the last run comes first, its model question's other rounds right after it. */
-function firstUp(order: RedPenQuestion[], beat: RedPenQuestion) {
+function firstUp(order: Marking[], beat: Marking) {
   const kin = beat.mq ? order.filter((r) => r.id !== beat.id && r.mq === beat.mq) : [];
   return [beat, ...kin, ...order.filter((r) => r.id !== beat.id && !kin.includes(r))].slice(0, order.length);
 }
@@ -227,8 +228,8 @@ function nearLine(got: number, of: number, was: Rec) {
 }
 
 /** What the player got wrong, said about this answer and not only "right" or "wrong". */
-function wentWrong(q: RedPenQuestion, miss: Miss) {
-  if (!q.lines.length || miss.at == null) return `${miss.did}.`;
+function wentWrong(q: Marking, miss: Miss) {
+  if (q.single) return `${miss.did}.`;
   return miss.at === q.wrong ? `Line ${q.wrong + 1} is the wrong one, and you ticked it.` : `Line ${miss.at + 1} is right, and you crossed it out. The mistake comes later, in line ${q.wrong + 1}.`;
 }
 
@@ -244,14 +245,14 @@ function videoOf(topic: TopicGame, q: RedPenQuestion) {
 
 /** The whole answer as it should have been written (2026-12-22, user: "it's not filling the knowledge gap"). The wrong
  *  line is struck and its right version stands under it, so a wrong statement is never shown as something to learn. */
-function Corrected({ q, miss }: { q: RedPenQuestion; miss?: Miss }) {
+function Corrected({ q, miss }: { q: Marking; miss?: Miss }) {
   const code = q.code ? ' is-code' : '';
   if (q.kind === 'order') return <ol className="rp-put is-steps">{q.steps?.map((t, k) => <li key={k}><i>{k + 1}</i><span>{t}</span></li>)}</ol>;
-  if (q.kind === 'tap') {
+  if (q.marked != null) {
     return (
-      <div className={q.fix.length ? '' : 'is-right-part'}>
-        {q.figure ? <FigureView fig={q.figure} areas={q.areas} tap={{ pick: miss?.at ?? null, wrong: q.wrong, reveal: true }} /> : null}
-        {q.fix.length ? <p className="rp-why-right"><PenTick /><span>{q.fix[0]}</span></p> : null}
+      <div className={q.put ? '' : 'is-right-part'}>
+        {q.figure ? <FigureView fig={q.figure} areas={q.areas} tap={{ pick: q.marked, wrong: q.answer!, reveal: true }} /> : null}
+        {q.put ? <p className="rp-why-right"><PenTick /><span>{q.put}</span></p> : null}
       </div>
     );
   }
@@ -287,8 +288,8 @@ function Failed({ topic, f, was, onAgain, onLeave }: { topic?: TopicGame; f: Fai
         <div className="rp-why">
           <p className="rp-why-q">{q.q}</p>
           <p className="rp-why-did">{miss ? wentWrong(q, miss) : null}</p>
-          {miss?.yours ? <p className="rp-why-yours"><PenCross /><span>{miss.yours}</span></p> : null}
-          <p className="rp-why-label">{q.lines.length ? 'The answer, put right' : q.kind === 'order' ? 'The right order' : 'The right answer'}</p>
+          {q.single && q.marked == null && q.wrong === 0 ? <p className="rp-why-yours"><PenCross /><span>{q.lines[0]}</span></p> : null}
+          <p className="rp-why-label">{q.kind === 'order' ? 'The right order' : q.single ? 'The right answer' : 'The answer, put right'}</p>
           <Corrected q={q} miss={miss} />
           <p className="rp-why-label">Why</p>
           <p className="rp-why-text">{q.why}</p>
@@ -304,7 +305,7 @@ function Failed({ topic, f, was, onAgain, onLeave }: { topic?: TopicGame; f: Fai
 }
 
 /** Which model questions a play cleared: every one of its rounds caught AND fixed. */
-function clearedOf(topic: TopicGame | undefined, round: RedPenQuestion[], results: Outcome[]) {
+function clearedOf(topic: TopicGame | undefined, round: Marking[], results: Outcome[]) {
   if (!topic?.models.length) return null;
   const played = topic.models.filter((m) => round.some((r) => r.mq === m.id));
   return played.map((m) => {
@@ -364,7 +365,7 @@ function Intro({ best, rec, onPlay, topic }: { best: number; rec: Rec; onPlay: (
   );
 }
 
-function PlayScreen({ round, best, onDone, onFail, onQuit, topic }: { round: RedPenQuestion[]; best: Rec; onDone: (p: Play) => void; onFail: (f: Fail) => void; onQuit: () => void; topic?: TopicGame }) {
+function PlayScreen({ round, best, onDone, onFail, onQuit, topic }: { round: Marking[]; best: Rec; onDone: (p: Play) => void; onFail: (f: Fail) => void; onQuit: () => void; topic?: TopicGame }) {
   const [i, setI] = useState(0);
   const [results, setResults] = useState<Outcome[]>([]);
   const [score, setScore] = useState(0);
@@ -373,7 +374,6 @@ function PlayScreen({ round, best, onDone, onFail, onQuit, topic }: { round: Red
   const began = useRef(performance.now());
   const timer = useRef(0);
   const q = round[i], last = i + 1 >= round.length;
-  const ways = useMemo(() => planWays(round), [round]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const call = (good: boolean, points: number, miss?: Miss) => {
@@ -441,7 +441,7 @@ function PlayScreen({ round, best, onDone, onFail, onQuit, topic }: { round: Red
           <span className="rp-score" aria-label={`Score ${score}`}><b key={score}>{score}</b></span>
         </div>
       </div>
-      <Round key={q.id} q={q} way={ways[i]} last={last} cleared={cleared} onCall={call} onOutcome={(o) => setResults((r) => [...r, o])} onNext={next} />
+      <Round key={q.id} q={q} last={last} cleared={cleared} onCall={call} onOutcome={(o) => setResults((r) => [...r, o])} onNext={next} />
     </main>
   );
 }

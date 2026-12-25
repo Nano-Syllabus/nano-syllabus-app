@@ -11,6 +11,9 @@ import { prefetch } from '../lib/api';
 import { VideoLength } from '../components/VideoLength';
 import { isModel, LECTURE, questionText, seenVideos, videoSeconds, type PrepLesson } from '../lib/parts';
 import type { Lesson, LessonSummary } from '../lib/types';
+import { courseSubject, usePrograms } from '../data/curriculum';
+import { useAuth } from '../lib/auth';
+import { subjectIcon } from './Topics';
 
 type Item = { key: string; lesson: LessonSummary; part: string; title: string; poster?: string; seconds: number; open: boolean; seen: boolean; href: string; unit?: string };
 const bare = (t: string) => /^(model (question|answer)|past (paper|question))\s*\d*\s*$/i.test(t.trim());
@@ -45,7 +48,11 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
     if (nextLesson) void prefetch<Lesson>(`lesson:${nextLesson}`, `/api/lessons/${nextLesson}`).then((x) => x && !x.locked && prefetchLesson(x));
   }, [nextLesson]);
 
-  // A row under the pointer (or a finger): its lesson is asked for before the press ends.
+  // A row the pointer rests on (or a finger presses): its lesson is asked for before the press ends. Not every row it
+  // passes over on the way (2026-12-25): on a long list that was dozens of requests at once.
+  const resting = useRef(0);
+  useEffect(() => () => clearTimeout(resting.current), []);
+  const rest = (x: Item, touch: boolean) => { clearTimeout(resting.current); if (touch) warm(x); else resting.current = window.setTimeout(() => warm(x), 120); };
   const warm = (x: Item) => { if (x.open && x.lesson.id !== l.id) void prefetch<Lesson>(`lesson:${x.lesson.id}`, `/api/lessons/${x.lesson.id}`).then((y) => y && !y.locked && prefetchLesson(y)); };
 
   // The playing row is in sight inside the list; the page itself never moves for it.
@@ -66,6 +73,11 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
   const title = lecture ? l.title : now?.title ?? l.title;
   const asked = (l.parts ?? []).filter(isModel);
   const topic = [l.topic ?? now?.lesson.topic, l.title].filter(Boolean).join(' ');
+  // The subject stands where a video site has the channel, with the icon it has on Topics.
+  const programs = usePrograms();
+  const { user } = useAuth();
+  const tile = courseSubject(l.course, programs, user?.program);
+  const icon = subjectIcon(tile?.subject.title ?? l.course.title, tile?.index ?? 0, tile?.subject.icon);
   return (
     <div className="min-h-[calc(100dvh/var(--z,1))] bg-bg-primary text-text-primary">
       <header className="flex h-[60px] items-center gap-3 px-6 max-sm:h-[52px] max-sm:px-3">
@@ -89,11 +101,18 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
             />
           </div>
           <div className="max-sm:px-4">
-            <h1 className="ns-title mt-4">{title}</h1>
-            <p className="mb-0 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-text-secondary">
-              <span>{lecture ? `${topic} · Deep Dive into Concept` : topic}</span>
-              {!lecture && !topicOnly && l.parts?.some((p) => !isModel(p)) ? <Link to={to(l.id, LECTURE, true)} className="font-semibold text-brand-text hover:underline">Watch the lecture</Link> : null}
-            </p>
+            {/* As on a video site (2026-12-25, user): the video's title, then the subject like its channel. */}
+            <h1 className="m-0 mt-3 text-[20px] font-semibold leading-7 text-text-primary [overflow-wrap:anywhere] max-sm:text-[17px] max-sm:leading-6">{title}</h1>
+            <div className="mt-3 flex items-center gap-3">
+              <Link to={back} className="group flex min-w-0 items-center gap-3 text-text-primary no-underline">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-bg-secondary"><img src={icon} alt="" width={26} height={26} className="h-[26px] w-[26px] object-contain" /></span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-semibold leading-5 group-hover:underline">{l.course.title}</span>
+                  <span className="block truncate text-[13px] leading-[18px] text-text-secondary">{topic}</span>
+                </span>
+              </Link>
+              {!lecture && !topicOnly && l.parts?.some((p) => !isModel(p)) ? <Link to={to(l.id, LECTURE, true)} className="ns-btn ns-btn-outline ns-btn-sm ml-auto shrink-0">Watch the lecture</Link> : null}
+            </div>
           </div>
         </main>
         <aside aria-label={prep ? 'Last Minute Prep playlist' : topicOnly ? 'Videos of this topic' : 'Model questions playlist'} className="min-w-0 max-sm:px-3">
@@ -133,7 +152,7 @@ export function QuestionPlaylist({ l, part, lessons, prep, topicOnly, owned, uni
                 return (
                   <Fragment key={x.key}>
                     {prep && x.unit && x.unit !== items[i - 1]?.unit ? <li className="px-4 pb-1 pt-3 text-[12.5px] font-bold leading-[18px] text-[#7030A0] first:pt-1 dark:text-[#d3b3ef]">{x.unit}</li> : null}
-                    <li aria-current={on ? 'true' : undefined}>{on ? row : <Link to={x.href} className="block" onPointerEnter={() => warm(x)} onFocus={() => warm(x)}>{row}</Link>}</li>
+                    <li aria-current={on ? 'true' : undefined}>{on ? row : <Link to={x.href} className="block" onPointerEnter={(e) => rest(x, e.pointerType !== 'mouse')} onPointerLeave={() => clearTimeout(resting.current)} onFocus={() => warm(x)}>{row}</Link>}</li>
                   </Fragment>
                 );
               })}

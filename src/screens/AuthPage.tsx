@@ -1,6 +1,9 @@
 // Sign in, sign up and password reset, drawn from the Figma login frame
 // (file ydSXztHD5h1CdcrtWolYgE, node 340:8545): the NS logo, two icon inputs,
-// a navy button, "or", Google, and a one-line switch to the other form.
+// a navy button, "or", Google (sign-in only), and a one-line switch to the other form.
+// Sign-up is by email only, and the emailed code comes first (2026-12-25, user: "only keep the email thing on the
+// signup and need to verify email using otp before proceeding"). The code works for a day, so the page remembers
+// which address is waiting for one.
 // Sign-up asks only for email and password (the frame has no name field);
 // the name defaults to the email's first part and can be changed later.
 // When the server emails codes (config.emailCodes), sign-up asks for the
@@ -30,6 +33,22 @@ export async function completeProfile(u: User, setUser: (u: User) => void) {
   });
   setUser(user);
   return user;
+}
+
+const WAIT_KEY = 'ns-signup-wait';
+const DAY = 24 * 3600 * 1000; // as long as the server keeps a sign-up code (store.CodeTTL)
+/** The address a sign-up code was sent to in the last day, or ''. */
+function waitingEmail(): string {
+  try {
+    const w = JSON.parse(localStorage.getItem(WAIT_KEY) ?? 'null') as { email?: unknown; at?: unknown } | null;
+    return w && typeof w.email === 'string' && Date.now() - Number(w.at) < DAY ? w.email : '';
+  } catch { return ''; }
+}
+function setWaiting(email: string) {
+  try {
+    if (email) localStorage.setItem(WAIT_KEY, JSON.stringify({ email, at: Date.now() }));
+    else localStorage.removeItem(WAIT_KEY);
+  } catch { /* private mode */ }
 }
 
 function useCooldown() {
@@ -151,13 +170,13 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
   const isForgot = mode === 'forgot';
   useSeo({ title: `${isSignup ? 'Create account' : isForgot ? 'Reset password' : 'Sign in'} · ${SITE}`, noindex: true });
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => (isSignup ? waitingEmail() : ''));
   const [password, setPassword] = useState('');
   const [password2, setPassword2] = useState('');
   const [show, setShow] = useState(false);
   const [error, setError] = useState(params.get('error') ?? '');
   const [loading, setLoading] = useState(false);
-  const [codeSent, setCodeSent] = useState(false);
+  const [codeSent, setCodeSent] = useState(() => isSignup && config.emailCodes && !!waitingEmail());
   const [code, setCode] = useState('');
   const [cooldown, startCooldown] = useCooldown();
 
@@ -189,6 +208,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
       if (isSignup) {
         const u = await signup(nameFromEmail(email), email, password);
         if (!u) {
+          setWaiting(email);
           setCodeSent(true);
           setCode('');
           startCooldown();
@@ -222,7 +242,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
       <button type="button" className="cursor-pointer disabled:cursor-default disabled:opacity-60" disabled={cooldown > 0 || loading} onClick={onResend}>
         {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
       </button>
-      <button type="button" className={linkCls + ' cursor-pointer'} onClick={() => { setCodeSent(false); setError(''); }}>
+      <button type="button" className={linkCls + ' cursor-pointer'} onClick={() => { setWaiting(''); setCodeSent(false); setError(''); }}>
         Change email
       </button>
     </div>
@@ -230,12 +250,16 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
 
   if (isSignup && codeSent) {
     return (
-      <Shell heading="Check your email" sub={`We sent a 6-digit code to ${email}. It works for 15 minutes.`}>
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void run(async () => arrive(await verifySignup(email, code))); }}>
+      <Shell heading="Check your email" sub={`We sent a 6-digit code to ${email}. It works for 1 day.`}>
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void run(async () => { const u = await verifySignup(email, code); setWaiting(''); await arrive(u); }); }}>
           {codeInput}
           <Err msg={error} />
           <div className="pt-2"><PrimaryButton disabled={loading || code.length !== 6}>{loading ? 'Checking...' : 'Verify and create account'}</PrimaryButton></div>
-          <div className="pt-2">{resendRow(() => void run(async () => { await signup(nameFromEmail(email), email, password); startCooldown(); }))}</div>
+          <div className="pt-2">{resendRow(() => {
+            // Opened again later: the password isn't here any more, so the form asks for it.
+            if (!password) { setCodeSent(false); setError('Enter your password again and we will send a new code.'); return; }
+            void run(async () => { await signup(nameFromEmail(email), email, password); setWaiting(email); startCooldown(); });
+          })}</div>
         </form>
       </Shell>
     );
@@ -309,7 +333,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
           <PrimaryButton disabled={loading}>{loading ? (isSignup ? 'Creating account...' : 'Signing in...') : isSignup ? 'Sign up' : 'Sign in'}</PrimaryButton>
         </div>
       </form>
-      {config.googleAuth ? (
+      {config.googleAuth && !isSignup ? (
         <>
           <div className="mt-5"><Or /></div>
           <div className="mt-5"><Google next={next} label="Continue with Google" /></div>

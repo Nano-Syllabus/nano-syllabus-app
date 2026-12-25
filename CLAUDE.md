@@ -119,10 +119,9 @@ The user wanted the sign-in, onboarding and dashboard to look like the old app (
 
 ### 9. Red Pen, played line by line (2026-12-16)
 User: "how it is played should be entirely removed … line by line thing, tick or cross". The player is the examiner.
-- `src/game/Round.tsx` is one round: **spot** shows the whole answer (user: "reveal all") and the pen goes down it, ✓ or ✗ each line (buttons, swipe, ← →); the wrong line is circled and the pen **goes on to the last line** (user: "if first is incorrect then others are not attempted, please make it attempted too"), then it is corrected in place. Lines after the mistake may carry it on and the game file doesn't say which, so crossing one out costs nothing ("No new mistake here"); a tick scores as usual. At the end those lines turn grey with "may change once the mistake is fixed", so a carried-on result is never taken for the answer. **choice / tap / order**: every tap counts at once. No select-then-confirm, **no countdown**; a streak multiplies points (×2 from 5, ×3 from 10).
-- **How an answer is given** (`src/game/ways.ts`; user: "the answer is not always should be option, be creative"): worked out by comparing the wrong line with `fix[0]`: `number` (keypad), `swap` (tap the two swapped parts), `strike` (cross out the wrong part), `build` (write it from word tiles, distractors from the other fixes), `pick` (the old list, rare). A choice question is written (`build`/`number`) unless it needs its list ("Which of these…"), then every wrong answer is crossed out (`out`). `planWays` spreads them over a game.
+- **Only ✓ or ✗ since 2026-12-25** (user: "dragging dropping currently not working … right wrong click type of questions can only work", "persist the right or wrong"). `src/game/marking.ts` turns every kind in a game file into lines to mark, so files need no remake: choice = one proposed answer ("Is this answer right?"), order = two steps swapped ("Find the step out of place"), tap = one part of the figure marked ("Is the right/wrong part marked?"). Swipe, keypad, word tiles, option lists and `ways.ts` are gone; don't bring them back.
+- `src/game/Round.tsx` is one round: the whole answer is shown and the pen goes down it (buttons, ← →); the wrong line is circled and the pen **goes on to the last line**. Lines after the mistake may carry it on, so crossing one out costs nothing. At the end those lines turn grey with "may change once the mistake is fixed".
 - "Caught" = the wrong line crossed with no good line crossed before it. Stars and percent (`stars.ts`) are unchanged; best score has a new key (`ns-redpen-best-v2`).
-- **Fill-in is 1–2 words at most** (2026-12-17, user: "ask only one word or max two words to fill"): `build` is offered only when the missing part is ≤ `MAX_FILL` (2) words, for wrong lines and typed answers alike; a longer fix is chosen from the list (`pick`/`out`) or struck.
 - `src/game/pen.tsx`: the hand-drawn marks and `DemoSheet` (intro + `/games`). All styling is `src/game/red-pen.css` (lecture.css and site.css are gone).
 - Game files from the studio are the same format; live games need no remake.
 
@@ -167,7 +166,8 @@ User: "revamp full red pen game flow … dopamine and intensity … without too 
 - **Rhythm** (`Round.tsx`): ticks land at once; a deciding call hangs in silence first (`HOLD`, same whether right or wrong); a right round moves on by itself after its explanation's reading time (`beatOf`; "Keep this open" stops it). No stamps, floating points or flame.
 - **Stakes** (`RedPen.tsx`): ×2 to ×5 (`MULT_AT`), last answer double, heartbeat on the last three (`sfx('beat')`). A fail keeps up to 2 stars; the third needs a clean run. `record.ts` keeps best run, best time, runs.
 - **The fail screen teaches** (`Failed`, `Corrected`): the whole answer put right, never a wrong line shown as right; the reason; the matching model-question video (by its text, else the lecture). "Go again" starts with the same question.
-- **The round's job** ("Cross out every wrong answer") is the headline of the sheet, above the question.
+- **The round's job** ("Find the line that is wrong") is the headline of the sheet, above the question.
+- **Look (2026-12-25**, user: "ui not the ux … 2026 modern kind of game, very light weight, total interactive and dopamine hitting"**):** an indigo room (as the Mock up exam picture) with a white sheet in it; the room's glow follows the multiplier (`--heat`), the ✓/✗ keys go down when pressed, lime = progress and the main button. CSS only, in `red-pen.css`. Green and red are only marks and the two keys. The flow did not change.
 
 ### Status
 - The app and the landing are deployed and verified live through Cloudflare:
@@ -222,3 +222,10 @@ User: "it should be smooth while changing why flickering bro?" (Last Minute Prep
 - `Watch` drew nothing until the next lesson's data came: it keeps the one before (`held`). Rows are fetched ahead on hover/touch.
 - The docked frame forgot its height (`lastDock` keeps it) and was empty while loading (`.lesson-cover`, taken away by the frame's new `ready` message, or after 8 s).
 - The playlist jumped to put the playing row at the top: now only when that row is out of sight, and it glides.
+
+### Videos that got stuck, title row, sign-up by email (2026-12-25)
+User (Prashant): fast switching in Last Minute Prep hangs, "This lesson didn't load", segment 1 stuck on loading, "youtube jasto banam".
+- **Cause shown in a test:** asked again at the same address, a clip waits behind the request that is stuck. The frame (`src/frame/main.tsx`) adds `?again=N` to every reload and really closes a dropped clip, so live lessons have it without a rebuild; the toolkit's `Scene.jsx` does the same.
+- **Switching** (`LessonBody.tsx`): opened within 700 ms of the last one, a docked video waits 300 ms, so videos flicked past are never fetched. A frame that says nothing is opened again by itself (9 s, 12 s, then the error at 20 s).
+- **Title row** (`QuestionPlaylist.tsx`): YouTube's: a 20 px title, then the subject's icon, name and topic.
+- **Sign-up is by email only** (`AuthPage.tsx`; Google stays on `/login`): the account is made after the 6-digit code, which lasts 1 day (server `CodeTTL`; reset codes 15 minutes). `ns-signup-wait` brings the code step back when the page is reopened.

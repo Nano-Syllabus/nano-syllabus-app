@@ -173,8 +173,9 @@ a.list-item:hover { background: var(--bg-soft); }
 .lesson-cover > :is(img, span) { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #fff; }
 .lesson-cover > img { animation: lesson-tip-in .2s .5s backwards; }
 .lesson-cover.is-gone { opacity: 0; visibility: hidden; pointer-events: none; }
-/* A slow connection only: a small spinner after a second. */
-.lesson-cover > i { position: absolute; left: calc(50% - 16px); top: calc(50% - 16px); width: 32px; height: 32px; border-radius: 50%; border: 3px solid rgba(69,109,255,.25); border-top-color: #456dff; opacity: 0; animation: lesson-cover-spin .8s linear infinite, lesson-tip-in .2s 1s forwards; }
+/* A slow connection only: "Loading video…" after a second, looking like the player's own. */
+.lesson-cover > b { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 14px; background: rgba(16,20,31,.86); color: #fff; font: 600 14px/20px Inter, system-ui, sans-serif; white-space: nowrap; transform: translate(-50%, -50%); opacity: 0; animation: lesson-tip-in .2s 1s forwards; }
+.lesson-cover > b > i { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.35); border-top-color: #fff; animation: lesson-cover-spin .8s linear infinite; }
 @keyframes lesson-cover-spin { to { transform: rotate(360deg); } }
 /* A lesson that asked for the whole screen (lesson frame `layout`). */
 .lesson-frame-full { position: fixed; inset: 0; z-index: 80; margin: 0; background: #f7f7f5; }

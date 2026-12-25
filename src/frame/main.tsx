@@ -43,6 +43,22 @@ HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
   atVolume(this);
   return play.call(this);
 };
+// A clip that stopped coming (2026-12-25, user: "segment 1 loading mai stuck", while segment 2 played). The player asks
+// for it again with load(), but at the same address, and the browser and Cloudflare both make a second request for an
+// address wait for the first one, the stuck one. Asked for under another address, it is really fetched again.
+let again = 0;
+const load = HTMLMediaElement.prototype.load;
+HTMLMediaElement.prototype.load = function (this: HTMLMediaElement) {
+  const src = this.getAttribute('src');
+  if (src && !/^(blob|data):/.test(src)) this.src = `${src.replace(/[?&]again=\d+$/, '')}${src.includes('?') && !/\?again=\d+$/.test(src) ? '&' : '?'}again=${++again}`;
+  return load.call(this);
+};
+// The player drops a clip by taking its src away, which by itself leaves the download open (the length probes of a whole
+// lesson piled up). load() with no src lets go of it.
+HTMLMediaElement.prototype.removeAttribute = function (this: HTMLMediaElement, name: string) {
+  Element.prototype.removeAttribute.call(this, name);
+  if (name === 'src') { media.delete(this); load.call(this); }
+};
 const sounding = () => [...media].filter((m) => !m.paused && !m.ended);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'hidden' || !sounding().length) return;
@@ -309,6 +325,9 @@ const PLAYER_FIXES = `
   html:has(.scene.full), html:has(.scene.full) :is(body, .player, .card, .scroll, .content.wide, .figure) { background: #000 !important; }
   .scene.full { width: min(100vw, calc(100dvh * 16 / 9)) !important; height: min(100dvh, calc(100vw * 9 / 16)) !important; margin: auto !important; inset: 0 !important; }
 }
+/* "Loading the sound…" says "Loading video…" (2026-12-25, user) in players built before it was renamed. */
+.scene-load:not(.scene-nosound) { font-size: 0 !important; gap: 0 !important; }
+.scene-load:not(.scene-nosound)::after { content: "Loading video…"; margin-left: 10px; font-size: 14px; line-height: 20px; }
 /* Sliding a finger over the picture is the volume there (touch.ts), not a scroll. */
 .scene.full .scene-stage { touch-action: none; }
 `;

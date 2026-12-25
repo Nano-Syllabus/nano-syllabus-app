@@ -3,7 +3,7 @@ import type { Area, Figure } from './figure';
 // with exactly ONE line that goes wrong first (`wrong`, an index into `lines`).
 // Lines after it may carry the error forward; only the first wrong line counts.
 // `fix[0]` is the correct replacement for that line; the other two are plausible
-// slips. How the fix is given (typed, swapped, struck, built or picked) is worked out in ways.ts.
+// slips. Every kind is played by marking lines ✓ or ✗: marking.ts turns it into that.
 // Lines are judged ONE AT A TIME, top to bottom, with the whole answer in view (Round.tsx): each must be
 // clearly right or wrong from the question and the lines above it.
 
@@ -209,11 +209,6 @@ export const QUESTIONS: RedPenQuestion[] = [
     why: 'The log of a quotient is the DIFFERENCE of the logs: log 5 = 1 − 0.3010 = 0.6990.',
   },
 ];
-
-/** A fresh round: `n` questions in random order. */
-export function pickRound(n: number): RedPenQuestion[] {
-  return shuffle(QUESTIONS.slice()).slice(0, n);
-}
 
 export function shuffle<T>(a: T[]): T[] {
   for (let i = a.length - 1; i > 0; i--) {
