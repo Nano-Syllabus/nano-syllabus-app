@@ -3,7 +3,7 @@
 //   2. A visitor with a session gets the app without server-rendered content, and nothing of theirs is cached.
 //   3. Signed-out visitors share one cached copy of each public page, kept in the Cloudflare location near them.
 import { defineMiddleware } from 'astro:middleware';
-import { toOrigin } from './server/origin';
+import { pageFromOrigin, toOrigin } from './server/origin';
 import { secure } from './server/security';
 
 const NOT_A_PAGE = /^\/(api|content|media|mcp|em)(\/|$)|^\/(sitemap\.xml|robots\.txt|lesson-frame\.html)$/;
@@ -33,7 +33,7 @@ export const onRequest = defineMiddleware(async ({ request, url, locals, isPrere
     headers.set('Vary', 'Cookie');
     return new Response(res.body, { status: res.status, headers });
   };
-  if (signedIn || request.method !== 'GET' || !SHARED.test(path) || import.meta.env.DEV) return render();
+  if (signedIn || request.method !== 'GET' || !SHARED.test(path) || import.meta.env.DEV) return render().catch(() => pageFromOrigin(request));
 
   // The build id keeps a page from pointing at a previous build's files; the query string (utm_… and the like)
   // never changes these pages, so it is left out.
@@ -69,8 +69,8 @@ export const onRequest = defineMiddleware(async ({ request, url, locals, isPrere
   try {
     const res = await renew();
     if (res.status < 500 || !hit) return res;
-  } catch (e) {
-    if (!hit) throw e;
+  } catch {
+    if (!hit) return pageFromOrigin(request);
   }
   return send(hit);
 });
