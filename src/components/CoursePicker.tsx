@@ -4,6 +4,7 @@
 // It never asks the semester or year (2026-12-22, user: "i don't want semesters or year asked").
 import { useState } from 'react';
 import { useQuery } from '../lib/api';
+import { Skeleton } from '../ui/Skeleton';
 import { PROGRAMS, type Program } from '../data/curriculum';
 
 const card = 'flex w-full cursor-pointer items-center gap-3 rounded-[12px] border bg-card px-4 py-[14px] text-left transition hover:border-brand disabled:cursor-default disabled:opacity-50';
@@ -36,13 +37,13 @@ export function CoursePicker({ busy, onPick, onNone, start, titleId, eyebrow }: 
   const inLevel = (l: string) => (programs ?? []).filter((p) => levelOf(p) === l);
   const step = level ? 2 : 1;
   const title = level ? 'Which programme?' : 'What do you study?';
-  const sub = level ? `Pick your ${level === '+2' ? '+2 stream' : level.toLowerCase() + ' programme'}.` : closed ? 'Two quick choices, and we’ll tell you when your course is ready.' : 'Pick your level and we’ll show your exact syllabus.';
+  const sub = !level && closed ? 'We’ll tell you when your course is ready.' : '';
   const back = 'cursor-pointer rounded-full bg-brand-soft px-3 py-1 text-[13px] font-semibold text-brand-text transition hover:bg-brand-soft disabled:opacity-50';
   return (
     <>
       <p className="text-center text-xs font-semibold uppercase tracking-[.12em] text-text-muted">{eyebrow ? eyebrow(step, 2) : `Step ${step} of 2`}</p>
       <h1 id={titleId} className="ns-title mt-2 text-center">{title}</h1>
-      <p className="mt-1 text-center text-sm text-text-secondary">{sub}</p>
+      {sub ? <p className="mt-1 text-center text-sm text-text-secondary">{sub}</p> : null}
       {level ? (
         // What's chosen so far, and the way back.
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2" aria-label="Your choice">
@@ -51,7 +52,7 @@ export function CoursePicker({ busy, onPick, onNone, start, titleId, eyebrow }: 
       ) : null}
       <div className="mt-6">
         {levels == null ? (
-          <div aria-busy className="grid grid-cols-2 gap-3">{[0, 1].map((k) => <div key={k} className="h-[64px] animate-pulse rounded-[12px] bg-black/5 dark:bg-white/5" />)}</div>
+          <div aria-busy className="grid grid-cols-2 gap-3">{[0, 1].map((k) => <Skeleton key={k} className="h-[64px] rounded-[12px]" />)}</div>
         ) : !level ? (
           <ul className="grid grid-cols-2 gap-3" aria-label="Levels">
             {levels.map((l) => {

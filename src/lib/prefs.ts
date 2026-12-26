@@ -1,20 +1,12 @@
-// Preferences kept on this device (Figma 610:2309). Theme lives in ui/theme.ts
-// and the answer language on the server (User.languagePref); everything else
-// here has no server field yet, so it is stored in localStorage only.
+// Preferences kept on this device (Figma 610:2309): for now only motion. Colours live in ui/theme.ts.
 import { useEffect, useState } from 'react';
 
 export type Prefs = {
   motion: 'on' | 'off' | 'auto';
-  teacher: 'tutor' | 'lecturer';
-  board: 'blue' | 'white';
-  sound: boolean;
-  dailyReminder: boolean;
-  streakAlerts: boolean;
-  offers: boolean;
 };
 
 const KEY = 'ns-prefs-v1';
-const DEFAULTS: Prefs = { motion: 'off', teacher: 'tutor', board: 'blue', sound: true, dailyReminder: true, streakAlerts: true, offers: true };
+const DEFAULTS: Prefs = { motion: 'off' };
 const listeners = new Set<(p: Prefs) => void>();
 
 export function getPrefs(): Prefs {

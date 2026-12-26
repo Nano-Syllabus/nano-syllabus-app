@@ -254,7 +254,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .ll-flow-btn:hover { border-color: var(--ink); }
 .ll-flow-btn:active { transform: translateY(-50%) scale(.94); }
 .ll-flow-dots { display: flex; align-items: center; gap: 6px; }
-.ll-flow-dot { position: relative; width: 28px; height: 4px; padding: 0; border: 0; border-radius: 2px; background: #d5dcec; overflow: hidden; cursor: pointer; transition: width .35s ease, background-color .2s ease; }
+.ll-flow-dot { position: relative; width: 28px; height: 4px; padding: 0; border: 0; border-radius: 2px; background: #d5dcec; cursor: pointer; transition: width .35s ease, background-color .2s ease; }
 .ll-flow-dot::before { content: ""; position: absolute; inset: -12px -3px; }  /* bigger tap target */
 .ll-flow-dot::after { content: ""; position: absolute; inset: 0; width: 0; border-radius: inherit; background: var(--accent); }
 .ll-flow-dot[aria-current="true"] { width: 44px; }

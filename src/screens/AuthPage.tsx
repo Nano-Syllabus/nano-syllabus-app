@@ -170,7 +170,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
   const isForgot = mode === 'forgot';
   useSeo({ title: `${isSignup ? 'Create account' : isForgot ? 'Reset password' : 'Sign in'} · ${SITE}`, noindex: true });
 
-  const [email, setEmail] = useState(() => (isSignup ? waitingEmail() : ''));
+  const [email, setEmail] = useState(() => (isSignup ? waitingEmail() : isForgot ? user?.email ?? '' : ''));
   const [password, setPassword] = useState('');
   const [password2, setPassword2] = useState('');
   const [show, setShow] = useState(false);
@@ -180,7 +180,8 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
   const [code, setCode] = useState('');
   const [cooldown, startCooldown] = useCooldown();
 
-  if (user && !loading && !(isForgot && codeSent)) {
+  // A signed-in learner may reset their password too (Settings → Change password).
+  if (user && !loading && !isForgot) {
     return <Navigate to={user.onboarded === false ? `/onboarding?next=${encodeURIComponent(next)}` : next} replace />;
   }
 
@@ -275,7 +276,11 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' | 'forgot'
             <Err msg={error} />
             <div className="pt-2"><PrimaryButton disabled={loading}>{loading ? 'Sending...' : 'Send code'}</PrimaryButton></div>
           </form>
-          <p className="mt-5 text-center text-[15px] text-text-secondary">Remembered it? <Link to={`/login${carry}`} className={linkCls}>Sign in</Link></p>
+          {user ? (
+            <p className="mt-5 text-center text-[15px]"><Link to={next} className={linkCls}>Back</Link></p>
+          ) : (
+            <p className="mt-5 text-center text-[15px] text-text-secondary">Remembered it? <Link to={`/login${carry}`} className={linkCls}>Sign in</Link></p>
+          )}
         </Shell>
       );
     }

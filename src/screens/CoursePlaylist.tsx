@@ -105,13 +105,12 @@ export function TopicGroup({ l, current, open, href, first }: { l: LessonSummary
           {l.topic ? <span className="mr-2 inline-block rounded-[6px] bg-brand-soft px-[7px] align-[2px] font-sans text-[12px] font-bold leading-[20px] text-brand-text">{l.topic}</span> : null}
           {l.title}
         </h3>
-        <span className="text-[13px] text-text-secondary">{meta}</span>
-        {l.completed ? (
-          <span className="flex shrink-0 items-center gap-1 rounded-full bg-bg-secondary px-[10px] py-[3px] text-[12px] font-semibold text-success">
-            <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
-            Done
-          </span>
-        ) : !open ? (
+        {/* Done is a tick beside the length, Locked a chip: only what is out of the ordinary gets a badge. */}
+        <span className="flex items-center gap-1.5 text-[13px] text-text-secondary">
+          {l.completed ? <svg role="img" aria-label="Done" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className="text-success"><path d="M5 12l5 5L20 7" /></svg> : null}
+          {meta}
+        </span>
+        {!open ? (
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-bg-secondary px-[10px] py-[3px] text-[12px] font-medium text-text-secondary"><Lock /> Locked</span>
         ) : null}
       </header>

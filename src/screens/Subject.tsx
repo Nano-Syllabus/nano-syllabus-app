@@ -5,6 +5,7 @@
 import { UnitHeading } from './CoursePlaylist';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
+import { Skeleton, SkeletonRows } from '../ui/Skeleton';
 import { SegmentSearch } from '../components/SegmentSearch';
 import { useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -107,14 +108,14 @@ export function PathStop({ title, i, filled, done, current, open, href, external
     </>
   );
   const props = {
-    className: 'group flex w-max max-w-full items-center gap-[21px]' + (href ? '' : ' cursor-default'),
+    className: 'group flex w-max max-w-full items-center gap-[21px] max-sm:gap-3' + (href ? '' : ' cursor-default'),
     'aria-current': current ? ('step' as const) : undefined,
     'aria-label': `${title}${soon ? ', coming soon' : done ? ', done' : current ? ', up next' : ''}${open || soon ? '' : ', locked'}`,
   };
   // With actions (Lectures · Play Red Pen) only those buttons are clickable; the stop itself is not a link.
   if (actions && href && !external) {
     return (
-      <li className="relative pl-[min(var(--zig),22vw)] max-sm:pl-[var(--zig)]" style={{ '--zig': `${x}px` } as React.CSSProperties}>
+      <li className="relative pl-[min(var(--zig),22vw)] max-sm:pl-[calc(var(--zig)*0.5)]" style={{ '--zig': `${x}px` } as React.CSSProperties}>
         {/* only the buttons open things (user 2026-12-14): the node and the title are not links */}
         <div className="flex w-max max-w-full cursor-default items-center gap-[21px]" aria-current={props['aria-current']}>
           <span className="shrink-0" aria-hidden>{node}</span>
@@ -127,7 +128,7 @@ export function PathStop({ title, i, filled, done, current, open, href, external
     );
   }
   return (
-    <li className="relative pl-[min(var(--zig),22vw)] max-sm:pl-[var(--zig)]" style={{ '--zig': `${x}px` } as React.CSSProperties}>
+    <li className="relative pl-[min(var(--zig),22vw)] max-sm:pl-[calc(var(--zig)*0.5)]" style={{ '--zig': `${x}px` } as React.CSSProperties}>
       {!href ? <div {...props}>{body}</div> : external ? <a href={href} {...props}>{body}</a> : <Link to={href} {...props}>{body}</Link>}
     </li>
   );
@@ -144,7 +145,7 @@ export function SubjectCard({ hero, title, pct, summary, total, exercises, exerc
       </div>
       {summary ? <p className="mb-0 mt-2 max-w-[414px] text-[15px] leading-6 text-text-secondary max-sm:col-start-2 max-sm:mt-0 max-sm:text-[13px] max-sm:leading-[18px]">{summary}</p> : null}
       <span className="hidden text-center text-[11.5px] font-semibold leading-[19.1px] text-brand-text max-sm:col-start-1 max-sm:row-start-3 max-sm:block max-sm:self-center">{pct}% complete</span>
-      <div className="mt-[15px] inline-flex h-[38px] max-w-full items-center whitespace-nowrap rounded-full bg-bg-secondary px-3 text-xs text-text-primary max-sm:col-start-2 max-sm:row-start-3 max-sm:mt-0 max-sm:h-[30px] max-sm:w-max max-sm:px-[10px] max-sm:text-[11.5px]">
+      <div className="mt-[15px] inline-flex h-[38px] max-w-full items-center whitespace-nowrap rounded-full bg-bg-secondary px-3 text-xs text-text-primary max-sm:col-start-2 max-sm:row-start-3 max-sm:mt-0 max-sm:h-[30px] max-sm:w-max max-sm:px-[10px] max-sm:text-[11.5px] max-[24rem]:col-span-2 max-[24rem]:col-start-1 max-[24rem]:row-start-4">
         <span className="flex items-center gap-[6px] max-sm:gap-[4.48px]">
           <span className="flex h-[23px] w-[21px] items-center justify-center rounded-full bg-brand dark:bg-white max-sm:h-[12.4px] max-sm:w-[11.5px]">
             <svg width="9" height="11" viewBox="0 0 9 11" aria-hidden className="max-sm:h-[6px] max-sm:w-[5px]"><path d="M0 0v11l9-5.5z" className="fill-white dark:fill-[#141414]" /></svg>
@@ -180,9 +181,9 @@ export default function Subject() {
   if (error) return <main className="mx-auto w-[min(1168px,100%-32px)] py-16"><ErrorBox message={error.message} retry={() => location.reload()} /></main>;
   if (!s) {
     return (
-      <div className="mx-auto grid w-[min(1168px,100%-32px)] gap-16 py-16 md:grid-cols-[360px_1fr]">
-        <div className="h-[332px] animate-pulse rounded-[20px] bg-bg-secondary" />
-        <div className="h-[72px] animate-pulse rounded-[20px] bg-bg-secondary" />
+      <div key="loading" aria-busy className="mx-auto grid w-[min(1168px,100%-32px)] gap-x-[62px] gap-y-10 pb-28 pt-8 md:grid-cols-[360px_minmax(0,1fr)]">
+        <Skeleton className="h-[332px] rounded-[20px] max-sm:h-[190px]" />
+        <div className="grid gap-3"><Skeleton className="h-[56px] rounded-[20px]" /><SkeletonRows n={3} className="h-[230px] rounded-[20px]" /></div>
       </div>
     );
   }

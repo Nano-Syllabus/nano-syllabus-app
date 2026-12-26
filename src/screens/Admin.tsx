@@ -20,7 +20,6 @@ import {
   Mail,
   PlayCircle,
   RefreshCw,
-  Rocket,
   UserPlus,
   Users,
   Wallet,
@@ -28,6 +27,8 @@ import {
   X,
 } from 'lucide-react';
 import { ErrorBox, NotFound } from '../components/bits';
+import { ConfirmButton } from '../ui/ConfirmButton';
+import { SkeletonRows } from '../ui/Skeleton';
 import { StatusBadge, when } from '../components/teach';
 import { api, invalidate, prefetch, setCached, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -201,13 +202,7 @@ function Empty({ icon, title, text }: { icon: ReactNode; title: string; text?: s
 }
 
 function Skeleton({ rows = 3 }: { rows?: number }) {
-  return (
-    <div className="grid gap-3">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="h-20 animate-pulse rounded-2xl bg-border" />
-      ))}
-    </div>
-  );
+  return <div aria-busy className="grid gap-3"><SkeletonRows n={rows} className="h-20 rounded-2xl" /></div>;
 }
 
 function Avatar({ name, tone = 'blue' }: { name: string; tone?: 'blue' | 'lime' | 'grey' }) {
@@ -430,9 +425,9 @@ function SubjectCard({ x, now, defaultPaisa, onDone }: { x: SubjectToReview; now
         />
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button className={btnPrimary} disabled={busy} onClick={() => confirm(`Publish ${x.title} for every student?`) && void decide(true, {})}>
+          <ConfirmButton className={btnPrimary} disabled={busy} ask="Yes, publish for every student" onConfirm={() => void decide(true, {})}>
             <Check size={15} /> Approve and publish
-          </button>
+          </ConfirmButton>
           <button className={btnOutline} disabled={busy} onClick={() => void reject()}>
             Reject
           </button>
@@ -674,17 +669,14 @@ function CourseVersions() {
                       Preview
                     </Link>
                     {!v.live && (
-                      <button
+                      <ConfirmButton
                         className={btnOutline}
                         disabled={!!busy}
-                        onClick={() => {
-                          if (confirm(`Put version ${v.version} of "${c.title}" live for every student now?`)) {
-                            void run(`restore:${c.slug}:${v.version}`, `/api/admin/course-versions/${encodeURIComponent(c.slug)}/${v.version}/restore`, `${c.title}: version ${v.version} is live.`);
-                          }
-                        }}
+                        ask={`Yes, put version ${v.version} live`}
+                        onConfirm={() => void run(`restore:${c.slug}:${v.version}`, `/api/admin/course-versions/${encodeURIComponent(c.slug)}/${v.version}/restore`, `${c.title}: version ${v.version} is live.`)}
                       >
                         <History size={15} /> Make live
-                      </button>
+                      </ConfirmButton>
                     )}
                   </div>
                 </li>
@@ -839,12 +831,7 @@ function Payments() {
   const [msg, setMsg] = useState<Msg>(null);
   const [copied, setCopied] = useState(0);
 
-  const review = async (p: ManualPayment, approve: boolean) => {
-    let note = '';
-    if (!approve) {
-      note = (prompt(`Why are you rejecting ${p.userName}'s payment? They will see this.`) || '').trim();
-      if (!note) return;
-    } else if (!confirm(`Approve ${npr(p.amountPaisa)} from ${p.userName} (remark ${p.remark})? This opens ${p.courseTitle} for them.`)) return;
+  const review = async (p: ManualPayment, approve: boolean, note = '') => {
     setBusy(p.id);
     setMsg(null);
     try {
@@ -945,26 +932,51 @@ function Payments() {
                 </div>
               </div>
               {p.status === 'pending' && (
-                <div className="flex gap-2 sm:flex-col">
-                  <button className={btnPrimary + ' flex-1'} disabled={busy === p.id} onClick={() => void review(p, true)}>
-                    <Check size={15} /> Approve
-                  </button>
-                  <button className={btnOutline + ' flex-1'} disabled={busy === p.id} onClick={() => void review(p, false)}>
-                    Reject
-                  </button>
-                </div>
+                <PayDecision p={p} busy={busy === p.id} onReview={(ok, note) => void review(p, ok, note)} />
               )}
             </div>
           ))}
         </div>
       )}
-      {shot && <ShotViewer p={shot} busy={busy === shot.id} onClose={() => setShot(null)} onReview={(ok) => void review(shot, ok)} />}
+      {shot && <ShotViewer p={shot} busy={busy === shot.id} onClose={() => setShot(null)} onReview={(ok, note) => void review(shot, ok, note)} />}
+    </div>
+  );
+}
+
+/** Approve or reject a payment, asked in place: the same in the list and beside the screenshot. */
+function PayDecision({ p, busy, onReview }: { p: ManualPayment; busy: boolean; onReview: (approve: boolean, note?: string) => void }) {
+  const [note, setNote] = useState<string | null>(null);
+  if (note !== null) {
+    return (
+      <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); if (note.trim()) onReview(false, note.trim()); }}>
+        <label className="grid gap-1 text-sm">
+          Why? {p.userName} will see this.
+          <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} className="h-10 min-w-0 rounded-xl border border-border bg-bg-primary px-3 text-sm text-text-primary" />
+        </label>
+        <div className="flex gap-2">
+          <button className={btnPrimary + ' flex-1'} disabled={busy || !note.trim()}>Reject</button>
+          <button type="button" className={btnOutline + ' flex-1'} disabled={busy} onClick={() => setNote(null)}>Cancel</button>
+        </div>
+      </form>
+    );
+  }
+  return (
+    <div className="flex gap-2 sm:flex-col">
+      <ConfirmButton className={btnPrimary + ' flex-1'} disabled={busy} ask={`Yes, approve ${npr(p.amountPaisa)}`} onConfirm={() => onReview(true)}>
+        <Check size={15} /> Approve
+      </ConfirmButton>
+      <button type="button" className={btnOutline + ' flex-1'} disabled={busy} onClick={() => setNote('')}>Reject</button>
     </div>
   );
 }
 
 /** The payment screenshot full size, with the details to compare and the decision beside it. */
-function ShotViewer({ p, busy, onClose, onReview }: { p: ManualPayment; busy: boolean; onClose: () => void; onReview: (approve: boolean) => void }) {
+function ShotViewer({ p, busy, onClose, onReview }: { p: ManualPayment; busy: boolean; onClose: () => void; onReview: (approve: boolean, note?: string) => void }) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [onClose]);
   return (
     <div role="dialog" aria-modal="true" aria-label={`Payment from ${p.userName}`} className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={onClose}>
       <div className="grid max-h-full w-full max-w-3xl gap-3 overflow-auto rounded-2xl bg-card p-4 text-text-primary sm:grid-cols-[minmax(0,1fr)_240px]" onClick={(e) => e.stopPropagation()}>
@@ -993,14 +1005,7 @@ function ShotViewer({ p, busy, onClose, onReview }: { p: ManualPayment; busy: bo
             ))}
           </dl>
           {p.status === 'pending' ? (
-            <div className="grid gap-2">
-              <button className={btnPrimary} disabled={busy} onClick={() => onReview(true)}>
-                <Rocket size={15} /> Approve and open the course
-              </button>
-              <button className={btnOutline} disabled={busy} onClick={() => onReview(false)}>
-                Reject
-              </button>
-            </div>
+            <PayDecision p={p} busy={busy} onReview={onReview} />
           ) : (
             <span className={'w-fit rounded-full px-2 py-0.5 text-xs font-semibold ' + PAY_TONE[p.status]}>{PAY_WORD[p.status]}</span>
           )}

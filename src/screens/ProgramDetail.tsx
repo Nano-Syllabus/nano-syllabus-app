@@ -125,7 +125,7 @@ export default function ProgramDetail() {
 
   if (!program) {
     if (error) return <main className="wrap page"><ErrorBox message={error.message} retry={() => location.reload()} /></main>;
-    if (loading) return <div className="min-h-[calc(100dvh/var(--z,1))] animate-pulse bg-bg-primary" />;
+    if (loading) return <div className="min-h-[calc(100dvh/var(--z,1))] bg-bg-primary" aria-busy />;
     return <NotFound />;
   }
 
@@ -145,7 +145,7 @@ export default function ProgramDetail() {
     const rows = semester.subjects.map((subject) => ({ subject, stats: statsOf(subject) }));
     return { semester, rows, stats: sum(rows.map((r) => r.stats)) };
   });
-  const subjectCount = semesters.reduce((n, s) => n + s.rows.length, 0);
+
 
   // Semester 1 starts open, as in the frame.
   const openList = open ?? (semesters[0] ? [semesters[0].semester.no] : []);
@@ -251,11 +251,6 @@ export default function ProgramDetail() {
                 </li>
               ))}
             </ul>
-            <ul className="m-0 mt-6 flex list-none flex-wrap gap-2 p-0">
-              {['Semester-wise', 'Topic-wise', 'Nepali & English'].map((c) => (
-                <li key={c} className="rounded-full border border-white/30 bg-white/10 px-4 py-2 text-[14px] font-medium text-white max-sm:px-3 max-sm:py-1.5 max-sm:text-[13px]">{c}</li>
-              ))}
-            </ul>
         </section>
 
         <aside className="relative z-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-[64px] max-lg:pt-8">
@@ -300,30 +295,24 @@ export default function ProgramDetail() {
 
         <div className="min-w-0 lg:col-start-1 lg:row-start-2">
       <section className="mt-[72px] max-sm:mt-[48px]">
-        <div className="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-start max-sm:gap-3">
-          <div>
-            <h2 className={H2}>What&apos;s inside</h2>
-          </div>
-          {semesters.length ? (
+        <div className="flex items-end justify-between gap-4">
+          <h2 className={H2}>What&apos;s inside</h2>
+          {semesters.length > 1 ? (
             <button
               type="button"
               onClick={() => setOpen(allOpen ? [] : semesters.map((s) => s.semester.no))}
-              className="cursor-pointer whitespace-nowrap text-[14px] font-semibold text-brand-text hover:underline max-sm:text-[13px]"
+              className="-my-3 cursor-pointer whitespace-nowrap py-3 text-[14px] font-semibold text-brand-text hover:underline max-sm:text-[13px]"
             >
-              {allOpen ? 'Collapse all semesters' : 'Expand all semesters'}
+              {allOpen ? 'Close all' : 'Open all'}
             </button>
           ) : null}
         </div>
 
         <div className="mt-6 overflow-hidden rounded-[20px] border border-border bg-card max-sm:mt-5 max-sm:rounded-2xl">
-          <div className="flex h-[52px] items-center justify-between bg-bg-secondary px-[24px] max-sm:px-[16px]">
-            <span className="text-[16px] font-semibold text-text-primary">Semesters</span>
-            <span className="text-[14px] text-text-secondary">{plural(semesters.length, 'semester')} · {plural(subjectCount, 'subject')}</span>
-          </div>
           {semesters.length ? semesters.map(({ semester, rows }) => {
             const isOpen = openList.includes(semester.no);
             return (
-              <div key={semester.no} className="border-t border-border">
+              <div key={semester.no} className="border-t border-border first:border-t-0">
                 <button
                   type="button"
                   aria-expanded={isOpen}
@@ -353,7 +342,7 @@ export default function ProgramDetail() {
                         // 2026-12-13 (user: "make this the best UI"): icon in a soft tile · name · Preview right
                         // after the name (2026-12-09), and the counts as one quiet line UNDER the name, so they
                         // stay with their subject at any width (as pills on the right they wrapped away from it).
-                        <li key={`${subject.code}:${subject.title}`} className="flex items-center gap-[14px] border-t border-border py-[14px] pl-[40px] pr-[24px] transition-colors hover:bg-bg-secondary max-sm:gap-[12px] max-sm:pl-[24px] max-sm:pr-[16px]">
+                        <li key={`${subject.code}:${subject.title}`} className={'relative flex items-center gap-[14px] border-t border-border py-[14px] pl-[40px] pr-[24px] max-sm:gap-[12px] max-sm:pl-[24px] max-sm:pr-[16px]' + (demo ? ' transition-colors hover:bg-bg-secondary' : '')}>
                           <span className="grid h-[44px] w-[44px] shrink-0 place-items-center rounded-[12px] border border-border bg-bg-secondary max-sm:h-[40px] max-sm:w-[40px]">
                             <img src={subjectIcon(subject.title, i, subject.icon)} width={26} height={26} alt="" aria-hidden className="h-[26px] w-[26px] object-contain max-sm:h-[24px] max-sm:w-[24px]" />
                           </span>
@@ -363,8 +352,10 @@ export default function ProgramDetail() {
                               {demo ? (
                                 <Link
                                   to={watchHref(demo.lesson!)}
+                                  data-no-press
+                                  aria-label={`Preview ${subject.title}`}
                                   title={`Free preview: ${demo.id} ${demo.title}`}
-                                  className="inline-flex shrink-0 items-center gap-[5px] whitespace-nowrap rounded-full border border-brand px-[10px] py-[3px] text-[12px] font-semibold leading-[16px] text-brand-text transition hover:bg-brand hover:text-white"
+                                  className="inline-flex shrink-0 items-center gap-[5px] whitespace-nowrap rounded-full border border-brand px-[10px] py-[3px] text-[12px] font-semibold leading-[16px] text-brand-text after:absolute after:inset-0"
                                 >
                                   <svg width="9" height="10" viewBox="0 0 10 10" aria-hidden><path d="M2 1.2v7.6L8.6 5z" fill="currentColor" /></svg>
                                   Preview
@@ -390,7 +381,7 @@ export default function ProgramDetail() {
 
       <section className="mt-[72px] rounded-[20px] border border-border bg-bg-secondary p-8 max-sm:mt-[48px] max-sm:rounded-2xl max-sm:p-5">
         <h2 className="m-0 font-clash text-[24px] font-semibold leading-tight text-text-primary max-sm:text-[20px]">Questions before you enroll?</h2>
-        <p className="mb-0 mt-1.5 text-[16px] leading-[24px] text-text-secondary max-sm:text-[15px]">Talk to us. We reply on WhatsApp, phone or email.</p>
+
         <ul className="m-0 mt-5 flex list-none flex-wrap gap-x-8 gap-y-3 p-0 text-[16px] font-medium leading-[24px] text-text-primary max-sm:text-[15px]">
           <li className={ITEM}><img src="/app/course-detail-phone.svg" width={18} height={18} alt="" aria-hidden className={ICON} /><a href={`tel:+977${PHONE}`} aria-label={`Call ${PHONE_INTL}`} className="hover:text-brand-text">{PHONE}</a></li>
           <li className={ITEM}><img src="/app/course-detail-mail.svg" width={18} height={18} alt="" aria-hidden className={ICON} /><a href="mailto:nanosyllabus@gmail.com" className="hover:text-brand-text">nanosyllabus@gmail.com</a></li>

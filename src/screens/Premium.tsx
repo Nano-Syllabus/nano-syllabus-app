@@ -89,8 +89,8 @@ export default function Premium() {
           <div className="flex h-[67.579px] items-center border-b-[0.814px] border-[rgba(231,233,244,0.5)] bg-[rgba(245,246,251,0.4)] pl-[30.94px] text-[19.541px] font-semibold leading-[26.055px] tracking-[-0.2036px] text-text-primary dark:border-white/10 dark:bg-white/5 max-sm:h-[47.778px] max-sm:border-b max-sm:border-border max-sm:bg-bg-secondary max-sm:tracking-normal max-sm:rounded-tl-[20px] max-sm:px-[21.874px] max-sm:text-[13.815px] max-sm:leading-[18.42px]">Benefits</div>
           <div className="pt-[3.257px] max-sm:flex max-sm:flex-col max-sm:gap-[9.038px] max-sm:pt-[2.303px]">
             {BENEFITS.map((b, i) => (
-              <div key={b} className={rowCls + ' whitespace-nowrap pl-[30.94px] text-[14.656px] leading-[22.798px] text-text-primary max-sm:h-[31.084px] max-sm:px-[21.874px] max-sm:text-[10.361px] max-sm:leading-[12.912px] max-[359px]:px-3 max-[359px]:text-[8.5px] max-[359px]:leading-[10px] max-sm:whitespace-normal ' + (i === 0 ? 'max-sm:border-t-0' : '')}>
-                <span className="max-sm:inline-block max-sm:w-[129.119px] max-sm:flex-none max-[359px]:w-[96px]">{b}</span>
+              <div key={b} className={rowCls + ' whitespace-nowrap pl-[30.94px] text-[14.656px] leading-[22.798px] text-text-primary max-sm:h-[31.084px] max-sm:pl-[21.874px] max-sm:pr-1 max-sm:text-[10.361px] max-sm:leading-[12.912px] max-[24rem]:pl-3 max-[22.4rem]:pl-2 max-[22.4rem]:text-[9.5px] max-[22.4rem]:leading-[11.5px] max-sm:whitespace-normal ' + (i === 0 ? 'max-sm:border-t-0' : '')}>
+                <span className="max-sm:min-w-0 max-sm:flex-1">{b}</span>
               </div>
             ))}
           </div>

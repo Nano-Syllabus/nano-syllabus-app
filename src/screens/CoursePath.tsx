@@ -5,6 +5,7 @@
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
+import { Skeleton, SkeletonRows } from '../ui/Skeleton';
 import { useQueries, useQuery } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { SITE, useSeo } from '../lib/seo';
@@ -59,9 +60,9 @@ function PlainCoursePath() {
   if (error) return <main className="mx-auto w-[min(1030px,100%-32px)] py-16"><ErrorBox message={error.message} retry={() => location.reload()} /></main>;
   if (!c || details.some((d) => !d)) {
     return (
-      <div className="mx-auto grid w-[min(1168px,100%-32px)] gap-8 py-16 md:grid-cols-[290px_1fr]">
-        <div className="h-[332px] animate-pulse rounded-[20px] bg-bg-secondary" />
-        <div className="h-[72px] animate-pulse rounded-[20px] bg-bg-secondary" />
+      <div key="loading" aria-busy className="mx-auto grid w-[min(1168px,100%-32px)] gap-x-8 gap-y-6 pb-28 pt-[69px] md:grid-cols-[290px_minmax(0,1fr)] max-sm:gap-y-[15px] max-sm:pt-[61px]">
+        <Skeleton className="h-[332px] rounded-[20px] max-sm:h-[190px]" />
+        <div className="grid gap-3"><Skeleton className="h-[56px] rounded-[20px]" /><SkeletonRows n={3} className="h-[230px] rounded-[20px]" /></div>
       </div>
     );
   }

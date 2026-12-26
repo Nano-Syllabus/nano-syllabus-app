@@ -70,8 +70,8 @@ function Option({ type = 'radio', name, checked, onChange, label, count }: { typ
   );
 }
 
-// Pagination (2026-12-09): six cards per page (three rows of two). The bar always shows the range
-// ("Showing 1–2 of 2 courses"); page buttons appear and work once there is more than one page.
+// Pagination (2026-12-09): six cards per page (three rows of two). Shown only when there is more than one page;
+// how many were found is said once, above the cards.
 const PAGE_SIZE = 6;
 
 /** 1 2 3 … 9 style page list around the current page. */
@@ -87,9 +87,7 @@ function pageList(page: number, pages: number): (number | '…')[] {
   return out;
 }
 
-function Pagination({ page, pages, total, onPage }: { page: number; pages: number; total: number; onPage: (p: number) => void }) {
-  const from = (page - 1) * PAGE_SIZE + 1;
-  const to = Math.min(total, page * PAGE_SIZE);
+function Pagination({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
   const btn = 'inline-flex h-10 min-w-10 items-center justify-center rounded-xl px-3 text-[15px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40';
   const arrow = (dir: 'prev' | 'next') => (
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -97,10 +95,7 @@ function Pagination({ page, pages, total, onPage }: { page: number; pages: numbe
     </svg>
   );
   return (
-    <nav aria-label="Course pages" className="mt-8 flex items-center justify-between gap-4 max-sm:flex-col-reverse max-sm:gap-3">
-      <p className="text-[15px] text-text-secondary max-sm:text-[14px]">
-        Showing <strong className="font-semibold text-text-primary">{from}–{to}</strong> of {total} {total === 1 ? 'course' : 'courses'}
-      </p>
+    <nav aria-label="Course pages" className="mt-8 flex justify-center">
       <div className="flex items-center gap-1.5 rounded-2xl border border-border bg-card p-1.5">
         <button type="button" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="Previous page" className={`${btn} text-text-primary hover:bg-bg-secondary`}>
           {arrow('prev')}
@@ -265,7 +260,7 @@ export default function Explore() {
     setLiveOnly(false);
   };
 
-  const groupTitle = 'mb-2 mt-6 text-[12px] font-bold uppercase tracking-[0.14em] text-text-secondary';
+  const groupTitle = 'mb-2 text-[12px] font-bold uppercase tracking-[0.14em] text-text-secondary';
   const filters = (
     <>
       <div className="flex items-center justify-between">
@@ -274,7 +269,7 @@ export default function Explore() {
           Reset
         </button>
       </div>
-      <fieldset>
+      <fieldset className="mt-5">
         <legend className={groupTitle}>University / Board</legend>
         <Option name="uni" checked={!uni} onChange={() => setUni(null)} label="All" count={countUni(null)} />
         {unis.map((u) => (
@@ -282,7 +277,7 @@ export default function Explore() {
         ))}
       </fieldset>
       <hr className="mt-5 border-border" />
-      <fieldset>
+      <fieldset className="mt-5">
         <legend className={groupTitle}>Level</legend>
         <Option name="level" checked={!level} onChange={() => setLevel(null)} label="All levels" count={countLevel(null)} />
         {levels.map((l) => (
@@ -290,7 +285,7 @@ export default function Explore() {
         ))}
       </fieldset>
       <hr className="mt-5 border-border" />
-      <fieldset>
+      <fieldset className="mt-5">
         <legend className={groupTitle}>Availability</legend>
         <Option type="checkbox" name="live" checked={liveOnly} onChange={() => setLiveOnly((v) => !v)} label="Available now only" />
       </fieldset>
@@ -320,7 +315,7 @@ export default function Explore() {
             </Enter>
           ) : (
           <Enter as="label" i={1}
-            className="mx-auto mt-9 flex h-[60px] max-w-[680px] items-center gap-3 rounded-full border border-border bg-card pl-5 pr-2.5 shadow-[0_10px_30px_-12px_rgba(16,24,40,.15)] transition focus-within:border-brand focus-within:ring-4 focus-within:ring-[#1d57fd]/10 max-sm:mt-7 max-sm:h-14"
+            className="mx-auto mt-9 flex h-[60px] max-w-[680px] items-center gap-3 rounded-full border border-border bg-card pl-5 pr-5 shadow-[0_10px_30px_-12px_rgba(16,24,40,.15)] transition focus-within:border-brand focus-within:ring-4 focus-within:ring-[#1d57fd]/10 max-sm:mt-7 max-sm:h-14"
           >
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" className="shrink-0 text-text-secondary">
               <circle cx="9" cy="9" r="6.5" stroke="currentColor" strokeWidth="1.8" />
@@ -335,9 +330,6 @@ export default function Explore() {
               aria-label="Search courses"
               className="min-w-0 flex-1 bg-transparent text-[17px] text-text-primary outline-none placeholder:text-text-muted max-sm:text-[15px]"
             />
-            <span className="shrink-0 rounded-xl border border-border bg-bg-secondary px-3 py-2 text-[14px] text-text-secondary tabular-nums">
-              {programs.length} found
-            </span>
           </Enter>
           )}
         </div>
@@ -350,7 +342,7 @@ export default function Explore() {
         </aside>}
 
         <section ref={resultsRef} aria-live="polite" aria-label="Courses" className="scroll-mt-24">
-          {closed ? <h2 className="font-clash text-[22px] font-semibold text-text-primary">Coming soon</h2> : <div className="flex items-center justify-between gap-3">
+          {closed ? <h2 className="font-clash text-[22px] font-semibold text-text-primary">Coming soon</h2> : <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <p className="whitespace-nowrap text-[17px] text-text-secondary max-sm:text-[15px]">
               <strong className="font-semibold text-text-primary">
                 {programs.length} {programs.length === 1 ? 'course' : 'courses'}
@@ -403,13 +395,13 @@ export default function Explore() {
                   </Rise>
                 ))}
               </div>
-              {!closed && <Pagination page={current} pages={pages} total={programs.length} onPage={goTo} />}
+              {!closed && pages > 1 && <Pagination page={current} pages={pages} onPage={goTo} />}
             </>
           ) : (
             <div className="mt-5 rounded-[20px] border border-dashed border-border bg-white/60 px-6 py-16 text-center dark:bg-transparent">
               <p className="font-clash text-[22px] font-semibold text-text-primary">No courses match yet</p>
               <p className="mx-auto mt-2 max-w-[420px] text-[15px] text-text-secondary">
-                We&apos;re adding programs level by level. Clear the filters, or message us and we&apos;ll tell you when yours is live.
+                Try fewer filters, or message us below and we&apos;ll tell you when yours is ready.
               </p>
               <button
                 type="button"
@@ -434,8 +426,8 @@ export default function Explore() {
           <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-32 -z-10 h-[360px] w-[360px] rounded-full bg-[radial-gradient(closest-side,rgba(29,87,253,.45),transparent)]" />
           <div className="max-w-[640px]">
             <h2 className="font-clash text-[32px] font-semibold leading-tight max-sm:text-[24px]">Can&apos;t find your course?</h2>
-            <p className="mt-3 text-[17px] leading-relaxed text-text-muted max-sm:text-[15px]">
-              Tell us your program and semester. We&apos;ll let you know when it&apos;s live, and help you plan your studies until then.
+            <p className="mt-3 text-[17px] leading-relaxed text-white/75 max-sm:text-[15px]">
+              Tell us what you study. We&apos;ll message you when it&apos;s ready.
             </p>
           </div>
           <a

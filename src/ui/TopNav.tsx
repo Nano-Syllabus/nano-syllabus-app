@@ -109,7 +109,7 @@ function Menu() {
         aria-label="Menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="relative flex h-full w-[17.87px] cursor-pointer items-center justify-center text-text-muted before:absolute before:inset-y-0 before:-inset-x-[9px] before:content-['']"
+        className="-mx-[13px] flex h-11 w-11 cursor-pointer items-center justify-center text-text-muted"
       >
         <MenuIcon className="h-[12.126px] w-[17.87px]" />
       </button>

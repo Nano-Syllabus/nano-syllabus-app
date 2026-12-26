@@ -3,6 +3,8 @@ import { Fragment, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronDown, Copy, Mail, Search, Trash2 } from 'lucide-react';
 import { ErrorBox } from '../components/bits';
+import { ConfirmButton } from '../ui/ConfirmButton';
+import { Skeleton } from '../ui/Skeleton';
 import { api, invalidate, setCached, useQuery } from '../lib/api';
 import { hourName } from './Behaviour';
 import { card, Loading, mins, pct, Table, td } from './Stats';
@@ -109,7 +111,7 @@ function Remove({ s, gone }: { s: Student; gone: () => void }) {
   const [err, setErr] = useState('');
   if (s.paidPaisa > 0) return <p className="mb-0 mt-3 text-sm text-text-secondary">Has paid, so this account can’t be deleted: the payment is part of your sales.</p>;
   const remove = async () => {
-    if (!confirm(`Delete ${s.name || 'this student'} (${s.email}) for good?\n\nTheir account, progress and access to courses are erased. This can’t be undone.`)) return;
+
     setBusy(true);
     setErr('');
     try {
@@ -124,7 +126,7 @@ function Remove({ s, gone }: { s: Student; gone: () => void }) {
   };
   return (
     <div className="mt-3 flex flex-wrap items-center gap-3">
-      <button type="button" disabled={busy} onClick={() => void remove()} className="ns-btn ns-btn-outline ns-btn-sm !text-destructive"><Trash2 size={16} /> {busy ? 'Deleting…' : 'Delete student'}</button>
+      <ConfirmButton disabled={busy} ask="Yes, delete for good" onConfirm={() => void remove()} className="ns-btn ns-btn-outline ns-btn-sm !text-destructive"><Trash2 size={16} /> {busy ? 'Deleting…' : 'Delete student'}</ConfirmButton>
       {err && <p role="alert" className="m-0 min-w-[200px] flex-1 text-sm text-destructive">{err}</p>}
     </div>
   );
@@ -133,7 +135,7 @@ function Remove({ s, gone }: { s: Student; gone: () => void }) {
 function Lessons({ id }: { id: number }) {
   const { data, error } = useQuery<{ lessons: Lesson[]; habits: Own }>(`admin:student:${id}`, `/api/admin/students/${id}/lessons`);
   if (error) return <p className="m-0 text-[15px] text-destructive">{error.message}</p>;
-  if (!data) return <div className="h-16 animate-pulse rounded-[12px] bg-border" />;
+  if (!data) return <Skeleton className="h-16 rounded-[12px]" />;
   const own = data.habits;
   const facts = own.minutes || own.videos ? [
     [mins(own.minutes), 'watched'], [String(own.videos), own.videos === 1 ? 'video opened' : 'videos opened'], [String(own.finished), 'watched to the end'],

@@ -21,10 +21,10 @@ const KINDS: [string, string][] = [
   ['Something else', 'Any other problem that stops you from studying.'],
 ];
 
-const STEPS: [string, string][] = [
-  ['Send a report', 'Pick the kind of bug and tell us what happened.'],
-  ['We check it', 'We confirm the problem meets the requirements.'],
-  ['Choose your subject', 'Pick any subject you want, free for 3 months.'],
+const STEPS = [
+  'Send a report',
+  'We confirm the bug',
+  'Choose your subject',
 ];
 
 const label = 'text-[14.5px] text-text-primary';
@@ -60,9 +60,6 @@ export default function Rewards() {
     <div className="mx-auto w-[min(1168px,100%-32px)] pb-20 pt-[42px] leading-[normal] max-sm:pt-[20px]">
       <div className="flex max-w-[1040px] flex-col">
         <h1 className="ns-title">Found a bug? Report and get rewards.</h1>
-        <p className="m-0 mt-[3px] max-w-[620px] text-[17px] leading-[26px] text-text-muted max-sm:text-[14px] max-sm:leading-[21px]">
-          Report a problem you find in Nano Syllabus. When we confirm it, you choose any one subject, free for 3 months.
-        </p>
 
         <div className="mt-[20px] flex items-start gap-[28px] max-lg:flex-col-reverse max-lg:gap-[20px]">
           <form onSubmit={send} className="flex w-[700px] max-w-full shrink-0 flex-col rounded-[20px] border-[0.8px] border-solid border-border bg-card px-[29px] pb-[24px] pt-[37px] max-sm:px-[16px] max-sm:pt-[22px]">
@@ -87,7 +84,7 @@ export default function Rewards() {
               ))}
             </div>
             <p className="m-0 mt-[20px] flex min-h-[51px] items-center rounded-[12px] border-[0.8px] border-solid border-border bg-bg-secondary px-[19px] py-[10px] text-[14.5px] text-[#3d4a6b] dark:text-white/75">
-              <span><b className="font-semibold text-text-primary">{KINDS[kind][0]}.</b> {KINDS[kind][1]}</span>
+              <span>{KINDS[kind][1]}</span>
             </p>
 
             <hr className="m-0 mt-[21px] border-0 border-t-[0.8px] border-solid border-border" />
@@ -134,18 +131,15 @@ export default function Rewards() {
             <span className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-card">
               <img src="/app/rewards/gift.svg" alt="" className="h-[21.125px] w-[21.667px]" />
             </span>
-            <span className="mt-[23px] text-[12.5px] font-semibold tracking-[0.3px] text-brand-text">YOUR GIFT</span>
-            <h2 className="m-0 mt-[7px] text-[24px] font-semibold leading-[29px] text-text-primary">Any 1 subject, free for 3 months</h2>
-            <p className="m-0 mt-[6px] text-[14px] text-text-muted">You choose the subject.</p>
+
+            <h2 className="m-0 mt-[20px] text-[24px] font-semibold leading-[29px] text-text-primary">Any 1 subject, free for 3 months</h2>
+
             <hr className="m-0 mt-[14px] border-0 border-t-[0.8px] border-solid border-[#14214f]/10 dark:border-white/10" />
             <ol className="m-0 mt-[17px] flex list-none flex-col gap-[14px] p-0">
-              {STEPS.map(([title, text], i) => (
+              {STEPS.map((title, i) => (
                 <li key={title} className="flex gap-[12px]">
                   <span className="flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-full bg-card text-[13px] font-semibold text-brand-text">{i + 1}</span>
-                  <span className="flex flex-col gap-[2px] pt-[2px]">
-                    <span className="text-[15px] font-semibold text-text-primary">{title}</span>
-                    <span className="text-[13px] leading-[18px] text-text-muted">{text}</span>
-                  </span>
+                  <span className="pt-[2px] text-[15px] font-semibold text-text-primary">{title}</span>
                 </li>
               ))}
             </ol>

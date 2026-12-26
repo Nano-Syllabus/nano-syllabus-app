@@ -1,5 +1,6 @@
 // Home and You while they are being built (Figma 340:7416 / 340:7464): the
-// graduation mascot over a clock, "Coming Soon" in Inter, two lines under it.
+// graduation mascot over a clock, "Coming Soon" in Inter, where to go meanwhile under it.
+import { Link } from 'react-router-dom';
 import { SITE, useSeo } from '../lib/seo';
 
 export default function ComingSoon({ title }: { title: string }) {
@@ -15,11 +16,8 @@ export default function ComingSoon({ title }: { title: string }) {
         <h1 className="mt-[9.226px] whitespace-nowrap font-clash text-[40px] font-semibold leading-[54px] tracking-[-0.72px] text-text-primary">
           Coming <span className="text-brand-text">Soon</span>
         </h1>
-        <p className="mt-[9.226px] text-sm leading-5 text-text-muted">
-          Something exciting is on the way!
-          <br />
-          Stay tuned for updates.
-        </p>
+        <p className="mt-[9.226px] text-[15px] leading-6 text-text-secondary">Your lessons are in Topics.</p>
+        <Link to="/app/topics" className="ns-btn mt-5">Go to Topics</Link>
       </div>
     </section>
   );

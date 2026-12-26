@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { lessonOrigin } from '../lib/lessonOrigin';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ErrorBox, NotFound } from '../components/bits';
+import { SkeletonRows } from '../ui/Skeleton';
 import { prefetchLesson } from '../content/host';
 import { APP_LOADERS, LessonBody } from '../content/LessonBody';
 import { api, prefetch, refreshLater, setCached, useQueries, useQuery } from '../lib/api';
@@ -202,8 +203,9 @@ export default function Watch() {
           </div>
           <h1 className="sr-only">{l.title}</h1>
           {/* Key points + Next lecture (Figma 412:615 / 412:637), as in the topic player. */}
-          <section aria-label="Key points" className="mt-3 flex min-h-[157px] items-end justify-between gap-6 rounded-[12px] bg-bg-secondary pb-[19px] pl-[14px] pr-[15px] pt-[17px] shadow-[1px_-2px_4px_rgba(20,98,184,0.1),-1px_4px_4px_rgba(20,98,184,0.1)] dark:shadow-none max-sm:min-h-0 max-sm:flex-col max-sm:items-stretch">
-            <KeyPoints points={l.keyPoints ?? []} />
+          {l.keyPoints?.length || l.nextId ? (
+          <section aria-label={l.keyPoints?.length ? 'Key points' : 'Next lecture'} className={'mt-3 flex items-end justify-end gap-6 rounded-[12px] ' + (l.keyPoints?.length ? 'bg-bg-secondary px-[14px] py-[17px] ' : '') + 'max-sm:flex-col max-sm:items-stretch'}>
+            {l.keyPoints?.length ? <KeyPoints points={l.keyPoints} /> : null}
             {l.nextId ? (
               <Link to={watchTo(l.nextId, !!lessons.find((x) => x.id === l.nextId)?.isPreview)} className="ns-btn shrink-0 max-sm:w-full">
                 Next lecture
@@ -211,6 +213,7 @@ export default function Watch() {
               </Link>
             ) : null}
           </section>
+          ) : null}
         </div>
         <aside className="min-w-0">
           <h2 className="text-[15px] font-semibold leading-[26px]">{l.subject.title}</h2>
@@ -220,17 +223,21 @@ export default function Watch() {
                 const open = subject.owned || x.isPreview;
                 const current = x.id === l.id;
                 const card = (
-                  <span className={'flex gap-[11px] rounded-[12px] p-[6px] transition ' + (current ? 'border-l-[3px] border-brand bg-bg-secondary' : 'hover:bg-bg-secondary')}>
+                  <span className={'flex gap-[11px] rounded-[12px] p-[6px] transition ' + (current ? 'bg-brand-soft' : 'hover:bg-bg-secondary')}>
                     <span className="relative flex h-[68px] w-[122px] shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-border bg-[#9aa3b2]">
                       {x.kind === 'video' && l.posterUrl && current ? <img src={l.posterUrl} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
-                      <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden className="relative"><path d="M0 0v18l16-9z" fill="#fff" /></svg>
+                      {open ? (
+                        <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden className="relative"><path d="M0 0v18l16-9z" fill="#fff" /></svg>
+                      ) : (
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" aria-hidden className="relative"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>
+                      )}
                       {x.durationSeconds ? <span className="absolute bottom-[4px] right-[4px] rounded-[4px] bg-[#1f2937] px-[5px] text-[11px] font-semibold leading-[18px] text-white">{duration(x.durationSeconds)}</span> : null}
-                      {!open ? <span className="absolute left-1 top-1 text-xs" aria-label="Locked">🔒</span> : null}
+                      
                     </span>
                     <span className="min-w-0 pt-[5px]">
                       <span className="block text-xs font-semibold text-text-secondary">{i + 1}/{lessons.length}</span>
                       <span className="mt-[3px] block text-sm font-semibold leading-5">{x.title}</span>
-                      <span className="mt-[3px] block text-xs leading-5 text-text-muted">{kindLabel(x.kind)} · {current ? 'Now playing' : x.completed ? 'Done' : open ? 'Click to watch' : 'Locked'}</span>
+                      <span className="mt-[3px] block text-xs leading-5 text-text-muted">{[kindLabel(x.kind), current ? 'Playing' : x.completed ? 'Done' : open ? '' : 'Locked'].filter(Boolean).join(' · ')}</span>
                     </span>
                   </span>
                 );
@@ -242,7 +249,7 @@ export default function Watch() {
               })}
             </ol>
           ) : (
-            <div className="mt-3 h-[240px] animate-pulse rounded-lg bg-bg-secondary" />
+            <div aria-busy className="mt-[10px] space-y-[13px]"><SkeletonRows n={4} className="h-[80px] rounded-[12px]" /></div>
           )}
         </aside>
       </div>
@@ -253,16 +260,15 @@ export default function Watch() {
   );
 }
 
-/** Key points under the lesson; until lessons carry them the panel keeps its place. */
+/** Key points under the lesson, when it has any. */
 function KeyPoints({ points }: { points: { at: number | string; text: string }[] }) {
   const at = (v: number | string) => (typeof v === 'number' ? `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}` : v);
   return (
-    <div className="min-w-0 self-start">
+    <div className="min-w-0 flex-1 self-start">
       <h2 className="flex items-center gap-[6px] text-lg font-semibold text-text-primary">
         <svg width="33" height="33" viewBox="0 0 33 33" fill="none" aria-hidden><path d="M13.2866 23.375H19.712M16.5 4.125V5.5M25.2505 7.7495L24.2784 8.72162M28.875 16.5H27.5M5.5 16.5H4.125M8.72162 8.72162L7.7495 7.7495M11.638 21.362C10.6767 20.4004 10.0221 19.1754 9.75697 17.8419C9.49184 16.5083 9.6281 15.1261 10.1485 13.8699C10.6689 12.6138 11.5501 11.5402 12.6806 10.7848C13.8112 10.0294 15.1403 9.62628 16.5 9.62628C17.8597 9.62628 19.1888 10.0294 20.3194 10.7848C21.4499 11.5402 22.3311 12.6138 22.8515 13.8699C23.3719 15.1261 23.5082 16.5083 23.243 17.8419C22.9779 19.1754 22.3233 20.4004 21.362 21.362L20.6085 22.1141C20.1775 22.5448 19.8356 23.0563 19.6025 23.6192C19.3694 24.1822 19.2496 24.7856 19.25 25.3949V26.125C19.25 26.8543 18.9603 27.5538 18.4445 28.0695C17.9288 28.5853 17.2293 28.875 16.5 28.875C15.7707 28.875 15.0712 28.5853 14.5555 28.0695C14.0397 27.5538 13.75 26.8543 13.75 26.125V25.3949C13.75 24.1642 13.2605 22.9831 12.3915 22.1141L11.638 21.362Z" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" stroke="var(--brand-text)" /></svg>
         Key Points
       </h2>
-      {points.length ? (
         <ol className="mt-[11px] flex flex-col gap-2">
           {points.map((p, k) => (
             <li key={k} className="flex items-start gap-[10px]">
@@ -271,9 +277,6 @@ function KeyPoints({ points }: { points: { at: number | string; text: string }[]
             </li>
           ))}
         </ol>
-      ) : (
-        <p className="mt-[11px] text-base font-medium text-text-muted">Key points for this lesson are on the way.</p>
-      )}
     </div>
   );
 }

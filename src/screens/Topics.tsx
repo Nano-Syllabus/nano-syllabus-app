@@ -2,6 +2,7 @@
 // keep their catalogue access state and progress while the layout adapts to
 // desktop and mobile. The visual spec is Figma 437:434 (desktop) and 456:493
 // (mobile).
+import { SkeletonRows } from '../ui/Skeleton';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { api, useQueries, useQuery } from '../lib/api';
@@ -329,7 +330,7 @@ function SemesterRow({ program, sem, courses, starred, onStar, first }: { progra
           onClick={onStar}
           aria-pressed={starred}
           aria-label={`${starred ? 'Unstar' : 'Star'} ${name.toLowerCase()}`}
-          className="mr-[54.9px] cursor-pointer max-sm:mr-[1px]"
+          className="relative mr-[54.9px] cursor-pointer before:absolute before:-inset-[15px] before:content-[''] max-sm:mr-[1px]"
         >
           <Star on={starred} />
         </button>
@@ -418,7 +419,7 @@ export default function Topics() {
           </label>
         </div>
         {loading ? (
-          <div aria-busy className="mt-[30px] h-[248px] animate-pulse rounded-[20px] bg-bg-secondary max-sm:mt-[15px] max-sm:h-[122px] max-sm:rounded-2xl" />
+          <div aria-busy className="mt-[30px] grid gap-[30px] max-sm:mt-[15px] max-sm:gap-[15px]"><SkeletonRows n={Math.max(1, p.semesters.length)} className="h-[248px] rounded-[20px] max-sm:h-[122px] max-sm:rounded-2xl" /></div>
         ) : ordered.length ? (
           <div ref={flip.list}>
             {ordered.map((sem, index) => (

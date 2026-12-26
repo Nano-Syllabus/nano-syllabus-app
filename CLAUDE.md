@@ -230,3 +230,21 @@ User (Prashant): fast switching in Last Minute Prep hangs, "This lesson didn't l
 - **Title row** (`QuestionPlaylist.tsx`): YouTube's: a 20 px title, then the subject's icon, name and topic.
 - **Sign-up is by email only** (`AuthPage.tsx`; Google stays on `/login`): the account is made after the 6-digit code, which lasts 1 day (server `CodeTTL`; reset codes 15 minutes). `ns-signup-wait` brings the code step back when the page is reopened.
 - **A page is never "not found" because the server was silent** (2026-12-25; it happened to `/courses` just after a deploy, when no saved copy exists yet): the Worker asks the catalogue again after 2 s (`get` in `src/server/origin.ts`), then lets the Go server make the page (`pageFromOrigin`), then says 503.
+
+### Ten UI rules (2026-12-25)
+User (a list from a video on avoiding the AI-made look): 1 no coloured left borders · 2 delete extra text · 3 never nest modals · 4 plain copy · 5 critique it, then delete more · 6 badges are for exceptions · 7 no layout shift · 8 the full row is clickable · 9 study real apps · 10 one skeleton. **Every new screen follows them.**
+- **One placeholder:** `src/ui/Skeleton.tsx`, the size of what it stands for. Give a loading page its own `key`, else Preact reuses its root and the browser counts a jump.
+- **Asking again:** `src/ui/ConfirmButton.tsx` (the button turns into the question), never `confirm()` on top of a dialog. Payments: `PayDecision` in `Admin.tsx`, the same in the list and beside the screenshot.
+- **Full rows:** the row's one link gets `after:absolute after:inset-0` and `data-no-press`; the row is `relative`. No hover effect on a row that opens nothing.
+- **Only real data.** You lost its sample chart, activity log and "days left"; Settings lost buttons and switches nothing read (second email, voice, teacher, board, sounds, reminders), the invoice list and payment history (both redirect to Premium) and `?demo=1`. "Change password" opens `/forgot`, which signed-in learners may use now.
+- **Badges:** Done is a tick, a watched video has a blue line, Locked and Coming soon keep a chip.
+- The course page (`CourseDetail.tsx`) is title, price, one action, what's inside.
+
+### The phone shows the computer's slide; mobile check (2026-12-26)
+User (Prashant): "phone ko output lai real output bujhirahxan … player ko ratio fix, portrait and landscape both", "text select hunna khojdo raixa".
+- **All in the lesson frame** (`src/frame/slide.ts`), so live lessons have it without a rebuild; studio previews and share links do not.
+  - The player's one-column phone layout is never used: the frame answers its `WIDE` media query with yes, and the player's own camera scales the computer's slide down. If the toolkit rewrites that query, change the match here.
+  - Safari (every iPhone browser, and Mac) draws positioned HTML inside an SVG in the wrong place (WebKit bug 23113), so KaTeX labels flew off their figures. The frame turns KaTeX's `top` into margins there. Any new HTML in a `foreignObject` must have no `position`, `transform` or `opacity`.
+  - A slide is fitted again whenever its size or the picture's changes (`refit`). In full screen on a phone it ends above the controls. Words on the video can't be selected.
+- **After any UI change, run `node scripts/mobile-check.mjs`, look at the pictures, and fix phone problems before saying it is done** (`/mobile-check`; for a small change one page and two phones are enough). iPhones run on WebKit: Chromium alone never showed the label bug. On Arch, WebKit needs Ubuntu 24.04's `libicu74` and `libxml2` files in `~/.cache/ms-playwright/webkit-*/minibrowser-wpe/sys/lib/`.
+- A breakpoint below `max-sm` must be in rem (`max-[24rem]:`): one in px loses to `max-sm`.

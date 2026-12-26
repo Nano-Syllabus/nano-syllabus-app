@@ -624,5 +624,5 @@ export function Table({ head, empty, children }: { head: ReactNode[]; empty?: st
 }
 
 export function Loading() {
-  return <div className="grid gap-3" aria-busy="true">{[96, 200, 240].map((h) => <div key={h} className="animate-pulse rounded-[20px] bg-border" style={{ height: h }} />)}</div>;
+  return <div className="grid gap-3" aria-busy="true">{[96, 200, 240].map((h) => <div key={h} className="skeleton rounded-[20px]" style={{ height: h }} />)}</div>;
 }

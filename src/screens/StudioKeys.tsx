@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { ArrowUpRight, Check, Copy, KeyRound, Laptop, Plus, Trash2 } from 'lucide-react';
 import { when } from '../components/teach';
 import { ErrorBox } from '../components/bits';
+import { ConfirmButton } from '../ui/ConfirmButton';
+import { Skeleton } from '../ui/Skeleton';
 import { api, setCached, useQuery } from '../lib/api';
 import type { ApiToken } from '../lib/types';
 
@@ -117,7 +119,6 @@ function Keys({ tokens }: { tokens?: ApiToken[] }) {
     }
   };
   const revoke = async (id: number) => {
-    if (!confirm('Revoke this key? Anything using it stops working.')) return;
     setFresh(null);
     await api(`/api/teach/tokens/${id}`, { method: 'DELETE', body: {} }).catch((e) => setErr((e as Error).message));
     setCached<{ tokens: ApiToken[] }>('teach:tokens', (prev) => ({ tokens: (prev?.tokens ?? []).filter((t) => t.id !== id) }));
@@ -176,7 +177,7 @@ function Keys({ tokens }: { tokens?: ApiToken[] }) {
         </form>
         {err && <div className="rounded-lg border border-red-600/30 bg-red-600/5 px-3 py-2 text-sm text-destructive">{err}</div>}
         {!tokens ? (
-          <div className="h-14 animate-pulse rounded-xl bg-border" />
+          <Skeleton className="h-14 rounded-xl" />
         ) : tokens.length ? (
           <ul className="m-0 grid list-none divide-y divide-border p-0">
             {tokens.map((t) => {
@@ -196,14 +197,13 @@ function Keys({ tokens }: { tokens?: ApiToken[] }) {
                       {t.lastUsedAt ? `Used ${ago(t.lastUsedAt)}` : 'Never used'} · made {ago(t.createdAt)}
                     </span>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => void revoke(t.id)}
+                  <ConfirmButton
+                    ask="Yes, revoke"
+                    onConfirm={() => void revoke(t.id)}
                     className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-text-muted hover:bg-red-600/10 hover:text-destructive"
-                    aria-label={`Revoke ${t.name}`}
                   >
-                    <Trash2 size={15} /> <span className="hidden sm:inline">Revoke</span>
-                  </button>
+                    <Trash2 size={15} /> <span className="max-sm:sr-only">Revoke<span className="sr-only"> {t.name}</span></span>
+                  </ConfirmButton>
                 </li>
               );
             })}
