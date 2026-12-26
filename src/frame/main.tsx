@@ -22,6 +22,7 @@ import * as jsxRuntime from 'react/jsx-runtime';
 import { Component, type ComponentType, type ReactNode } from 'react';
 import '../styles.css';
 import './frame.css';
+import { SLIDE_CSS } from './slide';
 import { atVolume, touchControls } from './touch';
 
 globalThis.__NS_HOST__ = {
@@ -333,7 +334,7 @@ const PLAYER_FIXES = `
 `;
 try {
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync(PLAYER_FIXES);
+  sheet.replaceSync(PLAYER_FIXES + SLIDE_CSS);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 } catch { /* Safari before 16.4: the lesson plays as before */ }
 

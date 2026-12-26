@@ -8,3 +8,4 @@ build/
 .cloudflare/
 .wrangler/
 .dev.vars
+mobile-screenshots/
